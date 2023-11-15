@@ -1,10 +1,10 @@
 #pragma once
 
 // Include the TCP and JSON libraries
-#include <nlohmann/json.hpp>
-#include <asio/asio.hpp>
-#include <asio/asio/ts/buffer.hpp>
-#include <asio/asio/ts/internet.hpp>
+#include "./nlohmann/json.hpp"
+#include "./asio/asio.hpp"
+#include "./asio/asio/ts/buffer.hpp"
+#include "./asio/asio/ts/internet.hpp"
 
 enum MessageType {
 	ACTION = 0,
