@@ -33,7 +33,6 @@ func HandleAccounts(database *db.Database) {
 					// run the script
 					running = append(running, s)
 					go runScript(s, a, &running, database)
-
 				}
 			}
 		}
