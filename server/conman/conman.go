@@ -55,18 +55,11 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 	var account acc.Account
 
 	for {
-		var header int16
-		err := binary.Read(conn, binary.BigEndian, &header)
+		var length int32
+		err := binary.Read(conn, binary.BigEndian, &length)
 		if err != nil {
 			logger.Info("connection closed by " + conn.RemoteAddr().String())
 			conn.Close()
-			return
-		}
-
-		var length int32
-		err = binary.Read(conn, binary.BigEndian, &length)
-		if err != nil {
-			logger.Error(err)
 			return
 		}
 
@@ -76,14 +69,7 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 			return
 		}
 
-		headerBuf := make([]byte, 2)
-		lengthBuf := make([]byte, 4)
-
-		binary.BigEndian.PutUint16(headerBuf, uint16(header))
-		binary.BigEndian.PutUint32(lengthBuf, uint32(length))
-
-		fullBuf := append(headerBuf, lengthBuf...)
-		fullBuf = append(fullBuf, buf[:n]...)
+		fullBuf := buf[:n]
 
 		request, _ := packer.Deserialize(fullBuf)
 

@@ -2,31 +2,16 @@ package packer
 
 import (
 	"botify/main/logger"
+	"encoding/binary"
 	"encoding/json"
 )
 
-// deserialize a request
+// Deserialize a request
 func Deserialize(data []byte) (request Request, err error) {
-	var length [4]byte
+	// Get the data
+	jsonData := data[:] // with the new version we dont need to remove the length
 
-	var intLENGTH int
-
-	// get the length of the data
-	length[0] = data[0]
-	length[1] = data[1]
-	length[2] = data[2]
-	length[3] = data[3]
-
-	// convert the length to int
-	intLENGTH = int(length[0])*256*256*256 + int(length[1])*256*256 + int(length[2])*256 + int(length[3])
-
-	// get the data
-	var jsonData []byte
-	for i := 0; i < intLENGTH; i++ {
-		jsonData = append(jsonData, data[i+4])
-	}
-
-	// unmarshal the data
+	// Unmarshal the data
 	var jsonMap map[string]interface{}
 	err = json.Unmarshal(jsonData, &jsonMap)
 	if err != nil {
@@ -34,7 +19,7 @@ func Deserialize(data []byte) (request Request, err error) {
 		return
 	}
 
-	// get the header and the data from the json map
+	// Get the header and the data from the json map
 	request.Header = int(jsonMap["header"].(float64))
 	if data, ok := jsonMap["data"].(map[string]interface{}); ok {
 		request.Data = data
@@ -46,38 +31,29 @@ func Deserialize(data []byte) (request Request, err error) {
 	return
 }
 
-// serialize a response
+// Serialize a response
 func Serialize(response Response) (data []byte, err error) {
-	// convert the length to byte
-	var length [4]byte
-	var intLENGTH int
-
-	// create a json map with the header and the data
+	// Create a json map with the header and the data
 	jsonMap := map[string]interface{}{
 		"header": response.Header,
 		"data":   response.Data,
 	}
 
-	// marshal the json map
+	// Marshal the json map
 	jsonData, err := json.Marshal(jsonMap)
 	if err != nil {
 		return
 	}
 
-	// get the length of the data
-	intLENGTH = len(jsonData)
+	// Get the length of the data
+	length := len(jsonData)
 
-	length[0] = byte(intLENGTH / 256 / 256 / 256)
-	length[1] = byte(intLENGTH / 256 / 256 % 256)
-	length[2] = byte(intLENGTH / 256 % 256)
-	length[3] = byte(intLENGTH % 256)
+	// Convert the length to bytes
+	lengthBytes := make([]byte, 4)
+	binary.BigEndian.PutUint32(lengthBytes, uint32(length))
 
-	// append the length to the data
-	data = append(data, length[0])
-	data = append(data, length[1])
-	data = append(data, length[2])
-	data = append(data, length[3])
-	data = append(data, jsonData...)
+	// Append the length and the data
+	data = append(lengthBytes, jsonData...)
 
 	return
 }

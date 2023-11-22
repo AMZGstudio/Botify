@@ -1,9 +1,7 @@
-# in this script we will test the server
-# send a request to the server and get the response and print it
-
 import socket
 import json
 import enum
+import struct
 
 class Command(enum.Enum):
     LOGIN = enum.auto()
@@ -19,45 +17,35 @@ class Command(enum.Enum):
     TRIGGER = enum.auto()
     ACTION = enum.auto()
 
-# so the messege looks like this:
-# 1. the first 2 bytes are the header
-# 2. the next 4 bytes are the length of the messege
-# 3. the rest of the bytes are the messege which is a json object
-
 # create a function that serializes a message by header and dict
 def serialize_message(header, dict):
-    # convert the header to bytes
-    header = header.to_bytes(2, byteorder="big")
-    # convert the dict to a json object
-    json_object = json.dumps(dict)
-    # convert the json object to bytes
-    json_object_bytes = json_object.encode()
-    # get the length of the json object
-    json_object_length = len(json_object_bytes)
-    # convert the length to bytes
-    json_object_length_bytes = json_object_length.to_bytes(4, byteorder="big")
-    # create the message
-    message = header + json_object_length_bytes + json_object_bytes
-    # return the message
+    # Create a new dict with the header and the original dict
+    message_dict = {"header": header, "data": dict}
+    # Convert the new dict to JSON
+    message_json = json.dumps(message_dict)
+    # Encode the JSON message to bytes
+    message_bytes = message_json.encode('utf-8')
+    # Get the length of the JSON message in bytes
+    length = len(message_bytes)
+    # Pack the length into 4 bytes
+    length_packed = struct.pack('!I', length)
+    # Create the message
+    message = length_packed + message_bytes
+    # Return the message
     return message
 
 # create a function that deserializes a message
 def deserialize_message(message):
-    # get the header
-    header = message[0:2]
-    # turn the header to an int
-    header = int.from_bytes(header, byteorder="big")
-    # get the length of the json object
-    json_object_length = int.from_bytes(message[2:6], byteorder="big")
-    # get the json object
-    json_object = message[6:6 + json_object_length]
-    # convert the json object to a dict
-    try:
-        dict = json.loads(json_object)
-    except:
-        dict = {}
-    # return the header and the dict
-    return header, dict
+    # Get the length of the JSON message
+    length = struct.unpack('!I', message[:4])[0]
+    # Get the JSON message
+    json_message = message[4:4 + length]
+    # Convert the JSON message to a dict
+    message_dict = json.loads(json_message)
+    # Return the header and the dict
+    return message_dict['header'], message_dict['data']
+
+# The rest of your code remains the same...
 
 # send a request to the server and get the response and print it
 
