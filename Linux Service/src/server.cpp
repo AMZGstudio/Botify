@@ -1,14 +1,13 @@
 #include "server.hpp"
+#include "config_controller.hpp"
 #include <iostream>
 #include <thread>
 
 // Implementation of the Server class
 
 // Constructor that connects to the server
-Server::Server(const std::string& ip_address, const int port) : _io_context(), _socket(_io_context)
+Server::Server(const std::string& ip_address, const int port, const std::string& service_connection_id, const std::string& username, const std::string& password) : _ip(ip_address), _port(port), _io_context(), _socket(_io_context),  _service_connection_id(service_connection_id), _username(username), _password(password)
 {
-	_ip = ip_address;
-	_port = port;
 }
 
 // Destructor that disconnects from the server
@@ -45,15 +44,26 @@ void Server::thread_actions()
 		return;
 	}
 
-	std::string text = "Hello there!";
-	send_json(std::vector<uint8_t>(text.begin(), text.end()));
+	// if there is no service_connection_id, then the service should first
+	// initiate the pairing sequence, where it will send the username and password
+	if (_service_connection_id.empty())
+	{
+		_service_connection_id = register_service(_username, _password, "Linux-service");
+		std::cout << "Service connection ID: " << _service_connection_id << std::endl;
+		ConfigController::save_service_id(_service_connection_id);
+	}
+
+	// use service connection ID
+	std::cout << "Telling server that this service is active and connected\n";
+	sign_in_service(_service_connection_id);
+
+	std::cout << "Listening...\n";
 
 	while (true)
 	{
 		//TODO: Implement listening
-
-
-
+		nlohmann::json request = receive_json();
+		std::cout << "Received: " << request << std::endl;
 	}
 }
 
@@ -101,6 +111,40 @@ void Server::send_json(const nlohmann::json json)
     response.insert(response.end(), json_bytes.begin(), json_bytes.end());
 
 	send(response);
+}
+
+void Server::sign_in_service(const std::string communication_id)
+{
+	nlohmann::json info;
+	info["communication_id"] = communication_id;
+	
+	// Create a JSON message
+	nlohmann::json message;
+	message["code"] = SignInService;
+	message["data"] = info;
+
+	// Send the message to the server
+	send_json(message);
+}
+
+
+std::string Server::register_service(const std::string& username, const std::string& password, const std::string& service_name)
+{
+	nlohmann::json user_info;
+	user_info["user"] = username;
+	user_info["pass"] = password;
+	user_info["service_name"] = service_name;
+
+	// Create a JSON message
+	nlohmann::json message;
+	message["code"] = RegisterService;
+	message["data"] = user_info;
+
+	// Send the message to the server
+	send_json(message);
+
+	nlohmann::json response = receive_json();
+	return response["data"]["communication_id"];
 }
 
 // Function that sends an action to the server

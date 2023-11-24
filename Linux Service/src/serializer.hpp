@@ -3,7 +3,7 @@
 #include "../lib/nlohmann/json.hpp"
 #include <vector>
 
-enum RequestType { Action, Query, Trigger, RegisterService };
+enum RequestType { Action, Query, Trigger, RegisterService, SignInService };
 enum ResponseType { ActionRespose, QueryResponse, TriggerResponse, RegisterServiceResponse };
 
 /*

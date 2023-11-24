@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 // Include the TCP and JSON libraries
 #include <asio.hpp>
 #include <asio/ts/buffer.hpp>
@@ -13,10 +15,15 @@ class Server
 private:
 	std::string _ip;
 	int _port;
-
+	
 	asio::io_context _io_context;
 	// A TCP socket that is used to communicate with the server
 	asio::ip::tcp::socket _socket;
+
+private:
+	std::string _service_connection_id;
+	std::string _username;
+	std::string _password;
 
 private:
 	int connect();
@@ -31,7 +38,7 @@ private:
 public:
 	// A constructor that takes an ip address and port number, creates a socket to communicate
     // and then establishes a connection to the server.
-	Server(const std::string& ip_address, const int port);
+	Server(const std::string& ip_address, const int port, const std::string& service_connection_id, const std::string& username, const std::string& password);
 	
     // A destructor that disconnects from the server
 	~Server();
@@ -42,8 +49,10 @@ public:
 	void start_server_thread();
 
     // A function that registers the service to the server, this is only called once 
-	void register_service(const std::string& username, const std::string& password, const std::string& service_name);
+	// it returns the service communication ID
+	std::string register_service(const std::string& username, const std::string& password, const std::string& service_name);
 	
+	void sign_in_service(const std::string communication_id);
     // A function that sends an action to the server
 	void action_response(const nlohmann::json& params);
 	// A function that sends a query to the server
