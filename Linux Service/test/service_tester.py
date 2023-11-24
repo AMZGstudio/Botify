@@ -1,7 +1,7 @@
 import socket
 import json
 
-verbose = False
+verbose = True
 
 def serialize_msg(msg: str):
     len_in_bytes = int.to_bytes(len(msg), length=4, byteorder="big")
@@ -70,7 +70,7 @@ def main():
                     encoded = serialize_msg(json.dumps(response))
                     client_socket.send(encoded)
 
-                if (int(data['code']) == 4): # code for registering service
+                if (int(data['code']) == 4): # code for signing in service
                     if (verbose): print("communication_id:", data['data']['communication_id'])
 
                     if (verbose): print("From now on, now that we have a connection, and we know who it is, we can send it things.")
