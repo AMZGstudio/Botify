@@ -1,0 +1,15 @@
+{
+    "actions": {
+        "startCalc": {
+            "path": "/bin/gnome-calculator"
+        },
+        "startChrome": {
+            "path": "/bin/google-chrome"
+        }
+    },
+    "service_communication_id": "1234",
+    "user": {
+        "password": "there",
+        "username": "hello"
+    }
+}

@@ -17,7 +17,16 @@ def deserialize_msg(msg):
 
     return data
 
+def save_available_actions(file_name, array):
+    with open(file_name, 'w') as file:
+        for item in array:
+            file.write(f"{item}\n")
 
+def read_available_actions(file_name):
+    with open(file_name, 'r') as file:
+        content = file.readlines()
+        content = [line.strip() for line in content]
+    return content
 
 def main():
     # Create a socket object
@@ -40,8 +49,6 @@ def main():
         else: print("Service connected!")
 
         try:
-            availabe_actions = []
-
             while True:
                 # receive a packet
                 request = client_socket.recv(1024)
@@ -57,10 +64,12 @@ def main():
                     if (verbose): print("available actions:", data['data']['available_actions'])
                     
                     available_actions = data['data']['available_actions']
+                    save_available_actions('available_actions.txt', available_actions)
+
                     response = {'code': 3, "data": {"communication_id": "1234"}}
                     encoded = serialize_msg(json.dumps(response))
                     client_socket.send(encoded)
-                
+
                 if (int(data['code']) == 4): # code for registering service
                     if (verbose): print("communication_id:", data['data']['communication_id'])
 
@@ -71,8 +80,9 @@ def main():
                         value = int(input("Choice: "))
 
                         if (value == 1):
-                            print("These are the available actions:\n"+'\n'.join(available_actions))
-                            value = input("Enter exact name of action to trigger: ")
+                            available_actions = read_available_actions('available_actions.txt')
+                            print("These are the available actions:\n"+'\n'.join(available_actions)+"\n")
+                            value = input("Enter name of action to trigger: ")
                             response = {'code': 0, 'data':{"action": value}}
                             encoded = serialize_msg(json.dumps(response))
                             client_socket.send(encoded)
@@ -81,7 +91,7 @@ def main():
                             client_socket.close()
                             server_socket.close()
                             return
-                            
+
         except Exception as e:
             print(e)
                     

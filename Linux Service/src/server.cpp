@@ -3,6 +3,8 @@
 #include "device_control.hpp"
 #include <iostream>
 #include <thread>
+#include <string>
+#include "logger.hpp"
 
 // Implementation of the Server class
 
@@ -19,7 +21,8 @@ Server::~Server() {
 
 int Server::connect()
 {
-	try 
+	Log::message("Connecting to: IP-" + _ip + ", PORT-" + std::to_string(_port));
+	try
 	{
 		// Connect to 127.0.0.1 on port 9090
 		_socket.connect(asio::ip::tcp::endpoint(asio::ip::address::from_string(_ip), _port));
@@ -27,21 +30,23 @@ int Server::connect()
 	}
 	catch(std::exception const& e)
 	{
-		std::cerr << "Exception: " << e.what() << std::endl;
+		Log::error(e.what(), __LINE__);
+
 		return 1;
 	}
 }
 
-void Server::thread_actions()
-{
-	/* Steps:
+/* Steps:
 	1. Connection
 	2. Authentication
 	3. Listening
-	*/
+*/
 
+void Server::thread_actions()
+{
+	
 	if (Server::connect() != 0) {
-		std::cerr << "Failed, aborting now." << std::endl;
+		Log::error("Connection failed, aborting now.", __LINE__);
 		return;
 	}
 
@@ -49,22 +54,27 @@ void Server::thread_actions()
 	// initiate the pairing sequence, where it will send the username and password
 	if (_service_connection_id.empty())
 	{
-		_service_connection_id = register_service(_username, _password, "Linux-service", {"startCalc", "startChrome"});
-		std::cout << "Service connection ID: " << _service_connection_id << std::endl;
+		Log::message("Service isn't registered. Registering now.");
+		_service_connection_id = register_service(_username, _password, "Linux-service", ConfigController::get_all_supported_actions());
+		Log::message("Received Service connection ID: "+_service_connection_id);
 		ConfigController::save_service_id(_service_connection_id);
+	}
+	else
+	{
+		Log::message("Service already registered.");
 	}
 
 	// use service connection ID
-	std::cout << "Telling server that this service is active and connected\n";
+	Log::message("Signing in service now...");
 	sign_in_service(_service_connection_id);
 
-	std::cout << "Listening...\n";
+	Log::message("Listening for Actions or Queries...");
 
 	while (true)
 	{
 		nlohmann::json request = receive_json();
-		std::cout << "Received: " << request << std::endl;
-		
+		Log::message("Received request: " + request.dump());		
+
 		if (request["code"] == Action)
 		{
 			std::string action = request["data"]["action"];
@@ -75,7 +85,7 @@ void Server::thread_actions()
 
 void Server::start_server_thread()
 {
-	std::cout << "Creating thread for server..." << std::endl;
+	Log::message("Creating thread for server...");
 	std::thread t(&Server::thread_actions, this);
 	t.detach();
 }
@@ -96,7 +106,7 @@ std::vector<uint8_t> Server::recv(int size) {
 nlohmann::json Server::receive_json()
 {
 	int size = SerializationManager::get_message_size(recv(4));
-	std::cout << "Messsage size: " << size << std::endl;
+	// std::cout << "Messsage size: " << size << std::endl;
 	
     return SerializationManager::to_json(recv(size));
 }

@@ -2,27 +2,17 @@
 #include <unistd.h>
 
 #include <iostream>
+#include "logger.hpp"
+#include "config_controller.hpp"
 
 void DeviceControl::perform_action(const std::string& action_name)
 {
-    if (action_name == "startCalc")
+    Log::message("Performing action: "+action_name);
+    
+    std::string path = ConfigController::get_running_path_for_action(action_name);
+    if (path.length() > 0)
     {
-        // Replace "gnome-calculator" with the command you want to run
-        const char* command = "/bin/gnome-calculator";
-        
-        // Execute the command using system()
-        system(command);
+        // Execute the path using system()
+        system(path.c_str());
     }
-
-    if (action_name == "minimize")
-    {
-        // Replace "gnome-calculator" with the command you want to run
-        const char* command = "/bin/gnome-calculator";
-        
-        // Execute the command using system()
-        system(command);
-    }
-
-    else if (action_name == "startChrome")
-    std::cout << "starting chrome..." << std::endl;
 }

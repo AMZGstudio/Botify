@@ -1,37 +1,42 @@
 #include <iostream>
 #include "server.hpp"
 #include "config_controller.hpp"
+#include "logger.hpp"
 
 int main() 
 {
-    std::cout << "Welcome to the Linux Botify Service!" << std::endl;
+    std::cout << "Linux Botify Service running...\n\n";
     
     // read config file
     std::string username = "";
     std::string password = "";
     std::string service_id = "";
+
+    Log::message("Reading from config file... ");
     bool is_successful = ConfigController::read_config_file(username, password, service_id);
 
-    // start pairing sequence
+    // get username and pass if that doesn't already exist
     if (!is_successful) {
+        Log::message("Didn't find username, password, and communication_ID.");
+
         std::cout << "Enter your username: ";
         std::cin >> username;
 
         std::cout << "Enter your password: ";
         std::cin >> password;
 
+        Log::message("Saving username and password in config file.");
         ConfigController::save_username_and_pass_in_config(username, password);
     }
 
-    // establish connection to the server
-    // main thread will listen for commands and dispatch them to the sender.
-    // create the portal to communicate to the server with.
-
-    Server server("127.0.0.1", 9090, "", username, password);
+    Server server("127.0.0.1", 9090, service_id, username, password);
     server.start_server_thread();
 
     while (true) 
-    {
+    {   
+        Log::message("Listening on device for events...");
+        //TODO: Implement device listening...
+        
         std::string command;
         std::cin >> command;
 
