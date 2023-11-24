@@ -1,6 +1,9 @@
 # Created by https://www.toptal.com/developers/gitignore/api/c++,c,cmake,git,python
 # Edit at https://www.toptal.com/developers/gitignore?templates=c++,c,cmake,git,python
 
+/.VSCodeCounter
+/build
+
 ### C ###
 # Prerequisites
 *.d
@@ -116,7 +119,6 @@ __pycache__/
 
 # Distribution / packaging
 .Python
-build/
 develop-eggs/
 dist/
 downloads/

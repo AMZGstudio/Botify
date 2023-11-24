@@ -1,5 +1,6 @@
 #include "server.hpp"
 #include "config_controller.hpp"
+#include "device_control.hpp"
 #include <iostream>
 #include <thread>
 
@@ -48,7 +49,7 @@ void Server::thread_actions()
 	// initiate the pairing sequence, where it will send the username and password
 	if (_service_connection_id.empty())
 	{
-		_service_connection_id = register_service(_username, _password, "Linux-service");
+		_service_connection_id = register_service(_username, _password, "Linux-service", {"startCalc", "startChrome"});
 		std::cout << "Service connection ID: " << _service_connection_id << std::endl;
 		ConfigController::save_service_id(_service_connection_id);
 	}
@@ -61,9 +62,14 @@ void Server::thread_actions()
 
 	while (true)
 	{
-		//TODO: Implement listening
 		nlohmann::json request = receive_json();
 		std::cout << "Received: " << request << std::endl;
+		
+		if (request["code"] == Action)
+		{
+			std::string action = request["data"]["action"];
+			DeviceControl::perform_action(action);
+		}
 	}
 }
 
@@ -128,12 +134,13 @@ void Server::sign_in_service(const std::string communication_id)
 }
 
 
-std::string Server::register_service(const std::string& username, const std::string& password, const std::string& service_name)
+std::string Server::register_service(const std::string& username, const std::string& password, const std::string& service_name, const std::vector<std::string> available_actions)
 {
 	nlohmann::json user_info;
 	user_info["user"] = username;
 	user_info["pass"] = password;
 	user_info["service_name"] = service_name;
+	user_info["available_actions"] = available_actions;
 
 	// Create a JSON message
 	nlohmann::json message;

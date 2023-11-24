@@ -50,7 +50,7 @@ public:
 
     // A function that registers the service to the server, this is only called once 
 	// it returns the service communication ID
-	std::string register_service(const std::string& username, const std::string& password, const std::string& service_name);
+	std::string register_service(const std::string& username, const std::string& password, const std::string& service_name, const std::vector<std::string> available_actions);
 	
 	void sign_in_service(const std::string communication_id);
     // A function that sends an action to the server
