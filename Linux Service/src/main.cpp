@@ -29,7 +29,10 @@ int main()
         ConfigController::save_username_and_pass_in_config(username, password);
     }
 
-    Server server("127.0.0.1", 9090, service_id, username, password);
+    std::string ip;
+    int port;
+    ConfigController::get_server_addr(ip, port);
+    Server server(ip, port, service_id, username, password);
     server.start_server_thread();
 
     while (true) 

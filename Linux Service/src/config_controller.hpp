@@ -21,4 +21,5 @@ public:
 
     static void save_service_id(const std::string& id);
 
+    static void get_server_addr(std::string& ip_address, int& port);
 };

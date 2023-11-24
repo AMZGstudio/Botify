@@ -11,5 +11,9 @@
     "user": {
         "password": "there",
         "username": "hello"
+    },
+    "server": {
+        "ip": "10.0.0.11",
+        "port": 9090
     }
 }

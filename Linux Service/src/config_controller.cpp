@@ -137,3 +137,24 @@ std::string ConfigController::get_running_path_for_action(const std::string& act
         return "";
     }
 }
+
+void ConfigController::get_server_addr(std::string& ip_address, int& port)
+{
+    // Read from the config file
+    std::ifstream file(config_file_path);
+    if (!file.is_open()) {
+        return; // File not found or unable to open
+    }
+
+    // Parse the JSON content
+    try {
+        nlohmann::json json_data;
+        file >> json_data;
+        ip_address = json_data["server"]["ip"];
+        port = json_data["server"]["port"];
+
+    } catch (const std::exception& e) {
+        Log::error(e.what(), __LINE__);
+        return;
+    }
+}
