@@ -36,6 +36,22 @@ int Server::connect()
 	}
 }
 
+int Server::disconnect()
+{
+	Log::message("Closing socket...");
+	
+	try
+	{
+		_socket.close();
+		return 0;
+	}
+	catch(std::exception const& e)
+	{
+		Log::error(e.what(), __LINE__);
+
+		return 1;
+	}
+}
 /* Steps:
 	1. Connection
 	2. Authentication
@@ -44,42 +60,56 @@ int Server::connect()
 
 void Server::thread_actions()
 {
-	
-	if (Server::connect() != 0) {
-		Log::error("Connection failed, aborting now.", __LINE__);
-		return;
-	}
-
-	// if there is no service_connection_id, then the service should first
-	// initiate the pairing sequence, where it will send the username and password
-	if (_service_connection_id.empty())
+	try
 	{
-		Log::message("Service isn't registered. Registering now.");
-		_service_connection_id = register_service(_username, _password, "Linux-service", ConfigController::get_all_supported_actions());
-		Log::message("Received Service connection ID: "+_service_connection_id);
-		ConfigController::save_service_id(_service_connection_id);
-	}
-	else
-	{
-		Log::message("Service already registered.");
-	}
-
-	// use service connection ID
-	Log::message("Signing in service now...");
-	sign_in_service(_service_connection_id);
-
-	Log::message("Listening for Actions or Queries...");
-
-	while (true)
-	{
-		nlohmann::json request = receive_json();
-		Log::message("Received request: " + request.dump());		
-
-		if (request["code"] == Action)
-		{
-			std::string action = request["data"]["action"];
-			DeviceControl::perform_action(action);
+		if (Server::connect() != 0) {
+			Log::error("Connection failed, aborting now.", __LINE__);
+			return;
 		}
+
+		// if there is no service_connection_id, then the service should first
+		// initiate the pairing sequence, where it will send the username and password
+		if (_service_connection_id.empty())
+		{
+			Log::message("Service isn't registered. Registering now.");
+			_service_connection_id = register_service(_username, _password, "Linux-service", ConfigController::get_all_supported_actions(), ConfigController::get_all_supported_queries());
+			Log::message("Received Service connection ID: "+_service_connection_id);
+			ConfigController::save_service_id(_service_connection_id);
+		}
+		else
+		{
+			Log::message("Service already registered.");
+		}
+
+		// use service connection ID
+		Log::message("Signing in service now...");
+		sign_in_service(_service_connection_id);
+
+		Log::message("Listening for Actions or Queries...");
+
+		while (true)
+		{
+			nlohmann::json request = receive_json();
+			Log::message("Received request: " + request.dump());		
+			
+			if (request["code"] == Action)
+			{
+				nlohmann::json params = request["data"]["params"];
+				std::string action = request["data"]["action"];
+				DeviceControl::perform_action(action, params);
+			}
+			if (request["code"] == Query)
+			{
+				nlohmann::json params = request["data"]["params"];
+				std::string action = request["data"]["action"];
+				//DeviceControl::perform_query(action, params);
+			}
+		}
+	}
+	catch(const std::exception& e)
+	{
+		std::cerr << e.what() << '\n';
+		disconnect();
 	}
 }
 
@@ -143,14 +173,14 @@ void Server::sign_in_service(const std::string communication_id)
 	send_json(message);
 }
 
-
-std::string Server::register_service(const std::string& username, const std::string& password, const std::string& service_name, const std::vector<std::string> available_actions)
+std::string Server::register_service(const std::string& username, const std::string& password, const std::string& service_name, const nlohmann::json available_actions, const nlohmann::json available_queries)
 {
 	nlohmann::json user_info;
 	user_info["user"] = username;
 	user_info["pass"] = password;
 	user_info["service_name"] = service_name;
 	user_info["available_actions"] = available_actions;
+	user_info["available_queries"] = available_queries;
 
 	// Create a JSON message
 	nlohmann::json message;
@@ -162,30 +192,6 @@ std::string Server::register_service(const std::string& username, const std::str
 
 	nlohmann::json response = receive_json();
 	return response["data"]["communication_id"];
-}
-
-// Function that sends an action to the server
-void Server::action_response(const nlohmann::json& params) {
-	
-	// Create a JSON message
-	nlohmann::json message;
-	message["code"] = ActionRespose;
-	message["data"] = params;
-
-	// Send the message to the server
-	send_json(message);
-}
-
-// Function that sends a query to the server
-void Server::query_response(const nlohmann::json& params)
-{
-	// Create a JSON message
-	nlohmann::json message;
-	message["code"] = QueryResponse;
-	message["data"] = params;
-
-	// Send the message to the server
-	send_json(message);
 }
 
 // Function that sends a trigger to the server

@@ -27,6 +27,7 @@ private:
 
 private:
 	int connect();
+	int disconnect();
 
 	// internal functions to read and write to 
 	void send(const std::vector<uint8_t>& bytes);
@@ -50,13 +51,9 @@ public:
 
     // A function that registers the service to the server, this is only called once 
 	// it returns the service communication ID
-	std::string register_service(const std::string& username, const std::string& password, const std::string& service_name, const std::vector<std::string> available_actions);
-	
+	std::string register_service(const std::string& username, const std::string& password, const std::string& service_name, const nlohmann::json available_actions, const nlohmann::json available_queries);
 	void sign_in_service(const std::string communication_id);
-    // A function that sends an action to the server
-	void action_response(const nlohmann::json& params);
-	// A function that sends a query to the server
-	void query_response(const nlohmann::json& params);
+
 	// A function that sends a trigger to the server
 	void send_trigger(const nlohmann::json& params);
 };

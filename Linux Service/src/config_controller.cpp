@@ -87,37 +87,7 @@ void ConfigController::save_service_id(const std::string& id) {
         // Consider handling this case (logging, error reporting, etc.)
     }
 }
-
-std::vector<std::string> ConfigController::get_all_supported_actions()
-{
-    // Read from the config file
-    std::ifstream file(config_file_path);
-    if (!file.is_open()) {
-        return {}; // File not found or unable to open
-    }
-
-    // Parse the JSON content
-    try {
-        nlohmann::json json_data;
-        file >> json_data;
-        
-        std::vector<std::string> supported_actions;
-
-        // Check if "actions" key exists
-        if (json_data.find("actions") != json_data.end()) {
-            // Iterate through each action and add its key to the vector
-            for (auto& [key, value] : json_data["actions"].items()) {
-                supported_actions.push_back(key);
-            }
-        }
-        return supported_actions;
-
-    } catch (const std::exception& e) {
-        Log::error(e.what(), __LINE__);
-        return {};
-    }
-}
-
+/*
 std::string ConfigController::get_running_path_for_action(const std::string& action_name)
 {
     // Read from the config file
@@ -137,7 +107,7 @@ std::string ConfigController::get_running_path_for_action(const std::string& act
         return "";
     }
 }
-
+*/
 void ConfigController::get_server_addr(std::string& ip_address, int& port)
 {
     // Read from the config file
@@ -156,5 +126,57 @@ void ConfigController::get_server_addr(std::string& ip_address, int& port)
     } catch (const std::exception& e) {
         Log::error(e.what(), __LINE__);
         return;
+    }
+}
+
+nlohmann::json ConfigController::get_all_supported_actions()
+{
+    // Read from the config file
+    std::ifstream file(config_file_path);
+    if (!file.is_open()) {
+        return {}; // File not found or unable to open
+    }
+
+    // Parse the JSON content
+    try {
+        nlohmann::json json_data;
+        file >> json_data;
+        
+        //std::vector<std::string> supported_actions;
+
+        // Check if "actions" key exists
+        /*if (json_data.find("actions") != json_data.end()) {
+            // Iterate through each action and add its key to the vector
+            for (auto& [key, value] : json_data["actions"].items()) {
+                supported_actions.push_back(key);
+            }
+        }*/
+        return json_data["actions"];
+
+        //return supported_actions;
+
+    } catch (const std::exception& e) {
+        Log::error(e.what(), __LINE__);
+        return {};
+    }
+}
+
+nlohmann::json ConfigController::get_all_supported_queries()
+{
+    // Read from the config file
+    std::ifstream file(config_file_path);
+    if (!file.is_open()) {
+        return nlohmann::json(); // File not found or unable to open
+    }
+
+    try {
+        nlohmann::json json_data;
+        file >> json_data;
+        
+        return json_data["queries"];
+
+    } catch (const std::exception& e) {
+        Log::error(e.what(), __LINE__);
+        return nlohmann::json();
     }
 }

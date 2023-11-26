@@ -13,10 +13,10 @@ int main()
     std::string service_id = "";
 
     Log::message("Reading from config file... ");
-    bool is_successful = ConfigController::read_config_file(username, password, service_id);
+    bool variables_exist = ConfigController::read_config_file(username, password, service_id);
 
     // get username and pass if that doesn't already exist
-    if (!is_successful) {
+    if (!variables_exist) {
         Log::message("Didn't find username, password, and communication_ID.");
 
         std::cout << "Enter your username: ";
@@ -31,6 +31,7 @@ int main()
 
     std::string ip;
     int port;
+    
     ConfigController::get_server_addr(ip, port);
     Server server(ip, port, service_id, username, password);
     server.start_server_thread();

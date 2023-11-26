@@ -17,16 +17,15 @@ def deserialize_msg(msg):
 
     return data
 
-def save_available_actions(file_name, array):
+def save_available_actions(file_name, options):
     with open(file_name, 'w') as file:
-        for item in array:
-            file.write(f"{item}\n")
+        json_obj = json.dumps(options)
+        file.write(json_obj)
 
 def read_available_actions(file_name):
     with open(file_name, 'r') as file:
-        content = file.readlines()
-        content = [line.strip() for line in content]
-    return content
+        content = file.read()
+        return json.loads(content)
 
 def main():
     # Create a socket object
@@ -54,24 +53,25 @@ def main():
                 request = client_socket.recv(1024)
                 data = deserialize_msg(request)
                 if (verbose): print("Received packet:", data)
-                data = json.loads(data)
+                python_obj = json.loads(data)
                 
-                if (verbose): print("code:", data['code'])
-                if (int(data['code']) == 3): # code for registering service
-                    if (verbose): print("username:", data['data']['user'])
-                    if (verbose): print("password:", data['data']['pass'])
-                    if (verbose): print("service_name:", data['data']['service_name'])
-                    if (verbose): print("available actions:", data['data']['available_actions'])
+                if (verbose): print("code:", python_obj['code'])
+                if (int(python_obj['code']) == 3): # code for registering service
+                    if (verbose): print("username:", python_obj['data']['user'])
+                    if (verbose): print("password:", python_obj['data']['pass'])
+                    if (verbose): print("service_name:", python_obj['data']['service_name'])
+                    if (verbose): print("available actions:", python_obj['data']['available_actions'])
                     
-                    available_actions = data['data']['available_actions']
-                    save_available_actions('available_actions.txt', available_actions)
+                    available_actions = python_obj['data']['available_actions']
+                    print(available_actions)
+                    save_available_actions('available_actions.json', available_actions)
 
                     response = {'code': 3, "data": {"communication_id": "1234"}}
                     encoded = serialize_msg(json.dumps(response))
                     client_socket.send(encoded)
 
-                if (int(data['code']) == 4): # code for signing in service
-                    if (verbose): print("communication_id:", data['data']['communication_id'])
+                if (int(python_obj['code']) == 4): # code for signing in service
+                    if (verbose): print("communication_id:", python_obj['data']['communication_id'])
 
                     if (verbose): print("From now on, now that we have a connection, and we know who it is, we can send it things.")
                     
@@ -80,10 +80,20 @@ def main():
                         value = int(input("Choice: "))
 
                         if (value == 1):
-                            available_actions = read_available_actions('available_actions.txt')
-                            print("These are the available actions:\n"+'\n'.join(available_actions)+"\n")
+                            available_actions = read_available_actions('available_actions.json')
+                            titles = []
+                            for action in available_actions.keys():
+                                titles.append(action)
+
+                            print("These are the available actions:\n"+'\n'.join(titles)+"\n")
                             value = input("Enter name of action to trigger: ")
-                            response = {'code': 0, 'data':{"action": value}}
+
+                            parameter_and_value = {}
+                            for param in available_actions[value]["params"]:
+                                param_value = input(f"Enter the value for the parameter ({param}): ")
+                                parameter_and_value[param] = param_value
+
+                            response = {'code': 0, 'data': {"action": value, "params": parameter_and_value}}
                             encoded = serialize_msg(json.dumps(response))
                             client_socket.send(encoded)
 
