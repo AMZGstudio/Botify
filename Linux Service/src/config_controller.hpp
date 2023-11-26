@@ -30,13 +30,3 @@ public:
     static nlohmann::json get_all_supported_actions();
 };
 
-/*
-"startCalc": {
-            "params": [],
-            "path": "/bin/gnome-calculator"
-        },
-        "startChrome": {
-            "params": [],
-            "path": "/bin/google-chrome"
-        },
-*/

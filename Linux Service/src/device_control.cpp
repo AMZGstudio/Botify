@@ -34,9 +34,12 @@ void DeviceControl::perform_action(const std::string& action_name, nlohmann::jso
 nlohmann::json DeviceControl::perform_query(const std::string& query_name, nlohmann::json parameters)
 {
     Log::message("Performing query: "+query_name);
+    std::cout << "Parameters: " << parameters << std::endl;
     
     if (query_name == "isRunning")
     {
-        return nlohmann::json();
+        
     }
+
+    return nlohmann::json();
 }

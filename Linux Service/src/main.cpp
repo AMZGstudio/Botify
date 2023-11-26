@@ -3,6 +3,13 @@
 #include "config_controller.hpp"
 #include "logger.hpp"
 
+/*
+Programs:
+/bin/gnome-calculator 
+/bin/google-chrome 
+
+*/
+
 int main() 
 {
     std::cout << "Linux Botify Service running...\n\n";
@@ -31,7 +38,7 @@ int main()
 
     std::string ip;
     int port;
-    
+
     ConfigController::get_server_addr(ip, port);
     Server server(ip, port, service_id, username, password);
     server.start_server_thread();

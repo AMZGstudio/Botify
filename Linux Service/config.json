@@ -2,7 +2,11 @@
     "actions": {
         "pressKey": {
             "params": [
-                "letter",
+                "keycode"
+            ]
+        },
+        "moveMouse": {
+            "params": [
                 "xCoord",
                 "yCoord"
             ]
@@ -19,6 +23,10 @@
                 "programName"
             ],
             "return": "bool"
+        },
+        "currentlyPlaying": {
+            "params": [],
+            "return": "true"
         }
     },
     "server": {
