@@ -17,12 +17,12 @@ def deserialize_msg(msg):
 
     return data
 
-def save_available_actions(file_name, options):
+def save_json_to_file(file_name, options):
     with open(file_name, 'w') as file:
         json_obj = json.dumps(options)
         file.write(json_obj)
 
-def read_available_actions(file_name):
+def read_json_from_file(file_name):
     with open(file_name, 'r') as file:
         content = file.read()
         return json.loads(content)
@@ -61,10 +61,16 @@ def main():
                     if (verbose): print("password:", python_obj['data']['pass'])
                     if (verbose): print("service_name:", python_obj['data']['service_name'])
                     if (verbose): print("available actions:", python_obj['data']['available_actions'])
-                    
+                    if (verbose): print("available queries:", python_obj['data']['available_queries'])
+
                     available_actions = python_obj['data']['available_actions']
-                    print(available_actions)
-                    save_available_actions('available_actions.json', available_actions)
+                    available_queries = python_obj['data']['available_queries']
+
+                    if (verbose): print(available_actions)
+                    if (verbose): print(available_queries)
+
+                    save_json_to_file('available_queries.json', available_queries)
+                    save_json_to_file('available_actions.json', available_actions)
 
                     response = {'code': 3, "data": {"communication_id": "1234"}}
                     encoded = serialize_msg(json.dumps(response))
@@ -80,7 +86,7 @@ def main():
                         value = int(input("Choice: "))
 
                         if (value == 1):
-                            available_actions = read_available_actions('available_actions.json')
+                            available_actions = read_json_from_file('available_actions.json')
                             titles = []
                             for action in available_actions.keys():
                                 titles.append(action)
@@ -97,6 +103,27 @@ def main():
                             encoded = serialize_msg(json.dumps(response))
                             client_socket.send(encoded)
 
+                        if (value == 2):
+                            available_queries = read_json_from_file('available_queries.json')
+                            titles = []
+                            for action in available_queries.keys():
+                                titles.append(action)
+
+                            print("These are the available queries:\n"+'\n'.join(titles)+"\n")
+                            value = input("Enter name of query to trigger: ")
+
+                            parameter_and_value = {}
+                            for param in available_queries[value]["params"]:
+                                param_value = input(f"Enter the value for the parameter ({param}): ")
+                                parameter_and_value[param] = param_value
+
+                            response = {'code': 1, 'data': {"query": value, "params": parameter_and_value}}
+                            encoded = serialize_msg(json.dumps(response))
+                            client_socket.send(encoded)
+                            client_response = client_socket.recv(1024)
+                            client_response = deserialize_msg(client_response)
+                            print("Response:", client_response)
+                            
                         if (value == 3):
                             client_socket.close()
                             server_socket.close()

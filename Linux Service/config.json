@@ -1,14 +1,14 @@
 {
     "actions": {
-        "pressKey": {
-            "params": [
-                "keycode"
-            ]
-        },
         "moveMouse": {
             "params": [
                 "xCoord",
                 "yCoord"
+            ]
+        },
+        "pressKey": {
+            "params": [
+                "keycode"
             ]
         },
         "start": {
@@ -18,15 +18,15 @@
         }
     },
     "queries": {
+        "currentlyPlaying": {
+            "params": [],
+            "return": "true"
+        },
         "isRunning": {
             "params": [
                 "programName"
             ],
             "return": "bool"
-        },
-        "currentlyPlaying": {
-            "params": [],
-            "return": "true"
         }
     },
     "server": {

@@ -101,8 +101,11 @@ void Server::thread_actions()
 			if (request["code"] == Query)
 			{
 				nlohmann::json params = request["data"]["params"];
-				std::string action = request["data"]["action"];
-				//DeviceControl::perform_query(action, params);
+				std::string query = request["data"]["query"];
+				std::string response = DeviceControl::perform_query(query, params);
+				nlohmann::json json;
+				json["response"] = response;
+				send_json(json);
 			}
 		}
 	}
