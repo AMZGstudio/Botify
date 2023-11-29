@@ -1,0 +1,1 @@
+{"currentlyPlaying": {"params": [], "return": "true"}, "isRunning": {"params": ["programName"], "return": "bool"}}
