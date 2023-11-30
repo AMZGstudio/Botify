@@ -71,3 +71,26 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
 
     return "";
 }
+
+void DeviceControl::listen_for_triggers(const std::string& trigger_name, nlohmann::json parameters)
+{
+    Log::message("Listening for trigger: "+trigger_name);
+    
+    if (trigger_name == "onSongChange")
+    {
+        std::string current_song = execute_with_output("lib/sp/get_current_song.sh");
+        current_song.pop_back(); // remove newline
+        std::string last_song = current_song;
+        while (true)
+        {
+            current_song = execute_with_output("lib/sp/get_current_song.sh");
+            current_song.pop_back();
+            if (current_song != last_song)
+            {
+                Log::message("Song changed from "+last_song+" to "+current_song);
+                last_song = current_song;
+            }
+            sleep(1);
+        }
+    }
+}

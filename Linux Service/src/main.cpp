@@ -48,6 +48,7 @@ int main()
         Log::message("Listening on device for events...");
         //TODO: Implement device listening...
         
+        
         std::string command;
         std::cin >> command;
 

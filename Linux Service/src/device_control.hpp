@@ -11,4 +11,6 @@ public:
     static void perform_action(const std::string& action_name, nlohmann::json parameters);
 
     static std::string perform_query(const std::string& query_name, nlohmann::json parameters);
+
+    static void listen_for_triggers(const std::string& trigger_name, nlohmann::json parameters);
 };
