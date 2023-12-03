@@ -1,1 +1,1 @@
-print("hey what is up motherfucker")
+print("מה קורה חברים כאן נדב")
