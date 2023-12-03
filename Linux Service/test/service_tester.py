@@ -128,6 +128,12 @@ def main():
                             client_socket.close()
                             server_socket.close()
                             return
+                # add code for triggre from the service
+                if (int(python_obj['code']) == 5): # code for triggering from the service
+                    # here we need to handle the trigger
+                    # for now we just print the trigger
+                    print("Trigger:", python_obj['data']['trigger'])
+                    print("Params:", python_obj['data']['parameters'])
 
         except Exception as e:
             print(e)

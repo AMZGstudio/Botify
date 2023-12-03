@@ -72,9 +72,12 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
     return "";
 }
 
-void DeviceControl::listen_for_triggers(const std::string& trigger_name, nlohmann::json parameters)
+void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server *server)  // needs to be checked
 {
     Log::message("Listening for trigger: "+trigger_name);
+    std::vector<uint8_t> bytes;
+    // json for sending the trigger
+    nlohmann::json json;
     
     if (trigger_name == "onSongChange")
     {
@@ -89,6 +92,10 @@ void DeviceControl::listen_for_triggers(const std::string& trigger_name, nlohman
             {
                 Log::message("Song changed from "+last_song+" to "+current_song);
                 last_song = current_song;
+                // the json should look like this: {"code": 5, "data": {"trigger": "onSongChange", "parameters": {"currentSong": "song name"}}}
+                json = {{"code", 5}, {"data", {{"onSongChange", current_song}}}};
+                std::vector<uint8_t> bytes = SerializationManager::to_bytes(json);
+                server->send(bytes);
             }
             sleep(1);
         }

@@ -46,7 +46,9 @@ int main()
     while (true) 
     {   
         Log::message("Listening on device for events...");
-        //TODO: Implement device listening...
+
+        std::thread t(&DeviceControl::listen_for_triggers, this, "onSongChange", &server); // needs to be checked
+        t.detach();
         
         
         std::string command;
