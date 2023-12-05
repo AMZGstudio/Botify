@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include "../lib/nlohmann/json.hpp"
+#include "server.hpp"
 
 class DeviceControl
 {
