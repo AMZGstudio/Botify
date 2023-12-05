@@ -116,6 +116,9 @@ luac.out
 
 # End of https://www.toptal.com/developers/gitignore/api/lua,go,c++,linux,cmake
 
-# dont include .log files or .lua files
+# dont include go files
 *.log
 *.lua
+/.vscode
+/server/userdata
+/server/db.sqlite

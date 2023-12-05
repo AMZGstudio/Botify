@@ -3,6 +3,7 @@
 
 /.VSCodeCounter
 /build
+/.vscode
 
 ### C ###
 # Prerequisites
