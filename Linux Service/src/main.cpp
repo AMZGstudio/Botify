@@ -2,6 +2,7 @@
 #include "server.hpp"
 #include "config_controller.hpp"
 #include "logger.hpp"
+#include "device_control.hpp"
 
 /*
 Programs:
@@ -47,7 +48,7 @@ int main()
     {   
         Log::message("Listening on device for events...");
 
-        std::thread t(&DeviceControl::listen_for_triggers, this, "onSongChange", &server); // needs to be checked
+        std::thread t(&DeviceControl::listen_for_triggers, &deviceControl, "onSongChange", &server); // Use the instance of DeviceControl
         t.detach();
         
         

@@ -92,10 +92,11 @@ void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server 
             {
                 Log::message("Song changed from "+last_song+" to "+current_song);
                 last_song = current_song;
-                // the json should look like this: {"code": 5, "data": {"trigger": "onSongChange", "parameters": {"currentSong": "song name"}}}
-                json = {{"code", 5}, {"data", {{"onSongChange", current_song}}}};
-                std::vector<uint8_t> bytes = SerializationManager::to_bytes(json);
-                server->send(bytes);
+
+                json["triggerName"] = "onSongChange";
+                json["songName"] = current_song;
+                
+                server->send_trigger(json);
             }
             sleep(1);
         }
