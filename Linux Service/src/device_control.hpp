@@ -13,5 +13,5 @@ public:
 
     static std::string perform_query(const std::string& query_name, nlohmann::json parameters);
 
-    static void listen_for_triggers(const std::string& trigger_name, Server *server);
+    static void listen_for_triggers(const std::string& trigger_name, Server& server);
 };

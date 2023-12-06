@@ -68,11 +68,10 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
         value.pop_back();
         return value;
     }
-
     return "";
 }
 
-void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server *server)  // needs to be checked
+void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server& server)  // needs to be checked
 {
     Log::message("Listening for trigger: "+trigger_name);
     std::vector<uint8_t> bytes;
@@ -96,7 +95,7 @@ void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server 
                 json["triggerName"] = "onSongChange";
                 json["songName"] = current_song;
                 
-                server->send_trigger(json);
+                server.send_trigger(json);
             }
             sleep(1);
         }

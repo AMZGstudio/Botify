@@ -48,9 +48,9 @@ int main()
     {   
         Log::message("Listening on device for events...");
 
-        std::thread t(&DeviceControl::listen_for_triggers, &deviceControl, "onSongChange", &server); // Use the instance of DeviceControl
-        t.detach();
-        
+        // create a thread to listen for triggers listen_for_triggers
+        std::thread listen_for_triggers_thread(DeviceControl::listen_for_triggers, "onSongChange", std::ref(server));
+        listen_for_triggers_thread.detach();
         
         std::string command;
         std::cin >> command;
