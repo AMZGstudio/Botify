@@ -16,8 +16,8 @@ std::vector<uint8_t> SerializationManager::to_bytes(const nlohmann::json json)
 
 int SerializationManager::get_message_size(const std::vector<uint8_t>& four_bytes)
 {
-    return int((unsigned char)(four_bytes[3]) << 24 |
-		(unsigned char)(four_bytes[2]) << 16 |
-		(unsigned char)(four_bytes[1]) << 8 |
-		(unsigned char)(four_bytes[0]));
+    return int((unsigned char)(four_bytes[0]) << 24 |
+		(unsigned char)(four_bytes[1]) << 16 |
+		(unsigned char)(four_bytes[2]) << 8 |
+		(unsigned char)(four_bytes[3]));
 }

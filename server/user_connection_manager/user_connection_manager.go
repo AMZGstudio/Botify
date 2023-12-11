@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"strconv"
 	"time"
 )
 
@@ -59,7 +60,9 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 	for {
 
 		length := networking.ReadLength(conn)
+		logger.Info("Size = " + strconv.Itoa(length))
 		buffer := networking.ReadSize(conn, length)
+		logger.Info(string(buffer))
 
 		request, _ := packer.Deserialize(buffer)
 

@@ -149,10 +149,10 @@ void Server::send_json(const nlohmann::json json)
 	std::vector<uint8_t> response;
 	std::vector<uint8_t> json_bytes = SerializationManager::to_bytes(json);
     
-    // convert the the length of message to bytes and then push it back
-    for (int i = 0; i < (int)sizeof(int); i++)
+	// convert the length of the message to big-endian bytes and then push it back
+	for (int i = sizeof(int) - 1; i >= 0; --i)
 	{
-        uint8_t byte = ((json_bytes.size() >> (i * 8)) & 0xFF);
+		uint8_t byte = ((json_bytes.size() >> (i * 8)) & 0xFF);
 		response.push_back(byte);
 	}
 

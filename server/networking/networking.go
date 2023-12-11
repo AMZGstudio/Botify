@@ -18,7 +18,7 @@ func ReadLength(conn net.Conn) int {
 		logger.Error(err)
 	}
 
-	receivedInt = int32(binary.LittleEndian.Uint32(buffer[:]))
+	receivedInt = int32(binary.BigEndian.Uint32(buffer[:]))
 	return int(receivedInt)
 }
 
