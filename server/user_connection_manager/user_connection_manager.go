@@ -66,7 +66,7 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 
 		request, _ := packer.Deserialize(buffer)
 
-		switch request.Header {
+		switch request.Code {
 		case LOGIN:
 			HandleLogin(request, conn, &account, database)
 
@@ -98,7 +98,7 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 		default:
 			// send back "hello world"
 			var response packer.Response
-			response.Header = 0
+			response.Code = 0
 			response.Data = make(map[string]interface{})
 			response.Data["hello"] = "world"
 
@@ -137,7 +137,7 @@ func HandleLogin(request packer.Request, conn net.Conn, account *acc.Account, da
 
 	// serialize the response
 	var response packer.Response
-	response.Header = LOGIN
+	response.Code = LOGIN
 	response.Data = make(map[string]interface{})
 	response.Data["confirmed"] = user.IsConfirmed()
 	response.Data["id"] = account.GetId()
@@ -182,7 +182,7 @@ func HandleSignup(request packer.Request, conn net.Conn, account *acc.Account, d
 
 	// serialize the response
 	var response packer.Response
-	response.Header = SIGNUP
+	response.Code = SIGNUP
 	response.Data = make(map[string]interface{})
 	response.Data["confirmed"] = user.IsConfirmed()
 	response.Data["id"] = account.GetId()
@@ -227,7 +227,7 @@ func HandleUploadScript(request packer.Request, conn net.Conn, account *acc.Acco
 
 	// serialize the response
 	var response packer.Response
-	response.Header = UPLOAD_SCRIPT
+	response.Code = UPLOAD_SCRIPT
 	response.Data = make(map[string]interface{})
 	response.Data["confirmed"] = true
 
@@ -242,7 +242,7 @@ func HandleUploadScript(request packer.Request, conn net.Conn, account *acc.Acco
 func unauthorizedAccess(conn net.Conn) {
 	// send back "unauthorized access"
 	var response packer.Response
-	response.Header = 0
+	response.Code = 0
 	response.Data = make(map[string]interface{})
 	response.Data["error"] = "unauthorized access"
 
@@ -264,7 +264,7 @@ func HandleRemoveScript(request packer.Request, conn net.Conn, account *acc.Acco
 		logger.Warn("script: " + strScriptName + " was not found")
 
 		var response packer.Response
-		response.Header = 0
+		response.Code = 0
 		response.Data = make(map[string]interface{})
 		response.Data["error"] = "script not found"
 
@@ -281,7 +281,7 @@ func HandleRemoveScript(request packer.Request, conn net.Conn, account *acc.Acco
 
 	// serialize the response
 	var response packer.Response
-	response.Header = REMOVE_SCRIPT
+	response.Code = REMOVE_SCRIPT
 	response.Data = make(map[string]interface{})
 	response.Data["confirmed"] = true
 
@@ -303,7 +303,7 @@ func startChrome(conn net.Conn, acc *acc.Account) {
 
 		// send a command to the server
 		var response packer.Response
-		response.Header = ACTION
+		response.Code = ACTION
 		response.Data = make(map[string]interface{})
 		response.Data["command"] = "start chrome"
 

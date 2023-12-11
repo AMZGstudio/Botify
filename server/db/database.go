@@ -4,9 +4,9 @@ import (
 	"botify/main/logger"
 	"database/sql"
 	"fmt"
-	"os"
 	"math/rand"
-    "time"
+	"os"
+	"time"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -62,12 +62,7 @@ func (d *Database) Create(path string) {
 		logger.Error(err)
 	}
 
-	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS connections (id INTEGER PRIMARY KEY, code TEXT, ip TEXT, port INTEGER)")
-	if err != nil {
-		logger.Error(err)
-	}
-
-	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS services (id INTEGER PRIMARY KEY, uid INTEGER, name TEXT, description TEXT, connection_id ID, FOREIGN KEY(uid) REFERENCES user(id))")
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS services (id INTEGER PRIMARY KEY, uid INTEGER, name TEXT, connection_code TEXT, ip TEXT, port INTEGER, FOREIGN KEY(uid) REFERENCES user(id))")
 	if err != nil {
 		logger.Error(err)
 	}
@@ -218,7 +213,7 @@ func (d *Database) AddScript(uid int, name string, description string, path stri
 		panic(err)
 	}
 
-	id, _ := result.LastInsertId();
+	id, _ := result.LastInsertId()
 	return int(id)
 }
 
@@ -279,19 +274,21 @@ func (d *Database) DeleteScript(id int) {
 // ------ Service functions ------
 
 func generateRandomString(length int) string {
-		
+
 	const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 	var seededRand *rand.Rand = rand.New(rand.NewSource(time.Now().UnixNano()))
 
-    b := make([]byte, length)
-    for i := range b {
-        b[i] = charset[seededRand.Intn(len(charset))]
-    }
-    return string(b)
+	b := make([]byte, length)
+	for i := range b {
+		b[i] = charset[seededRand.Intn(len(charset))]
+	}
+	return string(b)
 }
 
+// TODO: add available actions
+// TODO: add available queries
 
-func (d *Database) AddConnection(ip string, port int) (int, string) {
+func (d *Database) AddService(ip string, port int, username string, password string, serviceName string) (int, string) {
 	if !d.open {
 		d.Open()
 	}
@@ -299,22 +296,23 @@ func (d *Database) AddConnection(ip string, port int) (int, string) {
 	rand.Seed(time.Now().UnixNano())
 	codeString := generateRandomString(15)
 
+	//	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS services (id INTEGER PRIMARY KEY, uid INTEGER, name TEXT, connection_code TEXT, ip TEXT, port INTEGER, FOREIGN KEY(uid) REFERENCES user(id))")
 
-	result, err := d.db.Exec("INSERT INTO connections (code, ip, port) VALUES (?, ?, ?) ", codeString, ip, port)
+	result, err := d.db.Exec("INSERT INTO services (uid, name, connection_code, ip, port) VALUES ((SELECT id FROM user WHERE name = ?), ?, ?, ?, ?) ", username, serviceName, codeString, ip, port)
 	if err != nil {
 		panic(err)
 	}
-	
+
 	id, _ := result.LastInsertId()
 	return int(id), codeString
 }
 
-func (d *Database) updateConnection(code string, ip string, port int) {
+func (d *Database) updateService(code string, ip string, port int) {
 	if !d.open {
 		d.Open()
 	}
 
-	_, err := d.db.Exec("UPDATE connections SET ip = ?, port = ? WHERE code = ?", ip, port, code)
+	_, err := d.db.Exec("UPDATE services SET ip = ?, port = ? WHERE code = ?", ip, port, code)
 	if err != nil {
 		panic(err)
 	}

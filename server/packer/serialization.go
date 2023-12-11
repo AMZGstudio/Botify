@@ -20,7 +20,7 @@ func Deserialize(data []byte) (request Request, err error) {
 	}
 
 	// Get the header and the data from the json map
-	request.Header = int(jsonMap["header"].(float64))
+	request.Code = int(jsonMap["code"].(float64))
 	if data, ok := jsonMap["data"].(map[string]interface{}); ok {
 		request.Data = data
 	} else {
@@ -35,8 +35,8 @@ func Deserialize(data []byte) (request Request, err error) {
 func Serialize(response Response) (data []byte, err error) {
 	// Create a json map with the header and the data
 	jsonMap := map[string]interface{}{
-		"header": response.Header,
-		"data":   response.Data,
+		"code": response.Code,
+		"data": response.Data,
 	}
 
 	// Marshal the json map

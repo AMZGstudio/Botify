@@ -6,8 +6,17 @@ import (
 	"botify/main/db"
 	"botify/main/logger"
 	"botify/main/networking"
+	"botify/main/packer"
+	"fmt"
 	"net"
 	"strconv"
+	"strings"
+)
+
+const (
+	REGISTRATION  = 3
+	SERVICE_LOGIN = 4
+	TRIGGER       = 5
 )
 
 func ManageConnections(database *db.Database) {
@@ -34,13 +43,45 @@ func ManageConnections(database *db.Database) {
 func HandleConnection(conn net.Conn, database *db.Database) {
 	defer conn.Close()
 
-	length := networking.ReadLength(conn)
-	logger.Info("Size = " + strconv.Itoa(length))
-	buffer := networking.ReadSize(conn, length)
-	logger.Info(string(buffer))
-
 	for {
+		length := networking.ReadLength(conn)
+		logger.Info("Size = " + strconv.Itoa(length))
+		buffer := networking.ReadSize(conn, length)
+		logger.Info(string(buffer))
 
+		data, _ := packer.Deserialize(buffer)
+
+		switch data.Code {
+		case REGISTRATION:
+			address := strings.Split(conn.RemoteAddr().String(), ":")
+			ip := address[0]
+			port, _ := strconv.Atoi(address[1])
+
+			logger.Info("IP: " + ip)
+			logger.Info("PORT: " + address[1])
+
+			username := fmt.Sprint(data.Data["user"])
+			password := fmt.Sprint(data.Data["pass"])
+			serviceName := fmt.Sprint(data.Data["service_name"])
+
+			logger.Info("username: " + username)
+			logger.Info("password: " + password)
+			logger.Info("serviceName: " + serviceName)
+
+			connectionID, _ := database.AddService(ip, port, username, password, serviceName)
+			var response packer.Response
+
+			logger.Info("Connection ID: " + strconv.Itoa(connectionID))
+			response.Code = 3
+
+			response.Data = make(map[string]interface{})
+			response.Data["communication_id"] = strconv.Itoa(connectionID)
+
+			data, _ := packer.Serialize(response)
+
+			// send the response
+			conn.Write(data)
+		}
 	}
 
 	//for {

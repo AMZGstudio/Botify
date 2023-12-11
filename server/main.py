@@ -18,9 +18,9 @@ class Command(enum.Enum):
     ACTION = enum.auto()
 
 # create a function that serializes a message by header and dict
-def serialize_message(header, dict):
+def serialize_message(code, dict):
     # Create a new dict with the header and the original dict
-    message_dict = {"header": header, "data": dict}
+    message_dict = {"code": code, "data": dict}
     # Convert the new dict to JSON
     message_json = json.dumps(message_dict)
     # Encode the JSON message to bytes
@@ -43,7 +43,7 @@ def deserialize_message(message):
     # Convert the JSON message to a dict
     message_dict = json.loads(json_message)
     # Return the header and the dict
-    return message_dict['header'], message_dict['data']
+    return message_dict['code'], message_dict['data']
 
 # The rest of your code remains the same...
 
@@ -55,16 +55,16 @@ s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 s.connect(("127.0.0.1", 8080))
 
 # we want to login
-request = serialize_message(Command.LOGIN.value-1, {"username": "lavi", "password": "1111"})
-print(request)
-# send the request
-s.send(request)
+#request = serialize_message(Command.SIGNUP.value-1, {"username": "lavi", "password": "1111"})
+#print(request)
+## send the request
+#s.send(request)
 # get the response
-response = s.recv(1024)
+#response = s.recv(1024)
 # deserialize the response
-header, dict = deserialize_message(response)
+#header, dict = deserialize_message(response)
 # print the response
-print(dict)
+#print(dict)
 
 # create a menu
 while True:
