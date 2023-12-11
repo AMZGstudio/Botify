@@ -6,8 +6,8 @@ import (
 	acc "botify/main/account"
 	"botify/main/db"
 	"botify/main/logger"
+	"botify/main/networking"
 	"botify/main/packer"
-	"encoding/binary"
 	"fmt"
 	"net"
 	"os"
@@ -30,7 +30,7 @@ const (
 )
 
 func ManageConnections(database *db.Database) {
-	logger.Info("starting to listen for connections")
+	logger.Info("Listening for User connections")
 	// wait for a new connection
 	listen, err := net.Listen("tcp", ":8080")
 	if err != nil {
@@ -51,27 +51,17 @@ func ManageConnections(database *db.Database) {
 }
 
 func HandleConnection(conn net.Conn, database *db.Database) {
+	defer conn.Close()
+
 	// create a user
 	var account acc.Account
 
 	for {
-		var length int32
-		err := binary.Read(conn, binary.BigEndian, &length)
-		if err != nil {
-			logger.Info("connection closed by " + conn.RemoteAddr().String())
-			conn.Close()
-			return
-		}
 
-		buf := make([]byte, length)
-		n, err := conn.Read(buf)
-		if err != nil {
-			return
-		}
+		length := networking.ReadLength(conn)
+		buffer := networking.ReadSize(conn, length)
 
-		fullBuf := buf[:n]
-
-		request, _ := packer.Deserialize(fullBuf)
+		request, _ := packer.Deserialize(buffer)
 
 		switch request.Header {
 		case LOGIN:

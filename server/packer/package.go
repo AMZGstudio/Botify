@@ -9,3 +9,8 @@ type Response struct {
 	Header int
 	Data   map[string]interface{}
 }
+
+type ServiceRequest struct {
+	Code int
+	Data map[string]interface{}
+}
