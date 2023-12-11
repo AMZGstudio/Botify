@@ -1,4 +1,4 @@
-package conman
+package user_connection_manager
 
 // this file will handle new connections to the server
 

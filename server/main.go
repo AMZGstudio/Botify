@@ -7,19 +7,25 @@ package main
 import (
 	"botify/main/db"
 
-	"botify/main/conman"
-	"botify/main/sman"
+	"botify/main/scripts_manager"
+	"botify/main/user_connection_manager"
 	"fmt"
 )
 
+// this will have two open ports to listen on.
+// Users port: 8080, this is the port that users can connect to.
+// Service port: 9090, this is the port that services can connect to.
+
 func main() {
+	// print the banner
+	fmt.Println("Botify v0.1")
+
 	// create a new database
 	var database db.Database
 	database.SetPath("db.sqlite")
 
-	go sman.HandleAccounts(&database)
+	go scripts_manager.HandleAccounts(&database)
+
 	//go handleSerives(&database)
-	conman.ManageConnections(&database)
-	// print the banner
-	fmt.Println("Botify v0.1")
+	user_connection_manager.ManageConnections(&database)
 }
