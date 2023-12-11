@@ -1,4 +1,4 @@
-package sman
+package scripts_manager
 
 import (
 	"botify/main/account"

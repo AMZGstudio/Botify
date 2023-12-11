@@ -50,7 +50,7 @@ func Serialize(response Response) (data []byte, err error) {
 
 	// Convert the length to bytes
 	lengthBytes := make([]byte, 4)
-	binary.BigEndian.PutUint32(lengthBytes, uint32(length))
+	binary.LittleEndian.PutUint32(lengthBytes, uint32(length))
 
 	// Append the length and the data
 	data = append(lengthBytes, jsonData...)

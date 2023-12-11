@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
+	"math/rand"
+    "time"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -49,12 +51,23 @@ func (d *Database) Create(path string) {
 	if err != nil {
 		logger.Error(err)
 	}
-	_, err = d.db.Exec("CREATE TABLE user (id INTEGER PRIMARY KEY, name TEXT UNIQUE, password TEXT, email TEXT, phone TEXT)")
 	d.open = true
+
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS user (id INTEGER PRIMARY KEY, name TEXT UNIQUE, password TEXT, email TEXT, phone TEXT)")
 	if err != nil {
 		logger.Error(err)
 	}
-	_, err = d.db.Exec("CREATE TABLE scripts (id INTEGER PRIMARY KEY, uid INTEGER, name TEXT, description TEXT, path TEXT, FOREIGN KEY(uid) REFERENCES user(id))")
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS scripts (id INTEGER PRIMARY KEY, uid INTEGER, name TEXT, description TEXT, path TEXT, FOREIGN KEY(uid) REFERENCES user(id))")
+	if err != nil {
+		logger.Error(err)
+	}
+
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS connections (id INTEGER PRIMARY KEY, code TEXT, ip TEXT, port INTEGER)")
+	if err != nil {
+		logger.Error(err)
+	}
+
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS services (id INTEGER PRIMARY KEY, uid INTEGER, name TEXT, description TEXT, connection_id ID, FOREIGN KEY(uid) REFERENCES user(id))")
 	if err != nil {
 		logger.Error(err)
 	}
@@ -82,7 +95,6 @@ func (d *Database) GetIdFromName(name string, table string) int {
 		rows.Scan(&id)
 	}
 	rows.Close()
-	d.Close()
 	return id
 }
 
@@ -106,7 +118,6 @@ func (d *Database) GetFieldById(id int, field string, table string) string {
 		rows.Scan(&name)
 	}
 	rows.Close()
-	d.Close()
 	return name
 }
 
@@ -121,7 +132,6 @@ func (d *Database) GetAllIds(table string) []int {
 		logger.Error(err)
 	}
 
-	d.Close()
 	var ids []int
 	var id int
 	for rows.Next() {
@@ -142,14 +152,14 @@ func (d *Database) AddUser(username string, password string, email string, phone
 	}
 
 	// add the user to the database
-	_, err := d.db.Exec("INSERT INTO user (name, password, email, phone) VALUES (?, ?, ?, ?)", username, password, email, phone)
+	result, err := d.db.Exec("INSERT INTO user (name, password, email, phone) VALUES (?, ?, ?, ?)", username, password, email, phone)
 	if err != nil {
 		logger.Error(err)
 	}
 
-	// close the database
-	d.Close()
-	return d.GetIdFromName(username, "user")
+	id, _ := result.LastInsertId()
+
+	return int(id)
 }
 
 func (d *Database) IsValidUser(username string, password string) bool {
@@ -164,8 +174,6 @@ func (d *Database) IsValidUser(username string, password string) bool {
 		logger.Error(err)
 	}
 
-	// close the database
-	d.Close()
 	exists := rows.Next()
 	rows.Close()
 	return exists
@@ -182,7 +190,6 @@ func (d *Database) IsUsernameAvailable(username string) bool {
 		logger.Error(err)
 	}
 
-	d.Close()
 	exists := rows.Next()
 	rows.Close()
 	return !exists
@@ -197,8 +204,6 @@ func (d *Database) DeleteUser(id int) {
 	if err != nil {
 		panic(err)
 	}
-
-	d.Close()
 }
 
 // ------ Script functions ------
@@ -208,13 +213,13 @@ func (d *Database) AddScript(uid int, name string, description string, path stri
 		d.Open()
 	}
 
-	_, err := d.db.Exec("INSERT INTO scripts (uid, name, description, path) VALUES (?, ?, ?, ?)", uid, name, description, path)
+	result, err := d.db.Exec("INSERT INTO scripts (uid, name, description, path) VALUES (?, ?, ?, ?)", uid, name, description, path)
 	if err != nil {
 		panic(err)
 	}
 
-	d.Close()
-	return d.GetIdFromName(name, "scripts")
+	id, _ := result.LastInsertId();
+	return int(id)
 }
 
 func (d *Database) GetScriptIdsFromUid(uid int) []int {
@@ -227,7 +232,6 @@ func (d *Database) GetScriptIdsFromUid(uid int) []int {
 		logger.Error(err)
 	}
 
-	d.Close()
 	var ids []int
 	var id int
 	for rows.Next() {
@@ -249,7 +253,6 @@ func (d *Database) GetScriptData(id int) (int, int, string, string, string) {
 		logger.Error(err)
 	}
 
-	d.Close()
 	var uid int
 	var name string
 	var description string
@@ -271,6 +274,49 @@ func (d *Database) DeleteScript(id int) {
 	if err != nil {
 		panic(err)
 	}
+}
 
-	d.Close()
+// ------ Service functions ------
+
+func generateRandomString(length int) string {
+		
+	const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+	var seededRand *rand.Rand = rand.New(rand.NewSource(time.Now().UnixNano()))
+
+    b := make([]byte, length)
+    for i := range b {
+        b[i] = charset[seededRand.Intn(len(charset))]
+    }
+    return string(b)
+}
+
+
+func (d *Database) AddConnection(ip string, port int) (int, string) {
+	if !d.open {
+		d.Open()
+	}
+
+	rand.Seed(time.Now().UnixNano())
+	codeString := generateRandomString(15)
+
+
+	result, err := d.db.Exec("INSERT INTO connections (code, ip, port) VALUES (?, ?, ?) ", codeString, ip, port)
+	if err != nil {
+		panic(err)
+	}
+	
+	id, _ := result.LastInsertId()
+	return int(id), codeString
+}
+
+func (d *Database) updateConnection(code string, ip string, port int) {
+	if !d.open {
+		d.Open()
+	}
+
+	_, err := d.db.Exec("UPDATE connections SET ip = ?, port = ? WHERE code = ?", ip, port, code)
+	if err != nil {
+		panic(err)
+	}
+
 }

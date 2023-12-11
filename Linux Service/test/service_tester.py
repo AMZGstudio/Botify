@@ -4,7 +4,7 @@ import json
 verbose = True
 
 def serialize_msg(msg: str):
-    len_in_bytes = int.to_bytes(len(msg), length=4, byteorder="big")
+    len_in_bytes = int.to_bytes(len(msg), length=4, byteorder="little")
     data_in_bytes = msg.encode()
 
     msg_serialized = len_in_bytes + data_in_bytes
@@ -12,7 +12,7 @@ def serialize_msg(msg: str):
 
 
 def deserialize_msg(msg):
-    msg_len = int.from_bytes(msg[1:4], byteorder='big')
+    msg_len = int.from_bytes(msg[:4], byteorder='little')
     data = msg[4:].decode()
 
     return data
