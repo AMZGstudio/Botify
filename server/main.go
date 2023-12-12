@@ -19,12 +19,11 @@ import (
 
 func main() {
 	// print the banner
-	fmt.Println("Botify v0.1")
+	fmt.Println("Welcome to Botify v0.1")
 
 	// create a new database
 	var database db.Database
-	database.SetPath("db.sqlite")
-	database.Open()
+	database.CreateDatabase("db.sqlite")
 	defer database.Close()
 
 	go scripts_manager.RunScripts(&database)

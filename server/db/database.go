@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"fmt"
 	"math/rand"
-	"os"
 	"time"
 
 	_ "github.com/mattn/go-sqlite3"
@@ -19,31 +18,8 @@ type Database struct {
 }
 
 // ------ Database functions ------
-func (d *Database) SetPath(path string) {
-	d.path = path
-}
 
-func (d *Database) Open() {
-	if _, err := os.Stat(d.path); os.IsNotExist(err) {
-		d.Create(d.path)
-	}
-
-	var err error
-	// open the database
-	d.db, err = sql.Open("sqlite3", d.path)
-	d.open = true
-	if err != nil {
-		logger.Error(err)
-	}
-}
-
-func (d *Database) Close() {
-	// close the database
-	d.db.Close()
-	d.open = false
-}
-
-func (d *Database) Create(path string) {
+func (d *Database) CreateDatabase(path string) {
 	d.path = path
 	var err error
 
@@ -66,6 +42,9 @@ func (d *Database) Create(path string) {
 	if err != nil {
 		logger.Error(err)
 	}
+}
+
+func (d *Database) Close() {
 	// close the database
 	d.db.Close()
 	d.open = false
@@ -73,7 +52,7 @@ func (d *Database) Create(path string) {
 
 func (d *Database) GetIdFromName(name string, table string) int {
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	// get the id from the name
@@ -96,7 +75,7 @@ func (d *Database) GetIdFromName(name string, table string) int {
 // get the name from the id
 func (d *Database) GetFieldById(id int, field string, table string) string {
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	// get the name from the id
@@ -119,7 +98,7 @@ func (d *Database) GetFieldById(id int, field string, table string) string {
 // get all the ids from a table
 func (d *Database) GetAllIds(table string) []int {
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	rows, err := d.db.Query(fmt.Sprintf("SELECT id FROM %s", table))
@@ -143,7 +122,7 @@ func (d *Database) GetAllIds(table string) []int {
 func (d *Database) AddUser(username string, password string, email string, phone string) int {
 	// check if the database is open
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	// add the user to the database
@@ -160,7 +139,7 @@ func (d *Database) AddUser(username string, password string, email string, phone
 func (d *Database) IsValidUser(username string, password string) bool {
 	// check if the database is open
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	// check if the user is valid
@@ -176,7 +155,7 @@ func (d *Database) IsValidUser(username string, password string) bool {
 
 func (d *Database) IsUsernameAvailable(username string) bool {
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	// check if the user is valid
@@ -192,7 +171,7 @@ func (d *Database) IsUsernameAvailable(username string) bool {
 
 func (d *Database) DeleteUser(id int) {
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	_, err := d.db.Exec("DELETE FROM user WHERE id = ?", id)
@@ -205,7 +184,7 @@ func (d *Database) DeleteUser(id int) {
 
 func (d *Database) AddScript(uid int, name string, description string, path string) int {
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	result, err := d.db.Exec("INSERT INTO scripts (uid, name, description, path) VALUES (?, ?, ?, ?)", uid, name, description, path)
@@ -219,7 +198,7 @@ func (d *Database) AddScript(uid int, name string, description string, path stri
 
 func (d *Database) GetScriptIdsFromUid(uid int) []int {
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	rows, err := d.db.Query("SELECT id FROM scripts WHERE uid = ?", uid)
@@ -240,7 +219,7 @@ func (d *Database) GetScriptIdsFromUid(uid int) []int {
 
 func (d *Database) GetScriptData(id int) (int, int, string, string, string) {
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	rows, err := d.db.Query("SELECT * FROM scripts WHERE id = ?", id)
@@ -262,7 +241,7 @@ func (d *Database) GetScriptData(id int) (int, int, string, string, string) {
 
 func (d *Database) DeleteScript(id int) {
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	_, err := d.db.Exec("DELETE FROM scripts WHERE id = ?", id)
@@ -291,7 +270,7 @@ func generateRandomString(length int) string {
 // returns: id in database, and connection code
 func (d *Database) AddService(ip string, port int, username string, password string, serviceName string) (int, string) {
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	rand.Seed(time.Now().UnixNano())
@@ -310,7 +289,7 @@ func (d *Database) AddService(ip string, port int, username string, password str
 
 func (d *Database) updateService(code string, ip string, port int) {
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	_, err := d.db.Exec("UPDATE services SET ip = ?, port = ? WHERE code = ?", ip, port, code)
@@ -321,7 +300,7 @@ func (d *Database) updateService(code string, ip string, port int) {
 
 func (d *Database) GetServiceNameFromConnectionID(code string) string {
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	// get the name from the id
