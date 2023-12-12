@@ -11,12 +11,18 @@ import (
 	"net"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 const (
 	REGISTRATION  = 3
 	SERVICE_LOGIN = 4
 	TRIGGER       = 5
+)
+
+var (
+	allSignedInServices []string
+	serviceMutex        sync.Mutex
 )
 
 func ManageConnections(database *db.Database) {
@@ -68,83 +74,29 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 			logger.Info("password: " + password)
 			logger.Info("serviceName: " + serviceName)
 
-			connectionID, _ := database.AddService(ip, port, username, password, serviceName)
+			_, connectionCode := database.AddService(ip, port, username, password, serviceName)
 			var response packer.Response
 
-			logger.Info("Connection ID: " + strconv.Itoa(connectionID))
+			logger.Info("Connection Code: " + connectionCode)
 			response.Code = 3
 
 			response.Data = make(map[string]interface{})
-			response.Data["communication_id"] = strconv.Itoa(connectionID)
+			response.Data["communication_id"] = connectionCode
 
 			data, _ := packer.Serialize(response)
 
 			// send the response
 			conn.Write(data)
+
+		case SERVICE_LOGIN:
+			connectionCode := fmt.Sprint(data.Data["communication_id"])
+
+			serviceMutex.Lock()
+			allSignedInServices = append(allSignedInServices, connectionCode)
+			serviceMutex.Unlock()
+
+			name := database.GetServiceNameFromConnectionID(connectionCode)
+			logger.Info("The service: (" + name + ", " + connectionCode + ") has logged in.")
 		}
 	}
-
-	//for {
-
-	/*var length int32
-	err := binary.Read(conn, binary.BigEndian, &length)
-	if err != nil {
-		logger.Info("connection closed by " + conn.RemoteAddr().String())
-		conn.Close()
-		return
-	}
-
-	buf := make([]byte, length)
-	n, err := conn.Read(buf)
-	if err != nil {
-		return
-	}
-
-	fullBuf := buf[:n]
-
-	request, _ := packer.Deserialize(fullBuf)
-
-	switch request.Header {
-	case LOGIN:
-		HandleLogin(request, conn, &account, database)
-
-	case SIGNUP:
-		HandleSignup(request, conn, &account, database)
-
-	case UPLOAD_SCRIPT:
-		if account.GetUser().IsConfirmed() && account.GetUser().GetConnectionType() == "control" {
-			HandleUploadScript(request, conn, &account, database)
-		} else {
-			unauthorizedAccess(conn)
-		}
-
-	// edit a script
-	case EDIT_SCRIPT:
-		if account.GetUser().IsConfirmed() && account.GetUser().GetConnectionType() == "control" {
-			HandleUploadScript(request, conn, &account, database)
-		} else {
-			unauthorizedAccess(conn)
-		}
-
-	case REMOVE_SCRIPT:
-		if account.GetUser().IsConfirmed() && account.GetUser().GetConnectionType() == "control" {
-			HandleRemoveScript(request, conn, &account, database)
-		} else {
-			unauthorizedAccess(conn)
-		}
-
-	default:
-		// send back "hello world"
-		var response packer.Response
-		response.Header = 0
-		response.Data = make(map[string]interface{})
-		response.Data["hello"] = "world"
-
-		// serialize the response
-		data, _ := packer.Serialize(response)
-
-		// send the response
-		conn.Write(data)
-	}*/
-	//}
 }

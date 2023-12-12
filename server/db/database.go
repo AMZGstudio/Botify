@@ -288,6 +288,7 @@ func generateRandomString(length int) string {
 // TODO: add available actions
 // TODO: add available queries
 
+// returns: id in database, and connection code
 func (d *Database) AddService(ip string, port int, username string, password string, serviceName string) (int, string) {
 	if !d.open {
 		d.Open()
@@ -316,5 +317,26 @@ func (d *Database) updateService(code string, ip string, port int) {
 	if err != nil {
 		panic(err)
 	}
+}
 
+func (d *Database) GetServiceNameFromConnectionID(code string) string {
+	if !d.open {
+		d.Open()
+	}
+
+	// get the name from the id
+	rows, err := d.db.Query("SELECT name FROM services WHERE connection_code = ?", code)
+	if err != nil {
+		logger.Error(err)
+		return ""
+	}
+
+	// check if the id exists
+	var name string = ""
+	exists := rows.Next()
+	if exists {
+		rows.Scan(&name)
+	}
+	rows.Close()
+	return name
 }
