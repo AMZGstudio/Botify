@@ -119,14 +119,14 @@ func (d *Database) GetAllIds(table string) []int {
 
 // ------ User functions ------
 
-func (d *Database) AddUser(username string, password string, email string, phone string) int {
+func (d *Database) AddUser(username string, password string, email string) int {
 	// check if the database is open
 	if !d.open {
 		panic("Database wasn't created!")
 	}
 
 	// add the user to the database
-	result, err := d.db.Exec("INSERT INTO user (name, password, email, phone) VALUES (?, ?, ?, ?)", username, password, email, phone)
+	result, err := d.db.Exec("INSERT INTO user (name, password, email, phone) VALUES (?, ?, ?, ?)", username, password, email)
 	if err != nil {
 		logger.Error(err)
 	}
