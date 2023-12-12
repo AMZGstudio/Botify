@@ -7,14 +7,14 @@ import (
 	"time"
 )
 
-var (
-	scripts_manager = false
-)
-
 // create a logger for error, warning, and info
 var errorL = log.New(newLogWriter("[ERROR]"), "", 0)
 var warnL = log.New(newLogWriter("[WARNING]"), "", 0)
 var infL = log.New(newLogWriter("[INFO]"), "", 0)
+
+var userL = log.New(newLogWriter("[USER]"), "", 0)
+var scriptL = log.New(newLogWriter("[SCRIPT]"), "", 0)
+var serviceL = log.New(newLogWriter("[SERVICE]"), "", 0)
 
 // a function that logs an error
 func Error(err error) {
@@ -31,10 +31,16 @@ func Info(info string) {
 	infL.Println(info)
 }
 
-func InfoLabeled(info string, label string) {
-	if label == "scripts_manager" && scripts_manager {
-		Info(info)
-	}
+func UserLog(info string) {
+	userL.Println(info)
+}
+
+func ServiceLog(info string) {
+	serviceL.Println(info)
+}
+
+func ScriptLog(info string) {
+	//scriptL.Println(info)
 }
 
 // create a logFile for versions that will get the message and the log file
@@ -51,9 +57,8 @@ func WarnFile(warning string, logFile *os.File) {
 }
 
 func InfoFile(info string, logFile *os.File) {
-	infL.SetOutput(logFile)
-	infL.Println(info)
-	infL.SetOutput(newLogWriter("[INFO]"))
+	log := log.New(logFile, "[INFO]", 0)
+	log.Println(info)
 }
 
 // a custom writer that formats the log messages

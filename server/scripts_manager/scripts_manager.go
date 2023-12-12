@@ -13,13 +13,16 @@ import (
 )
 
 func RunScripts(database *db.Database) {
-	// step 1: Generate a list of accounts
 
 	var acc []account.Account
 	var running []script.Script
 	// every half second, check if any scripts need to be run
 	for {
+		logger.ScriptLog("Updating list of accounts")
+
+		// before trying to run any scripts, first update the accounts
 		updateAccounts(&acc, *database)
+
 		for _, a := range acc {
 			// print the username for debugging
 			for _, s := range a.GetScripts() {
@@ -32,12 +35,14 @@ func RunScripts(database *db.Database) {
 				}
 				if !found {
 					// run the script
+
 					running = append(running, s)
 					go runScript(s, a, &running, database)
 				}
 			}
 		}
 
+		logger.ScriptLog("Waiting 0.5 seconds to update list again.")
 		time.Sleep(500 * time.Millisecond)
 	}
 }
@@ -113,7 +118,7 @@ func luaFileCreate(L *lua.LState) int {
 
 func runScript(sc script.Script, acc account.Account, running *[]script.Script, db *db.Database) {
 	// print for debugging
-	logger.InfoLabeled("running script: "+sc.GetName()+" by "+acc.GetUser().GetUsername(), "scripts_manager")
+	logger.ScriptLog("Running script: " + sc.GetName() + " by " + acc.GetUser().GetUsername())
 	defer removeScriptFiles(sc, db, acc)
 	defer removeScript(sc, running)
 
@@ -132,6 +137,7 @@ func runScript(sc script.Script, acc account.Account, running *[]script.Script, 
 	for {
 		username := acc.GetUser().GetUsername()
 
+		logger.ScriptLog("executing script: " + sc.GetName() + " by " + username)
 		logger.InfoFile("executing script: "+sc.GetName()+" by "+username, logFile)
 
 		L := lua.NewState()
@@ -147,10 +153,12 @@ func runScript(sc script.Script, acc account.Account, running *[]script.Script, 
 			return
 		}
 
+		logger.ScriptLog("Waiting 0.5 seconds before executing it again.")
 		time.Sleep(500 * time.Millisecond)
 
 		// check if it has been 10 seconds since the script started
 		if time.Since(now).Seconds() >= 10 {
+			logger.ScriptLog("Started executing more than 10 seconds ago, exiting this session.")
 			break
 		}
 	}

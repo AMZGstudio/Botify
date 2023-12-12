@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"net"
 	"os"
-	"strconv"
 	"time"
 )
 
@@ -31,7 +30,7 @@ const (
 )
 
 func ManageConnections(database *db.Database) {
-	logger.Info("Listening for User connections")
+	logger.UserLog("Listening for User connections...")
 	// wait for a new connection
 	listen, err := net.Listen("tcp", ":8080")
 	if err != nil {
@@ -46,7 +45,7 @@ func ManageConnections(database *db.Database) {
 			continue
 		}
 
-		logger.Info("New connection from " + conn.RemoteAddr().String())
+		logger.UserLog("New connection from " + conn.RemoteAddr().String())
 		go HandleConnection(conn, database)
 	}
 }
@@ -60,9 +59,13 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 	for {
 
 		length := networking.ReadLength(conn)
-		logger.Info("Size = " + strconv.Itoa(length))
+		if length == -1 {
+			logger.UserLog("User disconnected. Closing connection.")
+			break
+		}
+
 		buffer := networking.ReadSize(conn, length)
-		logger.Info(string(buffer))
+		logger.UserLog("Received data: " + string(buffer))
 
 		request, _ := packer.Deserialize(buffer)
 
@@ -96,17 +99,20 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 			}
 
 		default:
+			break
+
 			// send back "hello world"
-			var response packer.Response
-			response.Code = 0
-			response.Data = make(map[string]interface{})
-			response.Data["hello"] = "world"
+			//var response packer.Response
+			//response.Code = 0
+			//response.Data = make(map[string]interface{})
+			//response.Data["hello"] = "world"
 
 			// serialize the response
-			data, _ := packer.Serialize(response)
+			//data, _ := packer.Serialize(response)
 
 			// send the response
-			conn.Write(data)
+			//conn.Write(data)
+
 		}
 	}
 }
@@ -126,7 +132,7 @@ func HandleLogin(request packer.Request, conn net.Conn, account *acc.Account, da
 		strConnectionType = "control"
 	}
 
-	logger.Info("handling login of user: " + strUsername + " with password: " + strPassword + " and connection type: " + strConnectionType)
+	logger.UserLog("handling login of user: " + strUsername + " with password: " + strPassword + " and connection type: " + strConnectionType)
 
 	// create a user
 	var user acc.User
@@ -171,7 +177,7 @@ func HandleSignup(request packer.Request, conn net.Conn, account *acc.Account, d
 	strPhone := fmt.Sprint(phone)
 	strConnectionType := "control"
 
-	logger.Info("handling signup of user: " + strUsername + " with password: " + strPassword)
+	logger.UserLog("handling signup of user: " + strUsername + " with password: " + strPassword)
 
 	// create a user
 	var user acc.User
@@ -206,7 +212,7 @@ func HandleUploadScript(request packer.Request, conn net.Conn, account *acc.Acco
 	strScriptName := fmt.Sprint(scriptName)
 	strScript := fmt.Sprint(script)
 
-	logger.Info("handling upload of script: " + strScriptName + " by user: " + account.GetUser().GetUsername())
+	logger.UserLog("handling upload of script: " + strScriptName + " by user: " + account.GetUser().GetUsername())
 
 	account.GetUser().CreateFolders()
 	var path = "userdata/" + account.GetUser().GetUsername() + "/scripts/" + strScriptName + ".lua"
@@ -274,7 +280,7 @@ func HandleRemoveScript(request packer.Request, conn net.Conn, account *acc.Acco
 		return
 	}
 
-	logger.Info("handling remove of script: " + strScriptName + " by user: " + account.GetUser().GetUsername())
+	logger.UserLog("handling remove of script: " + strScriptName + " by user: " + account.GetUser().GetUsername())
 
 	// remove the script from the database
 	account.DeleteScript(scriptId, *database)

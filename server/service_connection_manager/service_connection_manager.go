@@ -26,7 +26,7 @@ var (
 )
 
 func ManageConnections(database *db.Database) {
-	logger.Info("Listing for Service connections")
+	logger.ServiceLog("Listing for Service connections")
 	// wait for a new connection
 	listen, err := net.Listen("tcp", ":9090")
 	if err != nil {
@@ -41,7 +41,7 @@ func ManageConnections(database *db.Database) {
 			continue
 		}
 
-		logger.Info("Service connection from " + conn.RemoteAddr().String())
+		logger.ServiceLog("Service connection from " + conn.RemoteAddr().String())
 		go HandleConnection(conn, database)
 	}
 }
@@ -51,9 +51,13 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 
 	for {
 		length := networking.ReadLength(conn)
-		logger.Info("Size = " + strconv.Itoa(length))
+		if length == -1 {
+			logger.ServiceLog("Service disconnected. Closing connection.")
+			break
+		}
+
 		buffer := networking.ReadSize(conn, length)
-		logger.Info(string(buffer))
+		logger.ServiceLog("Received data: " + string(buffer))
 
 		data, _ := packer.Deserialize(buffer)
 
@@ -63,21 +67,18 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 			ip := address[0]
 			port, _ := strconv.Atoi(address[1])
 
-			logger.Info("IP: " + ip)
-			logger.Info("PORT: " + address[1])
-
 			username := fmt.Sprint(data.Data["user"])
 			password := fmt.Sprint(data.Data["pass"])
 			serviceName := fmt.Sprint(data.Data["service_name"])
 
-			logger.Info("username: " + username)
-			logger.Info("password: " + password)
-			logger.Info("serviceName: " + serviceName)
+			logger.ServiceLog("username: " + username)
+			logger.ServiceLog("password: " + password)
+			logger.ServiceLog("serviceName: " + serviceName)
 
 			_, connectionCode := database.AddService(ip, port, username, password, serviceName)
 			var response packer.Response
 
-			logger.Info("Connection Code: " + connectionCode)
+			logger.ServiceLog("Connection Code: " + connectionCode)
 			response.Code = 3
 
 			response.Data = make(map[string]interface{})
@@ -96,7 +97,7 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 			serviceMutex.Unlock()
 
 			name := database.GetServiceNameFromConnectionID(connectionCode)
-			logger.Info("The service: (" + name + ", " + connectionCode + ") has logged in.")
+			logger.ServiceLog("The service: (" + name + ", " + connectionCode + ") has logged in.")
 		}
 	}
 }
