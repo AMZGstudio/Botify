@@ -1,0 +1,65 @@
+Date : 2023-12-12 14:17:31
+Directory : c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server
+Total : 21 files,  1973 codes, 182 comments, 336 blanks, all 2491 lines
+
+Languages
++------------------+------------+------------+------------+------------+------------+
+| language         | files      | code       | comment    | blank      | total      |
++------------------+------------+------------+------------+------------+------------+
+| Go               |         14 |      1,079 |        146 |        308 |      1,533 |
+| Log              |          2 |        784 |          0 |          2 |        786 |
+| Python           |          1 |         92 |         36 |         19 |        147 |
+| Go Module File   |          1 |          6 |          0 |          3 |          9 |
+| Go Checksum File |          1 |          6 |          0 |          1 |          7 |
+| Lua              |          2 |          6 |          0 |          3 |          9 |
++------------------+------------+------------+------------+------------+------------+
+
+Directories
++-----------------------------------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| path                                                                                                                  | files      | code       | comment    | blank      | total      |
++-----------------------------------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| .                                                                                                                     |         21 |      1,973 |        182 |        336 |      2,491 |
+| . (Files)                                                                                                             |          4 |        123 |         44 |         31 |        198 |
+| account                                                                                                               |          2 |        171 |         19 |         46 |        236 |
+| db                                                                                                                    |          1 |        245 |         23 |         65 |        333 |
+| logger                                                                                                                |          1 |         55 |          8 |         16 |         79 |
+| networking                                                                                                            |          1 |         26 |          3 |          6 |         35 |
+| packer                                                                                                                |          2 |         47 |         10 |         15 |         72 |
+| script                                                                                                                |          1 |         38 |          4 |         11 |         53 |
+| scripts_manager                                                                                                       |          2 |        169 |         30 |         43 |        242 |
+| server_control                                                                                                        |          1 |         24 |          0 |          6 |         30 |
+| service_connection_manager                                                                                            |          1 |         89 |          5 |         27 |        121 |
+| user_connection_manager                                                                                               |          1 |        196 |         36 |         65 |        297 |
+| userdata                                                                                                              |          4 |        790 |          0 |          5 |        795 |
+| userdata\amzg                                                                                                         |          4 |        790 |          0 |          5 |        795 |
+| userdata\amzg\logs                                                                                                    |          2 |        784 |          0 |          2 |        786 |
+| userdata\amzg\scripts                                                                                                 |          2 |          6 |          0 |          3 |          9 |
++-----------------------------------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+
+Files
++-----------------------------------------------------------------------------------------------------------------------+------------------+------------+------------+------------+------------+
+| filename                                                                                                              | language         | code       | comment    | blank      | total      |
++-----------------------------------------------------------------------------------------------------------------------+------------------+------------+------------+------------+------------+
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\account\account.go                                       | Go               |         61 |          2 |         18 |         81 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\account\user.go                                          | Go               |        110 |         17 |         28 |        155 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\db\database.go                                           | Go               |        245 |         23 |         65 |        333 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\go.mod                                                   | Go Module File   |          6 |          0 |          3 |          9 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\go.sum                                                   | Go Checksum File |          6 |          0 |          1 |          7 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\logger\logger.go                                         | Go               |         55 |          8 |         16 |         79 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\main.go                                                  | Go               |         19 |          8 |          8 |         35 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\main.py                                                  | Python           |         92 |         36 |         19 |        147 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\networking\networking.go                                 | Go               |         26 |          3 |          6 |         35 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\packer\package.go                                        | Go               |          9 |          0 |          3 |         12 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\packer\serialization.go                                  | Go               |         38 |         10 |         12 |         60 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\script\script.go                                         | Go               |         38 |          4 |         11 |         53 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\scripts_manager\script_externals_funcs.go                | Go               |         35 |          9 |         12 |         56 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\scripts_manager\scripts_manager.go                       | Go               |        134 |         21 |         31 |        186 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\server_control\server_control.go                         | Go               |         24 |          0 |          6 |         30 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\service_connection_manager\service_connection_manager.go | Go               |         89 |          5 |         27 |        121 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\user_connection_manager\user_connection_manager.go       | Go               |        196 |         36 |         65 |        297 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\userdata\amzg\logs\code1.log                             | Log              |        672 |          0 |          1 |        673 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\userdata\amzg\logs\code2.log                             | Log              |        112 |          0 |          1 |        113 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\userdata\amzg\scripts\code1.lua                          | Lua              |          5 |          0 |          2 |          7 |
+| c:\dev\Magshimim\y3-s1\Botify offical\uriel-matan-205\server\userdata\amzg\scripts\code2.lua                          | Lua              |          1 |          0 |          1 |          2 |
+| Total                                                                                                                 |                  |      1,973 |        182 |        336 |      2,491 |
++-----------------------------------------------------------------------------------------------------------------------+------------------+------------+------------+------------+------------+

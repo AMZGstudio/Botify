@@ -42,6 +42,17 @@ func (d *Database) CreateDatabase(path string) {
 	if err != nil {
 		logger.Error(err)
 	}
+
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS actions (id INTEGER PRIMARY KEY, service_id INTEGER, name TEXT, FOREIGN KEY(service_id) REFERENCES services(id))")
+	if err != nil {
+		logger.Error(err)
+	}
+
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS action_param (action_id INTEGER, name TEXT, FOREIGN KEY(action_id) REFERENCES actions(id))")
+	if err != nil {
+		logger.Error(err)
+	}
+
 }
 
 func (d *Database) Close() {
@@ -287,14 +298,32 @@ func (d *Database) AddService(ip string, port int, username string, password str
 	return int(id), codeString
 }
 
-func (d *Database) updateService(code string, ip string, port int) {
+func (d *Database) UpdateService(code string, ip string, port int) {
 	if !d.open {
 		panic("Database wasn't created!")
 	}
 
-	_, err := d.db.Exec("UPDATE services SET ip = ?, port = ? WHERE code = ?", ip, port, code)
+	_, err := d.db.Exec("UPDATE services SET ip = ?, port = ? WHERE connection_code = ?", ip, port, code)
 	if err != nil {
 		panic(err)
+	}
+}
+
+func (d *Database) AddActionToService(serviceCode string, actionName string, actionParameters []string) {
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	_, err := d.db.Exec("INSERT INTO actions (service_id, name) VALUES ((SELECT id FROM services WHERE connection_code = ?), ?)", serviceCode, actionName)
+	if err != nil {
+		panic(err)
+	}
+
+	for _, param := range actionParameters {
+		_, err2 := d.db.Exec("INSERT INTO action_param (action_id, name) VALUES ((SELECT id FROM actions WHERE name = ?), ?)", actionName, param)
+		if err2 != nil {
+			panic(err)
+		}
 	}
 }
 

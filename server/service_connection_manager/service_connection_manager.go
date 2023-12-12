@@ -89,6 +89,12 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 
 				_, connectionCode := database.AddService(ip, port, username, password, serviceName)
 
+				actions := data.Data["available_actions"]
+				fmt.Println(actions)
+
+				// TODO: loop through the actions and add the action to the service
+				//database.AddActionToService(connectionCode, )
+
 				logger.ServiceLog("Connection Code: " + connectionCode)
 				response.Code = 3
 
@@ -102,7 +108,12 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 			conn.Write(data)
 
 		case SERVICE_LOGIN:
+			address := strings.Split(conn.RemoteAddr().String(), ":")
+			ip := address[0]
+			port, _ := strconv.Atoi(address[1])
+
 			connectionCode := fmt.Sprint(data.Data["communication_id"])
+			database.UpdateService(connectionCode, ip, port)
 
 			serviceMutex.Lock()
 			allSignedInServices = append(allSignedInServices, connectionCode)
