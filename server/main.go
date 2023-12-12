@@ -7,8 +7,9 @@ package main
 import (
 	"botify/main/db"
 	"botify/main/scripts_manager"
-	"botify/main/user_connection_manager"
+	servercontrol "botify/main/server_control"
 	"botify/main/service_connection_manager"
+	"botify/main/user_connection_manager"
 	"fmt"
 )
 
@@ -26,8 +27,9 @@ func main() {
 	database.Open()
 	defer database.Close()
 
-	go scripts_manager.HandleAccounts(&database)
-
+	go scripts_manager.RunScripts(&database)
 	go service_connection_manager.ManageConnections(&database)
-	user_connection_manager.ManageConnections(&database)
+	go user_connection_manager.ManageConnections(&database)
+
+	servercontrol.RunUserCommands()
 }

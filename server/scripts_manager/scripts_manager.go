@@ -12,8 +12,9 @@ import (
 	lua "github.com/yuin/gopher-lua"
 )
 
-// this is needed because we need to know when to run scripts and when to stop them
-func HandleAccounts(database *db.Database) {
+func RunScripts(database *db.Database) {
+	// step 1: Generate a list of accounts
+
 	var acc []account.Account
 	var running []script.Script
 	// every half second, check if any scripts need to be run
@@ -112,7 +113,7 @@ func luaFileCreate(L *lua.LState) int {
 
 func runScript(sc script.Script, acc account.Account, running *[]script.Script, db *db.Database) {
 	// print for debugging
-	logger.Info("running script: " + sc.GetName() + " by " + acc.GetUser().GetUsername())
+	logger.InfoLabeled("running script: "+sc.GetName()+" by "+acc.GetUser().GetUsername(), "scripts_manager")
 	defer removeScriptFiles(sc, db, acc)
 	defer removeScript(sc, running)
 

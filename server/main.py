@@ -45,110 +45,103 @@ def deserialize_message(message):
     # Return the header and the dict
     return message_dict['code'], message_dict['data']
 
-# The rest of your code remains the same...
+def get_script_code():
+    script = ""
 
-# send a request to the server and get the response and print it
+    print("write your script, when you finish write two empty lines")
 
-# create a socket
-s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-# connect to the server
-s.connect(("127.0.0.1", 8080))
+    while True:
+        line = input()
+        if line == "":
+            break
+        script += line + "\n"
 
-# we want to login
-#request = serialize_message(Command.SIGNUP.value-1, {"username": "lavi", "password": "1111"})
-#print(request)
-## send the request
-#s.send(request)
-# get the response
-#response = s.recv(1024)
-# deserialize the response
-#header, dict = deserialize_message(response)
-# print the response
-#print(dict)
+    return script
 
-# create a menu
-while True:
-    choice = input("1 - login\n2 - signup\n3 - upload script\n4 - remove script\n5 - edit script\nelse - exit\n")
-    if choice == "1":
-        # we want to login
-        username = input("username: ")
-        password = input("password: ")
-        request = serialize_message(Command.LOGIN.value-1, {"username": username, "password": password})
-        # send the request
-        print(request)
-        s.send(request)
-        # get the response
-        response = s.recv(1024)
-        # decentralize the response
-        header, dict = deserialize_message(response)
-        # print the response
-        print(dict)
-    elif choice == "2":
-        # we want to signup
-        username = input("username: ")
-        password = input("password: ")
-        request = serialize_message(Command.SIGNUP.value-1, {"username": username, "password": password})
-        # send the request
-        print(request)
-        s.send(request)
-        # get the response
-        response = s.recv(1024)
-        # decentralize the response
-        header, dict = deserialize_message(response)
-        # print the response
-        print(dict)
-    elif choice == "3":
-        # we want to upload a script
-        script_name = input("script name: ")
-        script = 'print("hello mister")'
-        request = serialize_message(Command.UPLOAD_SCRIPT.value-1, {"scriptName": script_name, "script": script})
-        # send the request
-        print(request)
-        s.send(request)
-        # get the response
-        response = s.recv(1024)
-        # decentralize the response
-        header, dict = deserialize_message(response)
-        # print the response
-        print(dict)
-    elif choice == "4":
-        # we want to get a script
-        script_name = input("script name: ")
-        request = serialize_message(Command.REMOVE_SCRIPT.value-1, {"scriptName": script_name})
-        # send the request
-        print(request)
-        s.send(request)
-        # get the response
-        response = s.recv(1024)
-        # decentralize the response
-        header, dict = deserialize_message(response)
-        # print the response
-        print(dict)
-    elif choice == "5":
-        # same as upload script but the user can write his own script
-        # read multy line input until the two last lines are empty
-        script_name = input("script name: ")
-        script = ""
+def main():
+    # create a socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    # connect to the server
+    s.connect(("127.0.0.1", 8080))
 
-        print("write your script, when you finish write two empty lines")
+    # create a menu
+    while True:
+        choice = input("1 - login\n2 - signup\n3 - upload script\n4 - remove script\n5 - edit script\nelse - exit\n")
+        if choice == "1":
+            # we want to login
+            username = input("username: ")
+            password = input("password: ")
+            request = serialize_message(Command.LOGIN.value-1, {"username": username, "password": password})
+            # send the request
+            print(request)
+            s.send(request)
+            # get the response
+            response = s.recv(1024)
+            # decentralize the response
+            header, dict = deserialize_message(response)
+            # print the response
+            print(dict)
 
-        while True:
-            line = input()
-            if line == "":
-                break
-            script += line + "\n"
-        
-        request = serialize_message(Command.UPLOAD_SCRIPT.value-1, {"scriptName": script_name, "script": script})
-        # send the request
-        print(request)
-        s.send(request)
-        # get the response
-        response = s.recv(1024)
-        # decentralize the response
-        header, dict = deserialize_message(response)
-        # print the response
-        print(dict)
+        elif choice == "2":
+            # we want to signup
+            username = input("username: ")
+            password = input("password: ")
+            request = serialize_message(Command.SIGNUP.value-1, {"username": username, "password": password})
+            # send the request
+            print(request)
+            s.send(request)
+            # get the response
+            response = s.recv(1024)
+            # decentralize the response
+            header, dict = deserialize_message(response)
+            # print the response
+            print(dict)
 
-    else:
-        # we want to exit
-        break
+        elif choice == "3":
+            # we want to upload a script
+            script_name = input("script name: ")
+            script = get_script_code()
+            request = serialize_message(Command.UPLOAD_SCRIPT.value-1, {"scriptName": script_name, "script": script})
+            # send the request
+            print(request)
+            s.send(request)
+            # get the response
+            response = s.recv(1024)
+            # decentralize the response
+            header, dict = deserialize_message(response)
+            # print the response
+            print(dict)
+
+        elif choice == "4":
+            # we want to get a script
+            script_name = input("script name: ")
+            request = serialize_message(Command.REMOVE_SCRIPT.value-1, {"scriptName": script_name})
+            
+            # send the request
+            print(request)
+            s.send(request)
+            # get the response
+            response = s.recv(1024)
+            header, dict = deserialize_message(response)
+            # print the response
+            print(dict)
+
+        elif choice == "5":
+            script_name = input("script name: ")
+            script = get_script_code()
+            
+            request = serialize_message(Command.UPLOAD_SCRIPT.value-1, {"scriptName": script_name, "script": script})
+
+            print(request)
+            s.send(request)
+
+            response = s.recv(1024)
+            header, dict = deserialize_message(response)
+            print(dict)
+
+        else:
+            # we want to exit
+            break
+
+if __name__ == '__main__':
+    main()

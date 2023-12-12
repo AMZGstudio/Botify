@@ -7,6 +7,10 @@ import (
 	"time"
 )
 
+var (
+	scripts_manager = false
+)
+
 // create a logger for error, warning, and info
 var errorL = log.New(newLogWriter("[ERROR]"), "", 0)
 var warnL = log.New(newLogWriter("[WARNING]"), "", 0)
@@ -25,6 +29,12 @@ func Warn(warning string) {
 // a function that logs info
 func Info(info string) {
 	infL.Println(info)
+}
+
+func InfoLabeled(info string, label string) {
+	if label == "scripts_manager" && scripts_manager {
+		Info(info)
+	}
 }
 
 // create a logFile for versions that will get the message and the log file
