@@ -16,23 +16,45 @@ type User struct {
 	confirmed bool
 }
 
-func (u *User) Login(username string, password string, db db.Database) {
+func CheckUserCredentials(username string, password string, log bool, db db.Database) bool {
 	hasher := sha256.New()
 	hasher.Write([]byte(password))
 	hashedPassword := hex.EncodeToString(hasher.Sum(nil))
 
+	// check if user exists
+	if id := db.GetIdFromName(username, "user"); id == -1 {
+		if log {
+			logger.Warn("User: " + username + " does not exist!")
+		}
+		return false
+	}
+
+	// check if password is correct
+	if !db.IsValidUser(username, hashedPassword) {
+		if log {
+			logger.Warn("Incorrect password for user: " + username)
+		}
+		return false
+	}
+
+	return true
+}
+
+func Login(username string, password string, db db.Database) User {
+	hasher := sha256.New()
+	hasher.Write([]byte(password))
+	hashedPassword := hex.EncodeToString(hasher.Sum(nil))
+
+	var u User
 	u.username = username
 	u.password = hashedPassword
-	u.confirmed = db.IsValidUser(u.username, u.password)
+	u.confirmed = CheckUserCredentials(username, password, true, db)
 
-	// log all the data of the user
-	u.id = db.GetIdFromName(u.username, "user")
-
-	// if id is -1, the user was not found
-	if u.id == -1 {
-		logger.Warn("user: " + u.username + " with password: " + u.password + " was not found")
-		u.confirmed = false
+	if !u.confirmed {
+		logger.Warn("Sign in of " + username + " with " + password + " failed!")
 	}
+
+	return u
 }
 
 func (u *User) Logout() {
@@ -126,7 +148,7 @@ func GetUserById(id int, db db.Database) User {
 	u.email = db.GetFieldById(id, "email", "user")
 
 	// try to login the user
-	u.Login(u.username, u.password, db)
+	// u.Login(u.username, u.password, db)
 
 	return u
 }

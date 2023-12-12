@@ -3,6 +3,7 @@ package service_connection_manager
 // this file will handle new connections to the server
 
 import (
+	"botify/main/account"
 	"botify/main/db"
 	"botify/main/logger"
 	"botify/main/networking"
@@ -15,6 +16,7 @@ import (
 )
 
 const (
+	ERROR         = 0
 	REGISTRATION  = 3
 	SERVICE_LOGIN = 4
 	TRIGGER       = 5
@@ -57,7 +59,7 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 		}
 
 		buffer := networking.ReadSize(conn, length)
-		logger.ServiceLog("Received data: " + string(buffer))
+		//logger.ServiceLog("Received data: " + string(buffer))
 
 		data, _ := packer.Deserialize(buffer)
 
@@ -71,21 +73,31 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 			password := fmt.Sprint(data.Data["pass"])
 			serviceName := fmt.Sprint(data.Data["service_name"])
 
-			logger.ServiceLog("username: " + username)
-			logger.ServiceLog("password: " + password)
-			logger.ServiceLog("serviceName: " + serviceName)
+			logger.ServiceLog("Trying to register to user (" + username + ", " + password + ")")
+			logger.ServiceLog("Service name: " + serviceName)
 
-			_, connectionCode := database.AddService(ip, port, username, password, serviceName)
 			var response packer.Response
 
-			logger.ServiceLog("Connection Code: " + connectionCode)
-			response.Code = 3
+			if !account.CheckUserCredentials(username, password, false, *database) {
+				logger.ServiceLog("Incorrect username and password! Not registering service.")
 
-			response.Data = make(map[string]interface{})
-			response.Data["communication_id"] = connectionCode
+				response.Data = make(map[string]interface{})
+				response.Data["message"] = "Incorrect username and password!"
+				response.Code = ERROR
+
+			} else {
+
+				_, connectionCode := database.AddService(ip, port, username, password, serviceName)
+
+				logger.ServiceLog("Connection Code: " + connectionCode)
+				response.Code = 3
+
+				response.Data = make(map[string]interface{})
+				response.Data["communication_id"] = connectionCode
+
+			}
 
 			data, _ := packer.Serialize(response)
-
 			// send the response
 			conn.Write(data)
 

@@ -118,7 +118,7 @@ func HandleLogin(request packer.Request, conn net.Conn, account *acc.Account, da
 	var user acc.User
 
 	user.Logout()
-	user.Login(strUsername, strPassword, *database)
+	user = acc.Login(strUsername, strPassword, *database)
 	*account = acc.CreateAccount(user, *database)
 
 	// serialize the response
