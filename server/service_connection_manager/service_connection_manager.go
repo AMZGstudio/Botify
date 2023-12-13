@@ -23,9 +23,22 @@ const (
 )
 
 var (
-	allSignedInServices []string
-	serviceMutex        sync.Mutex
+	SignedInServices []db.Service
+	ServiceMutex     sync.Mutex
 )
+
+func RemoveIndex(s []db.Service, index int) []db.Service {
+	return append(s[:index], s[index+1:]...)
+}
+
+func FindServiceIndex(s []db.Service, ip string, port int) int {
+	for i, service := range s {
+		if service.IP == ip && service.Port == port {
+			return i // Return the index if the element is found
+		}
+	}
+	return -1 // Return -1 if the element is not found
+}
 
 func ManageConnections(database *db.Database) {
 	logger.ServiceLog("Listing for Service connections")
@@ -51,30 +64,42 @@ func ManageConnections(database *db.Database) {
 func HandleConnection(conn net.Conn, database *db.Database) {
 	defer conn.Close()
 
+	var service db.Service
+
 	for {
 		length := networking.ReadLength(conn)
 		if length == -1 {
 			logger.ServiceLog("Service disconnected. Closing connection.")
+
+			address := strings.Split(conn.RemoteAddr().String(), ":")
+			ip := address[0]
+			port, _ := strconv.Atoi(address[1])
+
+			ServiceMutex.Lock()
+			index := FindServiceIndex(SignedInServices, ip, port)
+			SignedInServices = RemoveIndex(SignedInServices, index)
+			ServiceMutex.Unlock()
+
 			break
 		}
 
 		buffer := networking.ReadSize(conn, length)
-		//logger.ServiceLog("Received data: " + string(buffer))
+		logger.ServiceLog("Received data: " + string(buffer))
 
 		data, _ := packer.Deserialize(buffer)
 
 		switch data.Code {
 		case REGISTRATION:
 			address := strings.Split(conn.RemoteAddr().String(), ":")
-			ip := address[0]
-			port, _ := strconv.Atoi(address[1])
+			service.IP = address[0]
+			service.Port, _ = strconv.Atoi(address[1])
 
 			username := fmt.Sprint(data.Data["user"])
 			password := fmt.Sprint(data.Data["pass"])
-			serviceName := fmt.Sprint(data.Data["service_name"])
+			service.Name = fmt.Sprint(data.Data["service_name"])
 
 			logger.ServiceLog("Trying to register to user (" + username + ", " + password + ")")
-			logger.ServiceLog("Service name: " + serviceName)
+			logger.ServiceLog("Service name: " + service.Name)
 
 			var response packer.Response
 
@@ -87,19 +112,42 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 
 			} else {
 
-				_, connectionCode := database.AddService(ip, port, username, password, serviceName)
+				service.ID, service.ConnectionCode = database.AddService(service.IP, service.Port, username, password, service.Name)
 
+				// Assuming data is an instance of the Response struct
 				actions := data.Data["available_actions"]
-				fmt.Println(actions)
 
-				// TODO: loop through the actions and add the action to the service
-				//database.AddActionToService(connectionCode, )
+				// Check if actions is a map[string]interface{}
+				if actionsMap, ok := actions.(map[string]interface{}); ok {
+					// Loop through the available actions
+					for actionName, actionDetails := range actionsMap {
+						// Convert the actionDetails to a map[string]interface{}
+						if detailsMap, ok := actionDetails.(map[string]interface{}); ok {
+							// Assuming params is always present
 
-				logger.ServiceLog("Connection Code: " + connectionCode)
+							if paramsInterface, ok := detailsMap["params"].([]interface{}); ok {
+								// Convert interface{} slice to []string
+								params := make([]string, len(paramsInterface))
+								for i, param := range paramsInterface {
+									if p, ok := param.(string); ok {
+										params[i] = p
+									} else {
+										// Handle if the parameter isn't a string
+										logger.Warn("Invalid parameter type")
+									}
+								}
+								// AddActionToService with the action name and params
+								database.AddActionToService(service.ConnectionCode, actionName, params)
+							}
+						}
+					}
+				}
+
+				logger.ServiceLog("Connection Code: " + service.ConnectionCode)
 				response.Code = 3
 
 				response.Data = make(map[string]interface{})
-				response.Data["communication_id"] = connectionCode
+				response.Data["communication_id"] = service.ConnectionCode
 
 			}
 
@@ -109,18 +157,24 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 
 		case SERVICE_LOGIN:
 			address := strings.Split(conn.RemoteAddr().String(), ":")
-			ip := address[0]
-			port, _ := strconv.Atoi(address[1])
+			service.IP = address[0]
+			service.Port, _ = strconv.Atoi(address[1])
 
-			connectionCode := fmt.Sprint(data.Data["communication_id"])
-			database.UpdateService(connectionCode, ip, port)
+			service.ConnectionCode = fmt.Sprint(data.Data["communication_id"])
+			database.UpdateService(service.ConnectionCode, service.IP, service.Port)
+			service.ID, service.UserID, service.Name = database.GetServiceFromConnectionID(service.ConnectionCode)
 
-			serviceMutex.Lock()
-			allSignedInServices = append(allSignedInServices, connectionCode)
-			serviceMutex.Unlock()
+			ServiceMutex.Lock()
+			SignedInServices = append(SignedInServices, service)
+			ServiceMutex.Unlock()
 
-			name := database.GetServiceNameFromConnectionID(connectionCode)
-			logger.ServiceLog("The service: (" + name + ", " + connectionCode + ") has logged in.")
+			//name := database.GetServiceNameFromConnectionID(connectionCode)
+			logger.ServiceLog("The service: (" + service.ToString() + ") has logged in.")
 		}
 	}
+}
+
+func sendActionToService() {
+	ServiceMutex.Lock()
+	ServiceMutex.Unlock()
 }

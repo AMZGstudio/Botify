@@ -30,5 +30,5 @@ func main() {
 	go service_connection_manager.ManageConnections(&database)
 	go user_connection_manager.ManageConnections(&database)
 
-	servercontrol.RunUserCommands()
+	servercontrol.RunUserCommands(&database)
 }

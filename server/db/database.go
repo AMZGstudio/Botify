@@ -275,7 +275,6 @@ func generateRandomString(length int) string {
 	return string(b)
 }
 
-// TODO: add available actions
 // TODO: add available queries
 
 // returns: id in database, and connection code
@@ -327,24 +326,50 @@ func (d *Database) AddActionToService(serviceCode string, actionName string, act
 	}
 }
 
-func (d *Database) GetServiceNameFromConnectionID(code string) string {
+func (d *Database) GetAllServices() []Service {
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	rows, err := d.db.Query("SELECT * FROM services")
+	if err != nil {
+		logger.Error(err)
+	}
+
+	var services []Service
+
+	for rows.Next() {
+		var service Service
+
+		rows.Scan(&service.ID, &service.UserID, &service.Name, &service.ConnectionCode, &service.IP, &service.Port)
+		services = append(services, service)
+	}
+
+	rows.Close()
+	return services
+}
+
+func (d *Database) GetServiceFromConnectionID(code string) (int, int, string) {
 	if !d.open {
 		panic("Database wasn't created!")
 	}
 
 	// get the name from the id
-	rows, err := d.db.Query("SELECT name FROM services WHERE connection_code = ?", code)
+	rows, err := d.db.Query("SELECT id, uid, name FROM services WHERE connection_code = ?", code)
 	if err != nil {
 		logger.Error(err)
-		return ""
+		return -1, -1, "error"
 	}
 
 	// check if the id exists
-	var name string = ""
+	var id int
+	var uid int
+	var name string
+
 	exists := rows.Next()
 	if exists {
-		rows.Scan(&name)
+		rows.Scan(&id, &uid, &name)
 	}
 	rows.Close()
-	return name
+	return id, uid, name
 }

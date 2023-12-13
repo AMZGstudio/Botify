@@ -9,7 +9,7 @@ import (
 
 // A Go function that can be called from Lua
 func performAction(actionName string) bool {
-	logger.Info("The script called for Action: " + actionName + " to be performed.")
+	//logger.Info("The script called for Action: " + actionName + " to be performed.")
 	return false
 }
 
