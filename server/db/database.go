@@ -29,7 +29,7 @@ func (d *Database) CreateDatabase(path string) {
 	}
 	d.open = true
 
-	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS user (id INTEGER PRIMARY KEY, name TEXT UNIQUE, password TEXT, email TEXT, phone TEXT)")
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS user (id INTEGER PRIMARY KEY, name TEXT UNIQUE, password TEXT, email TEXT)")
 	if err != nil {
 		logger.Error(err)
 	}
@@ -38,7 +38,7 @@ func (d *Database) CreateDatabase(path string) {
 		logger.Error(err)
 	}
 
-	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS services (id INTEGER PRIMARY KEY, uid INTEGER, name TEXT, connection_code TEXT, ip TEXT, port INTEGER, FOREIGN KEY(uid) REFERENCES user(id))")
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS services (id INTEGER PRIMARY KEY, uid INTEGER, name TEXT, connection_code TEXT UNIQUE, ip TEXT, port INTEGER, FOREIGN KEY(uid) REFERENCES user(id))")
 	if err != nil {
 		logger.Error(err)
 	}
@@ -137,7 +137,7 @@ func (d *Database) AddUser(username string, password string, email string) int {
 	}
 
 	// add the user to the database
-	result, err := d.db.Exec("INSERT INTO user (name, password, email, phone) VALUES (?, ?, ?, ?)", username, password, email)
+	result, err := d.db.Exec("INSERT INTO user (name, password, email) VALUES (?, ?, ?)", username, password, email)
 	if err != nil {
 		logger.Error(err)
 	}
@@ -286,8 +286,6 @@ func (d *Database) AddService(ip string, port int, username string, password str
 	rand.Seed(time.Now().UnixNano())
 	codeString := generateRandomString(15)
 
-	//	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS services (id INTEGER PRIMARY KEY, uid INTEGER, name TEXT, connection_code TEXT, ip TEXT, port INTEGER, FOREIGN KEY(uid) REFERENCES user(id))")
-
 	result, err := d.db.Exec("INSERT INTO services (uid, name, connection_code, ip, port) VALUES ((SELECT id FROM user WHERE name = ?), ?, ?, ?, ?) ", username, serviceName, codeString, ip, port)
 	if err != nil {
 		panic(err)
@@ -313,17 +311,63 @@ func (d *Database) AddActionToService(serviceCode string, actionName string, act
 		panic("Database wasn't created!")
 	}
 
-	_, err := d.db.Exec("INSERT INTO actions (service_id, name) VALUES ((SELECT id FROM services WHERE connection_code = ?), ?)", serviceCode, actionName)
+	result, err := d.db.Exec("INSERT INTO actions (service_id, name) VALUES ((SELECT id FROM services WHERE connection_code = ?), ?)", serviceCode, actionName)
 	if err != nil {
 		panic(err)
 	}
 
+	id, _ := result.LastInsertId()
+
 	for _, param := range actionParameters {
-		_, err2 := d.db.Exec("INSERT INTO action_param (action_id, name) VALUES ((SELECT id FROM actions WHERE name = ?), ?)", actionName, param)
+		_, err2 := d.db.Exec("INSERT INTO action_param (action_id, name) VALUES (?, ?)", id, param)
 		if err2 != nil {
 			panic(err)
 		}
 	}
+}
+
+func (d *Database) GetServicesActions(serviceCode string) []Action {
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	rows, err := d.db.Query("SELECT * FROM actions WHERE service_id = (SELECT id FROM services WHERE connection_code = ?)", serviceCode)
+	if err != nil {
+		logger.Error(err)
+	}
+
+	var actions []Action
+
+	// loop through all the results, and append then to the array
+	for rows.Next() {
+		var action Action
+
+		rows.Scan(&action.ID, &action.ServiceID, &action.Name)
+		actions = append(actions, action)
+	}
+
+	// loop through array of actions, and get the parameters for that action
+	// then put that value in the array
+	for i := range actions {
+
+		rows2, err2 := d.db.Query("SELECT name FROM action_param WHERE action_id = ?", actions[i].ID)
+		if err2 != nil {
+			logger.Error(err2)
+		}
+
+		var params []string
+		for rows2.Next() {
+			var param string
+			rows2.Scan(&param)
+			params = append(params, param)
+		}
+
+		actions[i].params = params
+		rows2.Close()
+	}
+
+	rows.Close()
+	return actions
 }
 
 func (d *Database) GetAllServices() []Service {
@@ -349,27 +393,24 @@ func (d *Database) GetAllServices() []Service {
 	return services
 }
 
-func (d *Database) GetServiceFromConnectionID(code string) (int, int, string) {
+func (d *Database) GetServiceFromConnectionID(code string) Service {
 	if !d.open {
 		panic("Database wasn't created!")
 	}
 
 	// get the name from the id
-	rows, err := d.db.Query("SELECT id, uid, name FROM services WHERE connection_code = ?", code)
+	rows, err := d.db.Query("SELECT * FROM services WHERE connection_code = ?", code)
 	if err != nil {
 		logger.Error(err)
-		return -1, -1, "error"
 	}
 
 	// check if the id exists
-	var id int
-	var uid int
-	var name string
+	var service Service
 
 	exists := rows.Next()
 	if exists {
-		rows.Scan(&id, &uid, &name)
+		rows.Scan(&service.ID, &service.UserID, &service.Name, &service.ConnectionCode, &service.IP, &service.Port)
 	}
 	rows.Close()
-	return id, uid, name
+	return service
 }

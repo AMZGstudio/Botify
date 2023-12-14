@@ -77,7 +77,11 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 
 			ServiceMutex.Lock()
 			index := FindServiceIndex(SignedInServices, ip, port)
-			SignedInServices = RemoveIndex(SignedInServices, index)
+
+			// assuming it exists in the array
+			if index != -1 {
+				SignedInServices = RemoveIndex(SignedInServices, index)
+			}
 			ServiceMutex.Unlock()
 
 			break
@@ -136,7 +140,7 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 										logger.Warn("Invalid parameter type")
 									}
 								}
-								// AddActionToService with the action name and params
+
 								database.AddActionToService(service.ConnectionCode, actionName, params)
 							}
 						}
@@ -162,7 +166,10 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 
 			service.ConnectionCode = fmt.Sprint(data.Data["communication_id"])
 			database.UpdateService(service.ConnectionCode, service.IP, service.Port)
-			service.ID, service.UserID, service.Name = database.GetServiceFromConnectionID(service.ConnectionCode)
+
+			// it doesn't matter we are overriding it, since we just updated it with
+			// the new IP and PORT
+			service = database.GetServiceFromConnectionID(service.ConnectionCode)
 
 			ServiceMutex.Lock()
 			SignedInServices = append(SignedInServices, service)
