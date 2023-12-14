@@ -86,6 +86,7 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 
 			// assuming it exists in the array
 			if index != -1 {
+				logger.ServiceLog("Removing service from list of connected services.")
 				SignedInServices = RemoveIndex(SignedInServices, index)
 			}
 			ServiceMutex.Unlock()
@@ -202,7 +203,19 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 }
 
 func sendOutgoingPacketsToService(connectedService *ConnectedService) {
+	logger.ServiceLog("Outgoing packets sender started.")
+
 	for {
+		var existsInList bool
+		for _, service := range SignedInServices {
+			if service.Service.ConnectionCode == connectedService.Service.ConnectionCode {
+				existsInList = true
+			}
+		}
+		if !existsInList {
+			logger.ServiceLog("Outgoing packets sender stopped.")
+			break
+		}
 		if len(connectedService.queue) > 0 {
 
 			// dequeue

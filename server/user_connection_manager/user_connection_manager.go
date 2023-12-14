@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"net"
 	"os"
-	"time"
 )
 
 const (
@@ -80,6 +79,7 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 			if account.GetUser().IsConfirmed() {
 				HandleUploadScript(request, conn, &account, database)
 			} else {
+				logger.Warn("Client attempted to upload script while not signed in.")
 				unauthorizedAccess(conn)
 			}
 
@@ -88,6 +88,7 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 			if account.GetUser().IsConfirmed() {
 				HandleUploadScript(request, conn, &account, database)
 			} else {
+				logger.Warn("Client attempted to edit script while not signed in.")
 				unauthorizedAccess(conn)
 			}
 
@@ -95,11 +96,9 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 			if account.GetUser().IsConfirmed() {
 				HandleRemoveScript(request, conn, &account, database)
 			} else {
+				logger.Warn("Client attempted to remove a script while not signed in.")
 				unauthorizedAccess(conn)
 			}
-
-		default:
-			break
 		}
 	}
 }
@@ -131,9 +130,9 @@ func HandleLogin(request packer.Request, conn net.Conn, account *acc.Account, da
 	response.Data["username"] = user.GetUsername()
 
 	// if login was successful, start chrome
-	if user.IsConfirmed() {
-		go startChrome(conn, account)
-	}
+	// if user.IsConfirmed() {
+	//	go startChrome(conn, account)
+	// }
 
 	// serialize the response
 	data, _ := packer.Serialize(response)
@@ -277,7 +276,7 @@ func HandleRemoveScript(request packer.Request, conn net.Conn, account *acc.Acco
 }
 
 // a function for the poc that will get a connection to the server and send to it: {"command":"start chrome"}
-func startChrome(conn net.Conn, acc *acc.Account) {
+/*func startChrome(conn net.Conn, acc *acc.Account) {
 	for {
 		time.Sleep(5 * time.Second)
 
@@ -294,3 +293,4 @@ func startChrome(conn net.Conn, acc *acc.Account) {
 		conn.Write(data)
 	}
 }
+*/

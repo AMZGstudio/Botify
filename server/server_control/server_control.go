@@ -2,9 +2,14 @@ package servercontrol
 
 import (
 	"botify/main/db"
+	"botify/main/logger"
 	"botify/main/service_connection_manager"
 	cm "botify/main/service_connection_manager"
 	"fmt"
+	"os"
+	"os/exec"
+	"runtime"
+	"strings"
 )
 
 func RunUserCommands(database *db.Database) {
@@ -20,7 +25,7 @@ func RunUserCommands(database *db.Database) {
 
 		switch input {
 		case "help":
-			fmt.Printf("These are the available commands:\n- users  : this displays all the existing accounts with their scripts.\n- services: this displays all the connected services.\nservices-signed: prints all the currently logged in services.\n- service: Displays details about the service\n\n")
+			fmt.Printf("These are the available commands:\n- users  : this displays all the existing accounts with their scripts.\n- services: this displays all the connected services.\n- services-signed: prints all the currently logged in services.\n- service: Displays details about the service\n- toggle  : will toggle one of the logging streams\n- clear: will clear the log.\n\n")
 		case "users":
 			fmt.Println("Displaying list of users: TODO")
 		case "services":
@@ -28,8 +33,6 @@ func RunUserCommands(database *db.Database) {
 			for _, service := range services {
 				fmt.Println(service.ToString())
 			}
-			// get names, IDs, and connection codes for each service from the database
-			// get belonging user for service
 		case "services-signed":
 			cm.ServiceMutex.Lock()
 			services := cm.SignedInServices
@@ -42,7 +45,6 @@ func RunUserCommands(database *db.Database) {
 			for _, service := range services {
 				fmt.Println(service.Service.ToString())
 			}
-
 		case "service":
 			fmt.Printf("Enter the connection code of the service: ")
 			var connectionCode string
@@ -88,6 +90,35 @@ func RunUserCommands(database *db.Database) {
 			service_connection_manager.SendActionToService(actions[actionIndex], paramsWithValues, connectionCode, database)
 
 			fmt.Println("Sent.")
+		case "toggle":
+			fmt.Printf("Enter \"userlog\", \"scriptlog\", or \"servicelog\": ")
+			var whichLog string
+			fmt.Scanln(&whichLog)
+
+			whichLog = strings.ToLower(whichLog)
+			if whichLog == "userlog" {
+				logger.ShowUserLog = !logger.ShowUserLog
+			}
+			if whichLog == "scriptlog" {
+				logger.ShowScriptLog = !logger.ShowScriptLog
+			}
+			if whichLog == "servicelog" {
+				logger.ShowServiceLog = !logger.ShowServiceLog
+			}
+
+		case "clear":
+			switch runtime.GOOS {
+			case "windows":
+				cmd := exec.Command("cmd", "/c", "cls")
+				cmd.Stdout = os.Stdout
+				cmd.Run()
+			default:
+				cmd := exec.Command("clear")
+				cmd.Stdout = os.Stdout
+				cmd.Run()
+			}
+
+			fmt.Println("Botify console!\nEnter a command ('exit' to quit, 'help' for info):")
 
 		default:
 			fmt.Println("Unknown command.")

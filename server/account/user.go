@@ -46,6 +46,7 @@ func Login(username string, password string, db db.Database) User {
 	hashedPassword := hex.EncodeToString(hasher.Sum(nil))
 
 	var u User
+
 	u.username = username
 	u.password = hashedPassword
 	u.confirmed = CheckUserCredentials(username, password, true, db)
@@ -54,6 +55,7 @@ func Login(username string, password string, db db.Database) User {
 		logger.Warn("Sign in of " + username + " with " + password + " failed!")
 	}
 
+	u.id = db.GetIdFromName(username, "user")
 	return u
 }
 

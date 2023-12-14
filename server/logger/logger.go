@@ -7,6 +7,12 @@ import (
 	"time"
 )
 
+var (
+	ShowUserLog    = true
+	ShowServiceLog = true
+	ShowScriptLog  = false
+)
+
 // create a logger for error, warning, and info
 var errorL = log.New(newLogWriter("[ERROR]"), "", 0)
 var warnL = log.New(newLogWriter("[WARNING]"), "", 0)
@@ -32,15 +38,21 @@ func Info(info string) {
 }
 
 func UserLog(info string) {
-	userL.Println(info)
+	if ShowUserLog {
+		userL.Println(info)
+	}
 }
 
 func ServiceLog(info string) {
-	serviceL.Println(info)
+	if ShowServiceLog {
+		serviceL.Println(info)
+	}
 }
 
 func ScriptLog(info string) {
-	//scriptL.Println(info)
+	if ShowScriptLog {
+		scriptL.Println(info)
+	}
 }
 
 // create a logFile for versions that will get the message and the log file
