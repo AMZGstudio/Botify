@@ -2,6 +2,7 @@ package servercontrol
 
 import (
 	"botify/main/db"
+	"botify/main/service_connection_manager"
 	cm "botify/main/service_connection_manager"
 	"fmt"
 )
@@ -39,7 +40,7 @@ func RunUserCommands(database *db.Database) {
 			}
 
 			for _, service := range services {
-				fmt.Println(service.ToString())
+				fmt.Println(service.Service.ToString())
 			}
 
 		case "service":
@@ -58,6 +59,36 @@ func RunUserCommands(database *db.Database) {
 			for _, action := range actions {
 				fmt.Println(" - " + action.ToString())
 			}
+		case "send":
+			fmt.Printf("Enter the connection code of the service to send an action to: ")
+			var connectionCode string
+			fmt.Scanln(&connectionCode)
+
+			fmt.Println("Select one of the following actions: ")
+
+			actions := database.GetServicesActions(connectionCode)
+
+			for i, action := range actions {
+				fmt.Printf("%d. %s\n", i, action.Name)
+			}
+
+			var actionIndex int
+			fmt.Scanln(&actionIndex)
+
+			var paramsWithValues map[string]string = make(map[string]string)
+
+			for _, param := range actions[actionIndex].Params {
+				fmt.Printf("Enter value for parameter %s: ", param)
+				var value string
+				fmt.Scanln(&value)
+
+				paramsWithValues[param] = value
+			}
+
+			service_connection_manager.SendActionToService(actions[actionIndex], paramsWithValues, connectionCode, database)
+
+			fmt.Println("Sent.")
+
 		default:
 			fmt.Println("Unknown command.")
 		}

@@ -22,18 +22,24 @@ const (
 	TRIGGER       = 5
 )
 
+type ConnectedService struct {
+	Service    db.Service
+	connection net.Conn
+	queue      []packer.Response
+}
+
 var (
-	SignedInServices []db.Service
+	SignedInServices []ConnectedService
 	ServiceMutex     sync.Mutex
 )
 
-func RemoveIndex(s []db.Service, index int) []db.Service {
+func RemoveIndex(s []ConnectedService, index int) []ConnectedService {
 	return append(s[:index], s[index+1:]...)
 }
 
-func FindServiceIndex(s []db.Service, ip string, port int) int {
+func FindServiceIndex(s []ConnectedService, ip string, port int) int {
 	for i, service := range s {
-		if service.IP == ip && service.Port == port {
+		if service.Service.IP == ip && service.Service.Port == port {
 			return i // Return the index if the element is found
 		}
 	}
@@ -171,8 +177,22 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 			// the new IP and PORT
 			service = database.GetServiceFromConnectionID(service.ConnectionCode)
 
+			var connectedService ConnectedService
+			connectedService.connection = conn
+			connectedService.Service = service
+			connectedService.queue = make([]packer.Response, 0)
+
 			ServiceMutex.Lock()
-			SignedInServices = append(SignedInServices, service)
+
+			var index int
+			SignedInServices = append(SignedInServices, connectedService)
+			for i, value := range SignedInServices {
+				if value.Service.ID == service.ID {
+					index = i
+				}
+			}
+			go sendOutgoingPacketsToService(&SignedInServices[index])
+
 			ServiceMutex.Unlock()
 
 			//name := database.GetServiceNameFromConnectionID(connectionCode)
@@ -181,7 +201,37 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 	}
 }
 
-func sendActionToService() {
+func sendOutgoingPacketsToService(connectedService *ConnectedService) {
+	for {
+		if len(connectedService.queue) > 0 {
+
+			// dequeue
+			packet := connectedService.queue[0]                 // The first element is the one to be dequeued.
+			connectedService.queue = connectedService.queue[1:] // Slice off the element once it is dequeued.
+
+			// send
+			data, _ := packer.Serialize(packet)
+			// send the response
+			connectedService.connection.Write(data)
+		}
+	}
+}
+
+func SendActionToService(action db.Action, parameters map[string]string, serviceConnectionCode string, db *db.Database) {
+	var request packer.RequestAction
+
+	request.Code = 0
+	request.ActionName = action.Name
+	request.Parameters = parameters
+
+	response := packer.SerializeAction(request)
+
 	ServiceMutex.Lock()
+	for i, service := range SignedInServices {
+		if service.Service.ConnectionCode == serviceConnectionCode {
+			// enqueue the response
+			SignedInServices[i].queue = append(SignedInServices[i].queue, response)
+		}
+	}
 	ServiceMutex.Unlock()
 }

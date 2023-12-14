@@ -355,14 +355,14 @@ func (d *Database) GetServicesActions(serviceCode string) []Action {
 			logger.Error(err2)
 		}
 
-		var params []string
+		var parameters []string
 		for rows2.Next() {
 			var param string
 			rows2.Scan(&param)
-			params = append(params, param)
+			parameters = append(parameters, param)
 		}
 
-		actions[i].params = params
+		actions[i].Params = parameters
 		rows2.Close()
 	}
 

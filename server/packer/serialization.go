@@ -57,3 +57,17 @@ func Serialize(response Response) (data []byte, err error) {
 
 	return
 }
+
+func SerializeAction(actionRequest RequestAction) Response {
+	var response Response
+	response.Code = actionRequest.Code
+	response.Data = make(map[string]interface{})
+	response.Data["action"] = actionRequest.ActionName
+	response.Data["params"] = make(map[string]interface{})
+
+	for key, value := range actionRequest.Parameters {
+		response.Data["params"].(map[string]interface{})[key] = value
+	}
+
+	return response
+}
