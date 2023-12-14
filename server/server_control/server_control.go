@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-func RunUserCommands(database *db.Database) {
+func RunUserCommands() {
 	fmt.Println("Enter a command ('exit' to quit, 'help' for info):")
 	var input string
 
@@ -29,7 +29,7 @@ func RunUserCommands(database *db.Database) {
 		case "users":
 			fmt.Println("Displaying list of users: TODO")
 		case "services":
-			services := database.GetAllServices()
+			services := db.SharedDatabase.GetAllServices()
 			for _, service := range services {
 				fmt.Println(service.ToString())
 			}
@@ -50,8 +50,12 @@ func RunUserCommands(database *db.Database) {
 			var connectionCode string
 			fmt.Scanln(&connectionCode)
 
-			service := database.GetServiceFromConnectionID(connectionCode)
-			actions := database.GetServicesActions(connectionCode)
+			service, err := db.SharedDatabase.GetServiceFromConnectionID(connectionCode)
+			if err != nil {
+				logger.Error(err)
+				break
+			}
+			actions := db.SharedDatabase.GetServicesActions(connectionCode)
 			fmt.Println(service.ToString())
 			fmt.Println("Actions: ")
 
@@ -68,7 +72,7 @@ func RunUserCommands(database *db.Database) {
 
 			fmt.Println("Select one of the following actions: ")
 
-			actions := database.GetServicesActions(connectionCode)
+			actions := db.SharedDatabase.GetServicesActions(connectionCode)
 
 			for i, action := range actions {
 				fmt.Printf("%d. %s\n", i, action.Name)
@@ -87,7 +91,7 @@ func RunUserCommands(database *db.Database) {
 				paramsWithValues[param] = value
 			}
 
-			service_connection_manager.SendActionToService(actions[actionIndex], paramsWithValues, connectionCode, database)
+			service_connection_manager.SendActionToService(actions[actionIndex], paramsWithValues, connectionCode)
 
 			fmt.Println("Sent.")
 		case "toggle":

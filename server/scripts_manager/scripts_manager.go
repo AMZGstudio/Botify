@@ -12,9 +12,9 @@ import (
 	lua "github.com/yuin/gopher-lua"
 )
 
-func CleanLogFiles(database *db.Database) {
+func CleanLogFiles() {
 	var acc []account.Account
-	updateAccounts(&acc, *database)
+	updateAccounts(&acc)
 
 	for _, a := range acc {
 		// remove the log from the path
@@ -22,9 +22,9 @@ func CleanLogFiles(database *db.Database) {
 	}
 }
 
-func RunScripts(database *db.Database) {
+func RunScripts() {
 
-	CleanLogFiles(database)
+	CleanLogFiles()
 
 	var acc []account.Account
 	var running []script.Script
@@ -35,7 +35,7 @@ func RunScripts(database *db.Database) {
 		logger.ScriptLog("Updating list of accounts")
 
 		// before trying to run any scripts, first update the accounts
-		updateAccounts(&acc, *database)
+		updateAccounts(&acc)
 
 		for _, a := range acc {
 			// print the username for debugging
@@ -51,7 +51,7 @@ func RunScripts(database *db.Database) {
 					// run the script
 
 					running = append(running, s)
-					go runScript(s, a, &running, database)
+					go runScript(s, a, &running)
 				}
 			}
 		}
@@ -62,9 +62,9 @@ func RunScripts(database *db.Database) {
 }
 
 // this function will add and remove accounts from a given list
-func updateAccounts(accPtr *[]account.Account, db db.Database) {
+func updateAccounts(accPtr *[]account.Account) {
 	acc := *accPtr
-	ids := db.GetAllIds("user")
+	ids := db.SharedDatabase.GetAllIds("user")
 
 	// check if any accounts need to be removed
 	var reAdd []account.Account
@@ -88,24 +88,24 @@ func updateAccounts(accPtr *[]account.Account, db db.Database) {
 		}
 		if !found {
 			// add the account
-			user := account.GetUserById(id, db)
-			a := account.CreateAccount(user, db)
+			user := account.GetUserById(id)
+			a := account.CreateAccount(user)
 			acc = append(acc, a)
 		}
 	}
 
 	// now remake all the accounts to make sure they are up to date
 	for i, a := range acc {
-		acc[i] = account.CreateAccount(*a.GetUser(), db)
+		acc[i] = account.CreateAccount(*a.GetUser())
 	}
 
 	*accPtr = acc
 }
 
-func runScript(sc script.Script, acc account.Account, running *[]script.Script, db *db.Database) {
+func runScript(sc script.Script, acc account.Account, running *[]script.Script) {
 	// print for debugging
 	logger.ScriptLog("Running script: " + sc.GetName() + " by " + acc.GetUser().GetUsername())
-	defer removeScriptFiles(sc, db, acc)
+	defer removeScriptFiles(sc, acc)
 	defer removeScript(sc, running)
 
 	// open or create the log file
@@ -138,7 +138,7 @@ func runScript(sc script.Script, acc account.Account, running *[]script.Script, 
 		// TODO: run only 100ms of the script
 
 		if err := L.DoFile("userdata/" + username + "/scripts/" + sc.GetName() + ".lua"); err != nil {
-			return
+			logger.ScriptLog(err.Error())
 		}
 
 		logger.ScriptLog("Waiting 0.5 seconds before executing it again.")
@@ -164,9 +164,9 @@ func removeScript(sc script.Script, running *[]script.Script) {
 }
 
 // remove script from path and log from path
-func removeScriptFiles(sc script.Script, db *db.Database, acc account.Account) {
+func removeScriptFiles(sc script.Script, acc account.Account) {
 	// get a list of all script ids
-	ids := db.GetScriptIdsFromUid(acc.GetUser().GetId())
+	ids := db.SharedDatabase.GetScriptIdsFromUid(acc.GetUser().GetId())
 	var remove bool = true
 
 	for _, id := range ids {

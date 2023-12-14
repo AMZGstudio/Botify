@@ -3,8 +3,10 @@ package db
 import (
 	"botify/main/logger"
 	"database/sql"
+	"errors"
 	"fmt"
 	"math/rand"
+	"sync"
 	"time"
 
 	_ "github.com/mattn/go-sqlite3"
@@ -12,14 +14,20 @@ import (
 
 type Database struct {
 	// the database
-	db   *sql.DB
-	path string
-	open bool
+	db    *sql.DB
+	path  string
+	open  bool
+	mutex sync.Mutex
 }
+
+var SharedDatabase Database
 
 // ------ Database functions ------
 
 func (d *Database) CreateDatabase(path string) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	d.path = path
 	var err error
 
@@ -56,12 +64,18 @@ func (d *Database) CreateDatabase(path string) {
 }
 
 func (d *Database) Close() {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	// close the database
 	d.db.Close()
 	d.open = false
 }
 
 func (d *Database) GetIdFromName(name string, table string) int {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
 		panic("Database wasn't created!")
 	}
@@ -85,6 +99,9 @@ func (d *Database) GetIdFromName(name string, table string) int {
 
 // get the name from the id
 func (d *Database) GetFieldById(id int, field string, table string) string {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
 		panic("Database wasn't created!")
 	}
@@ -108,6 +125,9 @@ func (d *Database) GetFieldById(id int, field string, table string) string {
 
 // get all the ids from a table
 func (d *Database) GetAllIds(table string) []int {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
 		panic("Database wasn't created!")
 	}
@@ -131,6 +151,9 @@ func (d *Database) GetAllIds(table string) []int {
 // ------ User functions ------
 
 func (d *Database) AddUser(username string, password string, email string) int {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	// check if the database is open
 	if !d.open {
 		panic("Database wasn't created!")
@@ -148,6 +171,9 @@ func (d *Database) AddUser(username string, password string, email string) int {
 }
 
 func (d *Database) IsValidUser(username string, password string) bool {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	// check if the database is open
 	if !d.open {
 		panic("Database wasn't created!")
@@ -165,6 +191,9 @@ func (d *Database) IsValidUser(username string, password string) bool {
 }
 
 func (d *Database) IsUsernameAvailable(username string) bool {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
 		panic("Database wasn't created!")
 	}
@@ -181,6 +210,9 @@ func (d *Database) IsUsernameAvailable(username string) bool {
 }
 
 func (d *Database) DeleteUser(id int) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
 		panic("Database wasn't created!")
 	}
@@ -194,6 +226,9 @@ func (d *Database) DeleteUser(id int) {
 // ------ Script functions ------
 
 func (d *Database) AddScript(uid int, name string, description string, path string) int {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
 		panic("Database wasn't created!")
 	}
@@ -208,6 +243,9 @@ func (d *Database) AddScript(uid int, name string, description string, path stri
 }
 
 func (d *Database) GetScriptIdsFromUid(uid int) []int {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
 		panic("Database wasn't created!")
 	}
@@ -229,6 +267,9 @@ func (d *Database) GetScriptIdsFromUid(uid int) []int {
 }
 
 func (d *Database) GetScriptData(id int) (int, int, string, string, string) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
 		panic("Database wasn't created!")
 	}
@@ -251,6 +292,9 @@ func (d *Database) GetScriptData(id int) (int, int, string, string, string) {
 }
 
 func (d *Database) DeleteScript(id int) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
 		panic("Database wasn't created!")
 	}
@@ -279,6 +323,9 @@ func generateRandomString(length int) string {
 
 // returns: id in database, and connection code
 func (d *Database) AddService(ip string, port int, username string, password string, serviceName string) (int, string) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
 		panic("Database wasn't created!")
 	}
@@ -295,18 +342,33 @@ func (d *Database) AddService(ip string, port int, username string, password str
 	return int(id), codeString
 }
 
-func (d *Database) UpdateService(code string, ip string, port int) {
+func (d *Database) UpdateService(code string, ip string, port int) bool {
+	// return true if it was able to update a service, otherwise false
+
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
 		panic("Database wasn't created!")
 	}
 
-	_, err := d.db.Exec("UPDATE services SET ip = ?, port = ? WHERE connection_code = ?", ip, port, code)
+	result, err := d.db.Exec("UPDATE services SET ip = ?, port = ? WHERE connection_code = ?", ip, port, code)
 	if err != nil {
 		panic(err)
 	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		panic(err)
+	}
+
+	return rowsAffected > 0 // Return true if rows were affected, false otherwise
 }
 
 func (d *Database) AddActionToService(serviceCode string, actionName string, actionParameters []string) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
 		panic("Database wasn't created!")
 	}
@@ -327,6 +389,9 @@ func (d *Database) AddActionToService(serviceCode string, actionName string, act
 }
 
 func (d *Database) GetServicesActions(serviceCode string) []Action {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
 		panic("Database wasn't created!")
 	}
@@ -370,7 +435,48 @@ func (d *Database) GetServicesActions(serviceCode string) []Action {
 	return actions
 }
 
+func (d *Database) GetServiceActionByName(serviceCode string, actionName string) Action {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	rows, err := d.db.Query("SELECT * FROM actions WHERE service_id = (SELECT id FROM services WHERE connection_code = ?) AND name = ?", serviceCode, actionName)
+	if err != nil {
+		logger.Error(err)
+	}
+
+	var action Action
+
+	if rows.Next() {
+		rows.Scan(&action.ID, &action.ServiceID, &action.Name)
+	}
+
+	rows2, err2 := d.db.Query("SELECT name FROM action_param WHERE action_id = ?", action.ID)
+	if err2 != nil {
+		logger.Error(err2)
+	}
+
+	var parameters []string
+	for rows2.Next() {
+		var param string
+		rows2.Scan(&param)
+		parameters = append(parameters, param)
+	}
+
+	action.Params = parameters
+	rows2.Close()
+	rows.Close()
+
+	return action
+}
+
 func (d *Database) GetAllServices() []Service {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
 		panic("Database wasn't created!")
 	}
@@ -393,7 +499,10 @@ func (d *Database) GetAllServices() []Service {
 	return services
 }
 
-func (d *Database) GetServiceFromConnectionID(code string) Service {
+func (d *Database) GetServiceFromConnectionID(code string) (Service, error) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
 		panic("Database wasn't created!")
 	}
@@ -401,7 +510,7 @@ func (d *Database) GetServiceFromConnectionID(code string) Service {
 	// get the name from the id
 	rows, err := d.db.Query("SELECT * FROM services WHERE connection_code = ?", code)
 	if err != nil {
-		logger.Error(err)
+		return Service{}, err
 	}
 
 	// check if the id exists
@@ -410,7 +519,9 @@ func (d *Database) GetServiceFromConnectionID(code string) Service {
 	exists := rows.Next()
 	if exists {
 		rows.Scan(&service.ID, &service.UserID, &service.Name, &service.ConnectionCode, &service.IP, &service.Port)
+	} else {
+		return Service{}, errors.New("Service doesn't exist")
 	}
 	rows.Close()
-	return service
+	return service, nil
 }

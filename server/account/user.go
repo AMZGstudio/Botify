@@ -16,13 +16,13 @@ type User struct {
 	confirmed bool
 }
 
-func CheckUserCredentials(username string, password string, log bool, db db.Database) bool {
+func CheckUserCredentials(username string, password string, log bool) bool {
 	hasher := sha256.New()
 	hasher.Write([]byte(password))
 	hashedPassword := hex.EncodeToString(hasher.Sum(nil))
 
 	// check if user exists
-	if id := db.GetIdFromName(username, "user"); id == -1 {
+	if id := db.SharedDatabase.GetIdFromName(username, "user"); id == -1 {
 		if log {
 			logger.Warn("User: " + username + " does not exist!")
 		}
@@ -30,7 +30,7 @@ func CheckUserCredentials(username string, password string, log bool, db db.Data
 	}
 
 	// check if password is correct
-	if !db.IsValidUser(username, hashedPassword) {
+	if !db.SharedDatabase.IsValidUser(username, hashedPassword) {
 		if log {
 			logger.Warn("Incorrect password for user: " + username)
 		}
@@ -40,7 +40,7 @@ func CheckUserCredentials(username string, password string, log bool, db db.Data
 	return true
 }
 
-func Login(username string, password string, db db.Database) User {
+func Login(username string, password string) User {
 	hasher := sha256.New()
 	hasher.Write([]byte(password))
 	hashedPassword := hex.EncodeToString(hasher.Sum(nil))
@@ -49,13 +49,13 @@ func Login(username string, password string, db db.Database) User {
 
 	u.username = username
 	u.password = hashedPassword
-	u.confirmed = CheckUserCredentials(username, password, true, db)
+	u.confirmed = CheckUserCredentials(username, password, true)
 
 	if !u.confirmed {
 		logger.Warn("Sign in of " + username + " with " + password + " failed!")
 	}
 
-	u.id = db.GetIdFromName(username, "user")
+	u.id = db.SharedDatabase.GetIdFromName(username, "user")
 	return u
 }
 
@@ -68,9 +68,9 @@ func (u *User) Logout() {
 }
 
 // create a user
-func (u *User) Signup(username string, password string, email string, phone string, connectionType string, db db.Database) {
+func (u *User) Signup(username string, password string, email string, phone string, connectionType string) {
 	// check if the username is available
-	if !db.IsUsernameAvailable(username) {
+	if !db.SharedDatabase.IsUsernameAvailable(username) {
 		u.confirmed = false
 		return
 	}
@@ -83,7 +83,7 @@ func (u *User) Signup(username string, password string, email string, phone stri
 	u.password = hashedPassword
 	u.email = email
 	u.confirmed = true
-	u.id = db.AddUser(u.username, u.password, u.email)
+	u.id = db.SharedDatabase.AddUser(u.username, u.password, u.email)
 
 	// if id is -1, the user was not added
 	if u.id == -1 {
@@ -142,12 +142,12 @@ func (u *User) IsConfirmed() bool {
 }
 
 // get a user by id
-func GetUserById(id int, db db.Database) User {
+func GetUserById(id int) User {
 	var u User
 	u.id = id
-	u.username = db.GetFieldById(id, "name", "user")
-	u.password = db.GetFieldById(id, "password", "user")
-	u.email = db.GetFieldById(id, "email", "user")
+	u.username = db.SharedDatabase.GetFieldById(id, "name", "user")
+	u.password = db.SharedDatabase.GetFieldById(id, "password", "user")
+	u.email = db.SharedDatabase.GetFieldById(id, "email", "user")
 
 	// try to login the user
 	// u.Login(u.username, u.password, db)

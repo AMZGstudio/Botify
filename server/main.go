@@ -22,13 +22,13 @@ func main() {
 	fmt.Println("Welcome to Botify v0.1")
 
 	// create a new database
-	var database db.Database
-	database.CreateDatabase("db.sqlite")
-	defer database.Close()
+	//var database db.Database
+	db.SharedDatabase.CreateDatabase("db.sqlite")
+	defer db.SharedDatabase.Close()
 
-	go scripts_manager.RunScripts(&database)
-	go service_connection_manager.ManageConnections(&database)
-	go user_connection_manager.ManageConnections(&database)
+	go scripts_manager.RunScripts()
+	go service_connection_manager.ManageConnections()
+	go user_connection_manager.ManageConnections()
 
-	servercontrol.RunUserCommands(&database)
+	servercontrol.RunUserCommands()
 }

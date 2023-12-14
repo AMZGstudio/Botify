@@ -28,7 +28,7 @@ const (
 	ACTION
 )
 
-func ManageConnections(database *db.Database) {
+func ManageConnections() {
 	logger.UserLog("Listening for User connections...")
 	// wait for a new connection
 	listen, err := net.Listen("tcp", ":8080")
@@ -45,11 +45,11 @@ func ManageConnections(database *db.Database) {
 		}
 
 		logger.UserLog("New connection from " + conn.RemoteAddr().String())
-		go HandleConnection(conn, database)
+		go HandleConnection(conn)
 	}
 }
 
-func HandleConnection(conn net.Conn, database *db.Database) {
+func HandleConnection(conn net.Conn) {
 	defer conn.Close()
 
 	// create a user
@@ -70,14 +70,14 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 
 		switch request.Code {
 		case LOGIN:
-			HandleLogin(request, conn, &account, database)
+			HandleLogin(request, conn, &account)
 
 		case SIGNUP:
-			HandleSignup(request, conn, &account, database)
+			HandleSignup(request, conn, &account)
 
 		case UPLOAD_SCRIPT:
 			if account.GetUser().IsConfirmed() {
-				HandleUploadScript(request, conn, &account, database)
+				HandleUploadScript(request, conn, &account)
 			} else {
 				logger.Warn("Client attempted to upload script while not signed in.")
 				unauthorizedAccess(conn)
@@ -86,7 +86,7 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 		// edit a script
 		case EDIT_SCRIPT:
 			if account.GetUser().IsConfirmed() {
-				HandleUploadScript(request, conn, &account, database)
+				HandleUploadScript(request, conn, &account)
 			} else {
 				logger.Warn("Client attempted to edit script while not signed in.")
 				unauthorizedAccess(conn)
@@ -94,7 +94,7 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 
 		case REMOVE_SCRIPT:
 			if account.GetUser().IsConfirmed() {
-				HandleRemoveScript(request, conn, &account, database)
+				HandleRemoveScript(request, conn, &account)
 			} else {
 				logger.Warn("Client attempted to remove a script while not signed in.")
 				unauthorizedAccess(conn)
@@ -103,7 +103,7 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 	}
 }
 
-func HandleLogin(request packer.Request, conn net.Conn, account *acc.Account, database *db.Database) {
+func HandleLogin(request packer.Request, conn net.Conn, account *acc.Account) {
 	// get the username and the password
 	var username = request.Data["username"]
 	var password = request.Data["password"]
@@ -117,8 +117,8 @@ func HandleLogin(request packer.Request, conn net.Conn, account *acc.Account, da
 	var user acc.User
 
 	user.Logout()
-	user = acc.Login(strUsername, strPassword, *database)
-	*account = acc.CreateAccount(user, *database)
+	user = acc.Login(strUsername, strPassword)
+	*account = acc.CreateAccount(user)
 
 	// serialize the response
 	var response packer.Response
@@ -142,7 +142,7 @@ func HandleLogin(request packer.Request, conn net.Conn, account *acc.Account, da
 
 }
 
-func HandleSignup(request packer.Request, conn net.Conn, account *acc.Account, database *db.Database) {
+func HandleSignup(request packer.Request, conn net.Conn, account *acc.Account) {
 	// get the username and the password
 	var username = request.Data["username"]
 	var password = request.Data["password"]
@@ -161,8 +161,8 @@ func HandleSignup(request packer.Request, conn net.Conn, account *acc.Account, d
 	var user acc.User
 
 	user.Logout()
-	user.Signup(strUsername, strPassword, strEmail, strPhone, strConnectionType, *database)
-	*account = acc.CreateAccount(user, *database)
+	user.Signup(strUsername, strPassword, strEmail, strPhone, strConnectionType)
+	*account = acc.CreateAccount(user)
 
 	// serialize the response
 	var response packer.Response
@@ -181,7 +181,7 @@ func HandleSignup(request packer.Request, conn net.Conn, account *acc.Account, d
 
 }
 
-func HandleUploadScript(request packer.Request, conn net.Conn, account *acc.Account, database *db.Database) {
+func HandleUploadScript(request packer.Request, conn net.Conn, account *acc.Account) {
 	// get the script name and the script
 	var scriptName = request.Data["scriptName"]
 	var script = request.Data["script"]
@@ -206,7 +206,7 @@ func HandleUploadScript(request packer.Request, conn net.Conn, account *acc.Acco
 	defer file.Close()
 
 	// now add the script to the database
-	account.AddScript(strScriptName, "", path, *database)
+	account.AddScript(strScriptName, "", path)
 
 	// serialize the response
 	var response packer.Response
@@ -237,11 +237,11 @@ func unauthorizedAccess(conn net.Conn) {
 }
 
 // remove a script
-func HandleRemoveScript(request packer.Request, conn net.Conn, account *acc.Account, database *db.Database) {
+func HandleRemoveScript(request packer.Request, conn net.Conn, account *acc.Account) {
 	// get the script id
 	var scriptName = request.Data["scriptName"]
 	strScriptName := fmt.Sprint(scriptName)
-	scriptId := database.GetIdFromName(strScriptName, "scripts")
+	scriptId := db.SharedDatabase.GetIdFromName(strScriptName, "scripts")
 
 	if scriptId == -1 {
 		logger.Warn("script: " + strScriptName + " was not found")
@@ -260,7 +260,7 @@ func HandleRemoveScript(request packer.Request, conn net.Conn, account *acc.Acco
 	logger.UserLog("handling remove of script: " + strScriptName + " by user: " + account.GetUser().GetUsername())
 
 	// remove the script from the database
-	account.DeleteScript(scriptId, *database)
+	account.DeleteScript(scriptId)
 
 	// serialize the response
 	var response packer.Response

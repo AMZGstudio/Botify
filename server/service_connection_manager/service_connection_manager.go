@@ -46,7 +46,7 @@ func FindServiceIndex(s []ConnectedService, ip string, port int) int {
 	return -1 // Return -1 if the element is not found
 }
 
-func ManageConnections(database *db.Database) {
+func ManageConnections() {
 	logger.ServiceLog("Listing for Service connections")
 	// wait for a new connection
 	listen, err := net.Listen("tcp", ":9090")
@@ -63,11 +63,11 @@ func ManageConnections(database *db.Database) {
 		}
 
 		logger.ServiceLog("Service connection from " + conn.RemoteAddr().String())
-		go HandleConnection(conn, database)
+		go HandleConnection(conn)
 	}
 }
 
-func HandleConnection(conn net.Conn, database *db.Database) {
+func HandleConnection(conn net.Conn) {
 	defer conn.Close()
 
 	var service db.Service
@@ -114,7 +114,7 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 
 			var response packer.Response
 
-			if !account.CheckUserCredentials(username, password, false, *database) {
+			if !account.CheckUserCredentials(username, password, false) {
 				logger.ServiceLog("Incorrect username and password! Not registering service.")
 
 				response.Data = make(map[string]interface{})
@@ -123,7 +123,7 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 
 			} else {
 
-				service.ID, service.ConnectionCode = database.AddService(service.IP, service.Port, username, password, service.Name)
+				service.ID, service.ConnectionCode = db.SharedDatabase.AddService(service.IP, service.Port, username, password, service.Name)
 
 				// Assuming data is an instance of the Response struct
 				actions := data.Data["available_actions"]
@@ -148,7 +148,7 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 									}
 								}
 
-								database.AddActionToService(service.ConnectionCode, actionName, params)
+								db.SharedDatabase.AddActionToService(service.ConnectionCode, actionName, params)
 							}
 						}
 					}
@@ -172,12 +172,20 @@ func HandleConnection(conn net.Conn, database *db.Database) {
 			service.Port, _ = strconv.Atoi(address[1])
 
 			service.ConnectionCode = fmt.Sprint(data.Data["communication_id"])
-			database.UpdateService(service.ConnectionCode, service.IP, service.Port)
+			success := db.SharedDatabase.UpdateService(service.ConnectionCode, service.IP, service.Port)
+
+			if !success {
+				logger.Warn("Can't login to a non-existant service.")
+				break
+			}
 
 			// it doesn't matter we are overriding it, since we just updated it with
 			// the new IP and PORT
-			service = database.GetServiceFromConnectionID(service.ConnectionCode)
-
+			service, err := db.SharedDatabase.GetServiceFromConnectionID(service.ConnectionCode)
+			if err != nil {
+				logger.Error(err)
+				break
+			}
 			var connectedService ConnectedService
 			connectedService.connection = conn
 			connectedService.Service = service
@@ -230,7 +238,7 @@ func sendOutgoingPacketsToService(connectedService *ConnectedService) {
 	}
 }
 
-func SendActionToService(action db.Action, parameters map[string]string, serviceConnectionCode string, db *db.Database) {
+func SendActionToService(action db.Action, parameters map[string]string, serviceConnectionCode string) {
 	var request packer.RequestAction
 
 	request.Code = 0

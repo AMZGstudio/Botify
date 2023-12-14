@@ -1,26 +1,45 @@
 package scripts_manager
 
 import (
+	"botify/main/db"
 	"botify/main/logger"
+	"botify/main/service_connection_manager"
 	"os"
+	"strconv"
 
 	lua "github.com/yuin/gopher-lua"
 )
 
-// A Go function that can be called from Lua
-func performAction(actionName string) bool {
-	//logger.Info("The script called for Action: " + actionName + " to be performed.")
-	return false
-}
+// Parameters:
+// perform_action(serviceCode, actionName, numberParameteters, params...)
 
 func LuaPerformAction(L *lua.LState) int {
 	// Call a Go function from Lua
-	param := L.CheckString(1) // Retrieve the first argument as a string
+	logger.Info("Performing action")
 
-	result := performAction(param)
+	serviceCode := L.CheckString(1) // Retrieve the first argument as a string
+	logger.Info("serviceCode: " + serviceCode)
+	actionName := L.CheckString(2) // Retrieve the second argument as a string
+	logger.Info("actionName: " + actionName)
+	numParams := L.CheckInt(3)
+	logger.Info("numParams: " + strconv.Itoa(numParams))
+	action := db.SharedDatabase.GetServiceActionByName(serviceCode, actionName)
+
+	if numParams != len(action.Params) {
+		logger.Warn("The amount of inputted parameters is not correct for the action (" + actionName + "). ")
+		L.Push(lua.LBool(false))
+		return 1
+	}
+
+	var paramsWithValues = make(map[string]string)
+	for i, value := range action.Params {
+		paramsWithValues[value] = L.CheckString(4 + i)
+	}
+
+	service_connection_manager.SendActionToService(action, paramsWithValues, serviceCode)
 
 	// Push the result to the Lua stack
-	L.Push(lua.LBool(result))
+	L.Push(lua.LBool(true))
 
 	// Return the number of return values
 	return 1
