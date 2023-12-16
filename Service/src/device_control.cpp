@@ -1,9 +1,16 @@
-#include <unistd.h>
+#ifdef _WIN32
+    #include <winsock2.h>
+    #include <windows.h>
+    #define sleep(x) Sleep(x * 1000)
+#else
+    #include <unistd.h>
+#endif
 #include <thread>
 #include <iostream>
 #include "logger.hpp"
 #include "device_control.hpp"
 #include "config_controller.hpp"
+#include "external_calls.hpp"
 
 void start_program(const std::string& path)
 {
@@ -14,7 +21,11 @@ void start_program(const std::string& path)
 std::string execute_with_output(const char* cmd) {
     std::array<char, 128> buffer;
     std::string result;
-    std::unique_ptr<FILE, decltype(&pclose)> pipe(popen(cmd, "r"), pclose);
+    #ifdef _WIN32
+        std::unique_ptr<FILE, decltype(&_pclose)> pipe(_popen(cmd, "r"), _pclose);
+    #else
+        std::unique_ptr<FILE, decltype(&pclose)> pipe(popen(cmd, "r"), pclose);
+    #endif
     if (!pipe) {
         throw std::runtime_error("popen() failed!");
     }
@@ -71,22 +82,40 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
     return "";
 }
 
-void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server& server)  // needs to be checked
+void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server& server, bool& abort)
 {
     Log::message("Listening for trigger: "+trigger_name);
+    ExternalCalls* external_calls = new LinuxCalls();
+    // find out which system we are on
+    #ifdef _WIN32
+        external_calls = new WindowsCalls();
+    #else
+        external_calls = new LinuxCalls();
+    #endif
+
     std::vector<uint8_t> bytes;
-    // json for sending the trigger
     nlohmann::json json;
     
     if (trigger_name == "onSongChange")
     {
-        std::string current_song = execute_with_output("lib/sp/get_current_song.sh");
-        current_song.pop_back(); // remove newline
+        std::string current_song = external_calls->getCurrentSong();
+        if (current_song.length() > 0)
+        {
+            current_song.pop_back();
+        }
+
         std::string last_song = current_song;
         while (true)
         {
-            current_song = execute_with_output("lib/sp/get_current_song.sh");
-            current_song.pop_back();
+            if (abort)
+            {
+				break;
+			}
+            current_song = external_calls->getCurrentSong();
+            if (current_song.length() > 0)
+            {
+                current_song.pop_back();
+            }
             if (current_song != last_song)
             {
                 Log::message("Song changed from "+last_song+" to "+current_song);

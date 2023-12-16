@@ -3,16 +3,20 @@
 #include "config_controller.hpp"
 #include "logger.hpp"
 #include "device_control.hpp"
+#include "abort.hpp"
 
 /*
 Programs:
 /bin/gnome-calculator 
 /bin/google-chrome 
-
 */
 
 int main() 
 {
+    // bool for aborting threads
+    bool abort = false;
+    std::thread abortThread(abort_thread, std::ref(abort));
+
     std::cout << "Linux Botify Service running...\n\n";
     
     // read config file
@@ -42,16 +46,15 @@ int main()
 
     ConfigController::get_server_addr(ip, port);
     Server server(ip, port, service_id, username, password);
-    server.start_server_thread();
+    server.start_server_thread(std::ref(abort));
+
+    Log::message("Listening on device for events...");
+
+    std::thread listen_for_triggers_thread(DeviceControl::listen_for_triggers, "onSongChange", std::ref(server), std::ref(abort));
+    listen_for_triggers_thread.detach();
 
     while (true) 
-    {   
-        Log::message("Listening on device for events...");
-
-        // create a thread to listen for triggers listen_for_triggers
-        std::thread listen_for_triggers_thread(DeviceControl::listen_for_triggers, "onSongChange", std::ref(server));
-        listen_for_triggers_thread.detach();
-        
+    {
         std::string command;
         std::cin >> command;
 

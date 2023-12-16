@@ -46,8 +46,8 @@ public:
 	
 	// this is the thread that will run everything connected to the server.
 	// such as authentication, and then listening to the server.
-	void thread_actions();
-	void start_server_thread();
+	void thread_actions(bool& abort);
+	void start_server_thread(bool& abort);
 
     // A function that registers the service to the server, this is only called once 
 	// it returns the service communication ID

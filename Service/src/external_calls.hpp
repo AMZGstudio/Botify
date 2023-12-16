@@ -5,12 +5,12 @@
 #include <stdio.h>
 #include <tchar.h>
 
-class ExternalShit {
+class ExternalCalls {
 public:
     virtual std::string getCurrentSong() const = 0; // Pure virtual function
 };
 
-class WindowsImplementation : public ExternalShit {
+class WindowsCalls : public ExternalCalls {
 public:
     std::string getCurrentSong() const override {
         // Windows-specific implementation here
@@ -35,7 +35,7 @@ public:
     }
 };
 
-class LinuxSimple : public ExternalShit {
+class LinuxCalls : public ExternalCalls {
 public:
     std::string getCurrentSong() const override {
         // Linux Simple-specific implementation here
@@ -44,7 +44,7 @@ public:
     }
 };
 
-class LinuxTerminal : public ExternalShit {
+class LinuxTerminalCalls : public ExternalCalls {
 public:
     std::string getCurrentSong() const override {
         // Linux Terminal-specific implementation here
