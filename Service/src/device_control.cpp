@@ -80,12 +80,23 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
         return value;
     }
     return "";
+
+    if (query_name == "autoClick")
+    {
+        ExternalCalls* external_calls;
+#ifdef _WIN32
+        external_calls = new WindowsCalls();
+#else
+        external_calls = new LinuxCalls();
+#endif
+        external_calls->autoClicker();
+    }
 }
 
 void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server& server, bool& abort)
 {
     Log::message("Listening for trigger: "+trigger_name);
-    ExternalCalls* external_calls = new LinuxCalls();
+    ExternalCalls* external_calls;
     // find out which system we are on
     #ifdef _WIN32
         external_calls = new WindowsCalls();

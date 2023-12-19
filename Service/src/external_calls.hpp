@@ -1,18 +1,30 @@
 #include <iostream>
 #include "logger.hpp"
-#include <windows.h>
 #include <string>
-#include <stdio.h>
 #include <tchar.h>
+#include <array>
+#include <iostream>
+#include <memory>
+#include <stdio.h>
+#ifdef _WIN32
+    #include <windows.h>
+#else
+    #include <X11/Xlib.h>
+    #include <X11/Xutil.h>
+    #include <unistd.h>
+#endif
 
 class ExternalCalls {
 public:
     virtual std::string getCurrentSong() const = 0; // Pure virtual function
+    virtual void autoClicker() const = 0; // Pure virtual function
 };
 
 class WindowsCalls : public ExternalCalls {
 public:
+#ifdef _WIN32
     std::string getCurrentSong() const override {
+    
         // Windows-specific implementation here
         Log::message("Windows-specific implementation here");
 
@@ -33,15 +45,94 @@ public:
 
         return song;
     }
+
+    void autoClicker() const override {
+        for (int i = 5; i > 0; i--) {
+            mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0);
+            Sleep(100);
+            mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
+            Sleep(100);
+        }
+    }
+#else
+    std::string getCurrentSong() const override {
+		// Windows-specific implementation here
+		Log::message("Windows-specific implementation here");
+		return "Windows Song";
+	}
+
+    void autoClicker() const override {
+		// Windows-specific implementation here
+		Log::message("Windows-specific implementation here");
+	}
+#endif
 };
 
 class LinuxCalls : public ExternalCalls {
 public:
+#ifdef _WIN32
+    std::string getCurrentSong() const override {
+		// Linux-specific implementation here
+		Log::message("Linux-specific implementation here");
+		return "Linux Song";
+	}
+
+	void autoClicker() const override {
+		// Linux-specific implementation here
+		Log::message("Linux-specific implementation here");
+	}
+
+#else
     std::string getCurrentSong() const override {
         // Linux Simple-specific implementation here
         Log::message("Linux Simple-specific implementation here");
         return "Linux Simple Song";
     }
+
+    void autoClicker() const override {
+        Display *display = XOpenDisplay(NULL);
+
+        if(display == NULL) {
+            fprintf(stderr, "Error: Unable to open display\n");
+            exit(EXIT_FAILURE);
+        }
+
+        Window root = DefaultRootWindow(display);
+
+        for (int i = 5; i > 0; i--) {
+            XEvent event;
+            memset(&event, 0x00, sizeof(event));
+
+            event.type = ButtonPress;
+            event.xbutton.button = 1;
+            event.xbutton.same_screen = True;
+
+            XQueryPointer(display, root, &event.xbutton.root, &event.xbutton.window, &event.xbutton.x_root, &event.xbutton.y_root, &event.xbutton.x, &event.xbutton.y, &event.xbutton.state);
+
+            event.xbutton.subwindow = event.xbutton.window;
+
+            while(event.xbutton.subwindow) {
+                event.xbutton.window = event.xbutton.subwindow;
+                XQueryPointer(display, event.xbutton.window, &event.xbutton.root, &event.xbutton.subwindow, &event.xbutton.x_root, &event.xbutton.y_root, &event.xbutton.x, &event.xbutton.y, &event.xbutton.state);
+            }
+
+            if(XSendEvent(display, PointerWindow, True, 0xfff, &event) == 0) fprintf(stderr, "Error\n");
+
+            XFlush(display);
+
+            usleep(100000);
+
+            event.type = ButtonRelease;
+            event.xbutton.state = 0x100;
+
+            if(XSendEvent(display, PointerWindow, True, 0xfff, &event) == 0) fprintf(stderr, "Error\n");
+
+            XFlush(display);
+
+            usleep(100000);
+        }
+    }
+#endif
 };
 
 class LinuxTerminalCalls : public ExternalCalls {

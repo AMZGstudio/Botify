@@ -15,6 +15,13 @@
             "params": [
                 "programPath"
             ]
+        },
+        "autoClick": {
+            "params": [
+                "xCoord",
+                "yCoord",
+                "delay"
+            ]
         }
     },
     "queries": {

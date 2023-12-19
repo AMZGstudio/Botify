@@ -140,7 +140,6 @@
     <ClInclude Include="..\..\src\server.hpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\src\autoclicker.cpp" />
     <ClCompile Include="..\..\src\config_controller.cpp" />
     <ClCompile Include="..\..\src\device_control.cpp" />
     <ClCompile Include="..\..\src\logger.cpp" />
