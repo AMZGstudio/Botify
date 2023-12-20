@@ -12,7 +12,7 @@ def serialize_msg(msg: str):
 
 
 def deserialize_msg(msg):
-    msg_len = int.from_bytes(msg[:4], byteorder='big')
+    msg_len = int.from_bytes(msg[1:4], byteorder='big')
     data = msg[4:].decode()
 
     return data

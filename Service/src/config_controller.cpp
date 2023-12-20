@@ -2,6 +2,7 @@
 #include "../lib/nlohmann/json.hpp"
 #include <fstream>
 #include <iostream>
+#include <filesystem>
 #include "logger.hpp"
 
 const std::string ConfigController::config_file_path = "config.json";
@@ -13,22 +14,37 @@ bool ConfigController::read_config_file(std::string& username, std::string& pass
         return false; // File not found or unable to open
     }
 
+    // read the file
+    std::string file_contents;
+    std::string line;
+    while (std::getline(file, line)) {
+		file_contents += line;
+	}
+
+
+
     // Parse the JSON content
     try {
         nlohmann::json json_data;
-        file >> json_data;
+        
+        // take the file contents and parse it
+        json_data = nlohmann::json::parse(file_contents);
 
-        // Check if the keys exist in the JSON object
-        if (json_data["user"].contains("username") && json_data["user"].contains("password") && json_data.contains("service_communication_id")) {
-            // Set the variables to the corresponding values
-            username = json_data["user"]["username"];
-            password = json_data["user"]["password"];
+        // get the username, password, and service ID
+        username = json_data["user"]["username"];
+        password = json_data["user"]["password"];
+
+        try {
             service_ID = json_data["service_communication_id"];
-
-            return true; // All keys found and values set
-        } else {
-            return false; // One or more keys are missing
         }
+        catch (const std::exception& e) {
+			// Error while reading JSON, continue with an empty JSON object
+            // one the first time connecting or after a server reset this should not be avilable so this is actually okay
+            // message that we dont have a communication_id
+            Log::message("No service communication ID found in config file.");
+        }
+        return true; // Successfully read username and password
+
     } catch (const std::exception& e) {
         Log::error(e.what(), __LINE__);
         // Error while parsing JSON
@@ -116,10 +132,20 @@ void ConfigController::get_server_addr(std::string& ip_address, int& port)
         return; // File not found or unable to open
     }
 
+    // read the file
+    std::string file_contents;
+    std::string line;
+    while (std::getline(file, line)) {
+        file_contents += line;
+    }
+
     // Parse the JSON content
     try {
         nlohmann::json json_data;
-        file >> json_data;
+        
+        // parse the file contents
+        json_data = nlohmann::json::parse(file_contents);
+
         ip_address = json_data["server"]["ip"];
         port = json_data["server"]["port"];
 
