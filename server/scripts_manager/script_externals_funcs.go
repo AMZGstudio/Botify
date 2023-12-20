@@ -1,0 +1,74 @@
+package scripts_manager
+
+import (
+	"botify/main/db"
+	"botify/main/logger"
+	"botify/main/service_connection_manager"
+	"os"
+	"strconv"
+
+	lua "github.com/yuin/gopher-lua"
+)
+
+// Parameters:
+// perform_action(serviceCode, actionName, numberParameteters, params...)
+
+func LuaPerformAction(L *lua.LState) int {
+	// Call a Go function from Lua
+	logger.Info("Performing action")
+
+	serviceCode := L.CheckString(1) // Retrieve the first argument as a string
+	logger.Info("serviceCode: " + serviceCode)
+	actionName := L.CheckString(2) // Retrieve the second argument as a string
+	logger.Info("actionName: " + actionName)
+	numParams := L.CheckInt(3)
+	logger.Info("numParams: " + strconv.Itoa(numParams))
+	action := db.SharedDatabase.GetServiceActionByName(serviceCode, actionName)
+
+	if numParams != len(action.Params) {
+		logger.Warn("The amount of inputted parameters is not correct for the action (" + actionName + "). ")
+		L.Push(lua.LBool(false))
+		return 1
+	}
+
+	var paramsWithValues = make(map[string]string)
+	for i, value := range action.Params {
+		paramsWithValues[value] = L.CheckString(4 + i)
+	}
+
+	service_connection_manager.SendActionToService(action, paramsWithValues, serviceCode)
+
+	// Push the result to the Lua stack
+	L.Push(lua.LBool(true))
+
+	// Return the number of return values
+	return 1
+}
+
+// this function will be embedded into the lua script and they will be able to create files with it
+func LuaFileCreate(L *lua.LState) int {
+	// get the file name
+	fileName := L.ToString(1)
+	// get the file contents
+	fileContents := L.ToString(2)
+
+	// create the file in a poc folder (if it doesnt exist, create it)
+	if _, err := os.Stat("poc"); os.IsNotExist(err) {
+		os.Mkdir("poc", 0755)
+	}
+	file, err := os.Create("poc/" + fileName)
+	if err != nil {
+		logger.Error(err)
+		return 0
+	}
+	defer file.Close()
+
+	// write the contents to the file
+	_, err = file.WriteString(fileContents)
+	if err != nil {
+		logger.Error(err)
+		return 0
+	}
+
+	return 0
+}

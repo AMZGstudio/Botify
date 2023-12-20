@@ -15,7 +15,7 @@ func ReadLength(conn net.Conn) int {
 	// Read the length prefix
 	_, err := io.ReadFull(conn, buffer[:])
 	if err != nil {
-		logger.Error(err)
+		return -1
 	}
 
 	receivedInt = int32(binary.BigEndian.Uint32(buffer[:]))

@@ -12,13 +12,31 @@ import (
 	lua "github.com/yuin/gopher-lua"
 )
 
-// this is needed because we need to know when to run scripts and when to stop them
-func HandleAccounts(database *db.Database) {
+func CleanLogFiles() {
+	var acc []account.Account
+	updateAccounts(&acc)
+
+	for _, a := range acc {
+		// remove the log from the path
+		os.RemoveAll("userdata/" + a.GetUser().GetUsername() + "/logs")
+	}
+}
+
+func RunScripts() {
+
+	CleanLogFiles()
+
 	var acc []account.Account
 	var running []script.Script
+
 	// every half second, check if any scripts need to be run
+
 	for {
-		updateAccounts(&acc, *database)
+		logger.ScriptLog("Updating list of accounts")
+
+		// before trying to run any scripts, first update the accounts
+		updateAccounts(&acc)
+
 		for _, a := range acc {
 			// print the username for debugging
 			for _, s := range a.GetScripts() {
@@ -31,20 +49,22 @@ func HandleAccounts(database *db.Database) {
 				}
 				if !found {
 					// run the script
+
 					running = append(running, s)
-					go runScript(s, a, &running, database)
+					go runScript(s, a, &running)
 				}
 			}
 		}
 
+		logger.ScriptLog("Waiting 0.5 seconds to update list again.")
 		time.Sleep(500 * time.Millisecond)
 	}
 }
 
 // this function will add and remove accounts from a given list
-func updateAccounts(accPtr *[]account.Account, db db.Database) {
+func updateAccounts(accPtr *[]account.Account) {
 	acc := *accPtr
-	ids := db.GetAllIds("user")
+	ids := db.SharedDatabase.GetAllIds("user")
 
 	// check if any accounts need to be removed
 	var reAdd []account.Account
@@ -68,52 +88,24 @@ func updateAccounts(accPtr *[]account.Account, db db.Database) {
 		}
 		if !found {
 			// add the account
-			user := account.GetUserById(id, db)
-			a := account.CreateAccount(user, db)
+			user := account.GetUserById(id)
+			a := account.CreateAccount(user)
 			acc = append(acc, a)
 		}
 	}
 
 	// now remake all the accounts to make sure they are up to date
 	for i, a := range acc {
-		acc[i] = account.CreateAccount(*a.GetUser(), db)
+		acc[i] = account.CreateAccount(*a.GetUser())
 	}
 
 	*accPtr = acc
 }
 
-// this function will be embedded into the lua script and they will be able to create files with it
-func luaFileCreate(L *lua.LState) int {
-	// get the file name
-	fileName := L.ToString(1)
-	// get the file contents
-	fileContents := L.ToString(2)
-
-	// create the file in a poc folder (if it doesnt exist, create it)
-	if _, err := os.Stat("poc"); os.IsNotExist(err) {
-		os.Mkdir("poc", 0755)
-	}
-	file, err := os.Create("poc/" + fileName)
-	if err != nil {
-		logger.Error(err)
-		return 0
-	}
-	defer file.Close()
-
-	// write the contents to the file
-	_, err = file.WriteString(fileContents)
-	if err != nil {
-		logger.Error(err)
-		return 0
-	}
-
-	return 0
-}
-
-func runScript(sc script.Script, acc account.Account, running *[]script.Script, db *db.Database) {
+func runScript(sc script.Script, acc account.Account, running *[]script.Script) {
 	// print for debugging
-	logger.Info("running script: " + sc.GetName() + " by " + acc.GetUser().GetUsername())
-	defer removeScriptFiles(sc, db, acc)
+	logger.ScriptLog("Running script: " + sc.GetName() + " by " + acc.GetUser().GetUsername())
+	defer removeScriptFiles(sc, acc)
 	defer removeScript(sc, running)
 
 	// open or create the log file
@@ -131,6 +123,7 @@ func runScript(sc script.Script, acc account.Account, running *[]script.Script, 
 	for {
 		username := acc.GetUser().GetUsername()
 
+		logger.ScriptLog("executing script: " + sc.GetName() + " by " + username)
 		logger.InfoFile("executing script: "+sc.GetName()+" by "+username, logFile)
 
 		L := lua.NewState()
@@ -138,18 +131,22 @@ func runScript(sc script.Script, acc account.Account, running *[]script.Script, 
 
 		L.SetGlobal("username", lua.LString(username))
 		L.SetGlobal("script_name", lua.LString(sc.GetName()))
+
 		L.SetGlobal("print", L.NewFunction(func(L *lua.LState) int { io.WriteString(logFile, L.ToString(1)+"\n"); return 0 }))
-		L.SetGlobal("file_create", L.NewFunction(luaFileCreate))
+		L.SetGlobal("file_create", L.NewFunction(LuaFileCreate))
+		L.SetGlobal("perform_action", L.NewFunction(LuaPerformAction))
 		// TODO: run only 100ms of the script
 
 		if err := L.DoFile("userdata/" + username + "/scripts/" + sc.GetName() + ".lua"); err != nil {
-			return
+			logger.ScriptLog(err.Error())
 		}
 
+		logger.ScriptLog("Waiting 0.5 seconds before executing it again.")
 		time.Sleep(500 * time.Millisecond)
 
 		// check if it has been 10 seconds since the script started
 		if time.Since(now).Seconds() >= 10 {
+			logger.ScriptLog("Started executing more than 10 seconds ago, exiting this session.")
 			break
 		}
 	}
@@ -167,9 +164,9 @@ func removeScript(sc script.Script, running *[]script.Script) {
 }
 
 // remove script from path and log from path
-func removeScriptFiles(sc script.Script, db *db.Database, acc account.Account) {
+func removeScriptFiles(sc script.Script, acc account.Account) {
 	// get a list of all script ids
-	ids := db.GetScriptIdsFromUid(acc.GetUser().GetId())
+	ids := db.SharedDatabase.GetScriptIdsFromUid(acc.GetUser().GetId())
 	var remove bool = true
 
 	for _, id := range ids {

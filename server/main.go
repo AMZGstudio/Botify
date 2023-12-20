@@ -7,8 +7,9 @@ package main
 import (
 	"botify/main/db"
 	"botify/main/scripts_manager"
-	"botify/main/user_connection_manager"
+	servercontrol "botify/main/server_control"
 	"botify/main/service_connection_manager"
+	"botify/main/user_connection_manager"
 	"fmt"
 )
 
@@ -18,16 +19,16 @@ import (
 
 func main() {
 	// print the banner
-	fmt.Println("Botify v0.1")
+	fmt.Println("Welcome to Botify v0.1")
 
 	// create a new database
-	var database db.Database
-	database.SetPath("db.sqlite")
-	database.Open()
-	defer database.Close()
+	//var database db.Database
+	db.SharedDatabase.CreateDatabase("db.sqlite")
+	defer db.SharedDatabase.Close()
 
-	go scripts_manager.HandleAccounts(&database)
+	go scripts_manager.RunScripts()
+	go service_connection_manager.ManageConnections()
+	go user_connection_manager.ManageConnections()
 
-	go service_connection_manager.ManageConnections(&database)
-	user_connection_manager.ManageConnections(&database)
+	servercontrol.RunUserCommands()
 }
