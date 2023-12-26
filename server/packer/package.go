@@ -15,3 +15,9 @@ type RequestAction struct {
 	ActionName string
 	Parameters map[string]string
 }
+
+type RequestQuery struct {
+	Code       int
+	QueryName  string
+	Parameters map[string]string
+}

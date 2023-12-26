@@ -61,6 +61,16 @@ func (d *Database) CreateDatabase(path string) {
 		logger.Error(err)
 	}
 
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS queries (id INTEGER PRIMARY KEY, service_id INTEGER, name TEXT, return_type TEXT, FOREIGN KEY(service_id) REFERENCES services(id))")
+	if err != nil {
+		logger.Error(err)
+	}
+
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS query_param (query_id INTEGER, name TEXT, FOREIGN KEY(query_id) REFERENCES queries(id))")
+	if err != nil {
+		logger.Error(err)
+	}
+
 }
 
 func (d *Database) Close() {
@@ -388,6 +398,34 @@ func (d *Database) AddActionToService(serviceCode string, actionName string, act
 	}
 }
 
+func (d *Database) AddQueryToService(serviceCode string, queryName string, queryReturnType string, queryParameters []string) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	if queryReturnType != "string" && queryReturnType != "int" && queryReturnType != "bool" {
+		logger.Warn("The Query return type is not one of the allowed! Not adding query. it is: " + queryReturnType)
+		return
+	}
+
+	result, err := d.db.Exec("INSERT INTO queries (service_id, return_type, name) VALUES ((SELECT id FROM services WHERE connection_code = ?), ?, ?)", serviceCode, queryReturnType, queryName)
+	if err != nil {
+		panic(err)
+	}
+
+	id, _ := result.LastInsertId()
+
+	for _, param := range queryParameters {
+		_, err2 := d.db.Exec("INSERT INTO query_param (query_id, name) VALUES (?, ?)", id, param)
+		if err2 != nil {
+			panic(err)
+		}
+	}
+}
+
 func (d *Database) GetServicesActions(serviceCode string) []Action {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
@@ -435,6 +473,53 @@ func (d *Database) GetServicesActions(serviceCode string) []Action {
 	return actions
 }
 
+func (d *Database) GetServicesQueries(serviceCode string) []Query {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	rows, err := d.db.Query("SELECT * FROM queries WHERE service_id = (SELECT id FROM services WHERE connection_code = ?)", serviceCode)
+	if err != nil {
+		logger.Error(err)
+	}
+
+	var queries []Query
+
+	// loop through all the results, and append then to the array
+	for rows.Next() {
+		var query Query
+
+		rows.Scan(&query.ID, &query.ServiceID, &query.Name, &query.returnType)
+		queries = append(queries, query)
+	}
+
+	// loop through array of actions, and get the parameters for that action
+	// then put that value in the array
+	for i := range queries {
+
+		rows2, err2 := d.db.Query("SELECT name FROM query_param WHERE query_id = ?", queries[i].ID)
+		if err2 != nil {
+			logger.Error(err2)
+		}
+
+		var parameters []string
+		for rows2.Next() {
+			var param string
+			rows2.Scan(&param)
+			parameters = append(parameters, param)
+		}
+
+		queries[i].Params = parameters
+		rows2.Close()
+	}
+
+	rows.Close()
+	return queries
+}
+
 func (d *Database) GetServiceActionByName(serviceCode string, actionName string) Action {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
@@ -471,6 +556,44 @@ func (d *Database) GetServiceActionByName(serviceCode string, actionName string)
 	rows.Close()
 
 	return action
+}
+
+func (d *Database) GetServiceQueryByName(serviceCode string, queryName string) Query {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	rows, err := d.db.Query("SELECT * FROM queries WHERE service_id = (SELECT id FROM services WHERE connection_code = ?) AND name = ?", serviceCode, queryName)
+	if err != nil {
+		logger.Error(err)
+	}
+
+	var query Query
+
+	if rows.Next() {
+		rows.Scan(&query.ID, &query.ServiceID, &query.Name, &query.returnType)
+	}
+
+	rows2, err2 := d.db.Query("SELECT name FROM query_param WHERE query_id = ?", query.ID)
+	if err2 != nil {
+		logger.Error(err2)
+	}
+
+	var parameters []string
+	for rows2.Next() {
+		var param string
+		rows2.Scan(&param)
+		parameters = append(parameters, param)
+	}
+
+	query.Params = parameters
+	rows2.Close()
+	rows.Close()
+
+	return query
 }
 
 func (d *Database) GetAllServices() []Service {

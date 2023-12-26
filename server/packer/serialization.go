@@ -71,3 +71,17 @@ func SerializeAction(actionRequest RequestAction) Response {
 
 	return response
 }
+
+func SerializeQuery(queryRequest RequestQuery) Response {
+	var response Response
+	response.Code = queryRequest.Code
+	response.Data = make(map[string]interface{})
+	response.Data["query"] = queryRequest.QueryName
+	response.Data["params"] = make(map[string]interface{})
+
+	for key, value := range queryRequest.Parameters {
+		response.Data["params"].(map[string]interface{})[key] = value
+	}
+
+	return response
+}

@@ -134,6 +134,7 @@ func runScript(sc script.Script, acc account.Account, running *[]script.Script) 
 
 		L.SetGlobal("print", L.NewFunction(func(L *lua.LState) int { io.WriteString(logFile, L.ToString(1)+"\n"); return 0 }))
 		L.SetGlobal("file_create", L.NewFunction(LuaFileCreate))
+		L.SetGlobal("perform_query", L.NewFunction(LuaPerformQuery))
 		L.SetGlobal("perform_action", L.NewFunction(LuaPerformAction))
 		// TODO: run only 100ms of the script
 

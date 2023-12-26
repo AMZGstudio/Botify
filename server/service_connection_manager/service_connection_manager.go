@@ -8,6 +8,7 @@ import (
 	"botify/main/logger"
 	"botify/main/networking"
 	"botify/main/packer"
+	"errors"
 	"fmt"
 	"net"
 	"strconv"
@@ -17,6 +18,8 @@ import (
 
 const (
 	ERROR         = 0
+	ACTION        = 0
+	QUERY         = 1
 	REGISTRATION  = 3
 	SERVICE_LOGIN = 4
 	TRIGGER       = 5
@@ -25,7 +28,11 @@ const (
 type ConnectedService struct {
 	Service    db.Service
 	connection net.Conn
-	queue      []packer.Response
+
+	// outgoing messages (Responses to the client)
+	queueOut []packer.Response
+	// incoming messages (Requests to the server)
+	queueIn []packer.Request
 }
 
 var (
@@ -44,6 +51,13 @@ func FindServiceIndex(s []ConnectedService, ip string, port int) int {
 		}
 	}
 	return -1 // Return -1 if the element is not found
+}
+
+func getIPandPORT(conn net.Conn) (ip string, port int) {
+	address := strings.Split(conn.RemoteAddr().String(), ":")
+	ip = address[0]
+	port, _ = strconv.Atoi(address[1])
+	return
 }
 
 func ManageConnections() {
@@ -67,6 +81,157 @@ func ManageConnections() {
 	}
 }
 
+func RemoveServiceFromConnectedServices(conn net.Conn) {
+	logger.ServiceLog("Service disconnected. Closing connection.")
+	ip, port := getIPandPORT(conn)
+
+	ServiceMutex.Lock()
+	index := FindServiceIndex(SignedInServices, ip, port)
+
+	if index != -1 { // assuming it exists in the array
+		logger.ServiceLog("Removing service from list of connected services.")
+		SignedInServices = RemoveIndex(SignedInServices, index)
+	}
+	ServiceMutex.Unlock()
+}
+
+func handleRegistration(conn net.Conn, service *db.Service, data *packer.Request) {
+	address := strings.Split(conn.RemoteAddr().String(), ":")
+	service.IP = address[0]
+	service.Port, _ = strconv.Atoi(address[1])
+
+	username := fmt.Sprint(data.Data["user"])
+	password := fmt.Sprint(data.Data["pass"])
+	service.Name = fmt.Sprint(data.Data["service_name"])
+
+	logger.ServiceLog("Trying to register to user (" + username + ", " + password + ")")
+	logger.ServiceLog("Service name: " + service.Name)
+
+	var response packer.Response
+
+	if !account.CheckUserCredentials(username, password, false) {
+		logger.ServiceLog("Incorrect username and password! Not registering service.")
+
+		response.Data = make(map[string]interface{})
+		response.Data["message"] = "Incorrect username and password!"
+		response.Code = ERROR
+
+	} else {
+
+		service.ID, service.ConnectionCode = db.SharedDatabase.AddService(service.IP, service.Port, username, password, service.Name)
+
+		// Assuming data is an instance of the Response struct
+		actions := data.Data["available_actions"]
+		queries := data.Data["available_queries"]
+
+		// Check if actions is a map[string]interface{}
+		if actionsMap, ok := actions.(map[string]interface{}); ok {
+			// Loop through the available actions
+			for actionName, actionDetails := range actionsMap {
+				// Convert the actionDetails to a map[string]interface{}
+				if detailsMap, ok := actionDetails.(map[string]interface{}); ok {
+					// Assuming params is always present
+
+					if paramsInterface, ok := detailsMap["params"].([]interface{}); ok {
+						// Convert interface{} slice to []string
+						params := make([]string, len(paramsInterface))
+						for i, param := range paramsInterface {
+							if p, ok := param.(string); ok {
+								params[i] = p
+							} else {
+								// Handle if the parameter isn't a string
+								logger.Warn("Invalid parameter type")
+							}
+						}
+
+						db.SharedDatabase.AddActionToService(service.ConnectionCode, actionName, params)
+					}
+				}
+			}
+		}
+
+		// Check if queries is a map[string]interface{}
+		if queriesMap, ok := queries.(map[string]interface{}); ok {
+			// Loop through the available queries
+			for queryName, queryDetails := range queriesMap {
+				// Convert the queriesDetails to a map[string]interface{}
+				if detailsMap, ok := queryDetails.(map[string]interface{}); ok {
+					// Assuming params is always present
+
+					var returnType string = detailsMap["return"].(string)
+
+					if paramsInterface, ok := detailsMap["params"].([]interface{}); ok {
+						// Convert interface{} slice to []string
+						params := make([]string, len(paramsInterface))
+						for i, param := range paramsInterface {
+							if p, ok := param.(string); ok {
+								params[i] = p
+							} else {
+								// Handle if the parameter isn't a string
+								logger.Warn("Invalid parameter type")
+							}
+						}
+						db.SharedDatabase.AddQueryToService(service.ConnectionCode, queryName, returnType, params)
+					}
+				}
+			}
+		}
+
+		logger.ServiceLog("Connection Code: " + service.ConnectionCode)
+		response.Code = 3
+
+		response.Data = make(map[string]interface{})
+		response.Data["communication_id"] = service.ConnectionCode
+
+	}
+
+	responseSerialized, _ := packer.Serialize(response)
+	// send the response
+	conn.Write(responseSerialized)
+}
+
+func handleSignIn(conn net.Conn, service *db.Service, data *packer.Request) {
+	service.IP, service.Port = getIPandPORT(conn)
+	service.ConnectionCode = fmt.Sprint(data.Data["communication_id"])
+	success := db.SharedDatabase.UpdateService(service.ConnectionCode, service.IP, service.Port)
+
+	if !success {
+		logger.Warn("Can't login to a non-existant service.")
+		return
+	}
+
+	// it doesn't matter we are overriding it, since we just updated it with
+	// the new IP and PORT
+	fetchedService, err := db.SharedDatabase.GetServiceFromConnectionID(service.ConnectionCode)
+	service = &fetchedService
+
+	if err != nil {
+		logger.Error(err)
+		return
+	}
+
+	var connectedService ConnectedService
+	connectedService.connection = conn
+	connectedService.Service = *service
+	connectedService.queueOut = make([]packer.Response, 0)
+
+	ServiceMutex.Lock()
+
+	var index int
+	SignedInServices = append(SignedInServices, connectedService)
+	for i, value := range SignedInServices {
+		if value.Service.ID == service.ID {
+			index = i
+		}
+	}
+	go sendOutgoingPacketsToService(&SignedInServices[index])
+
+	ServiceMutex.Unlock()
+
+	//name := database.GetServiceNameFromConnectionID(connectionCode)
+	logger.ServiceLog("The service: (" + service.ToString() + ") has logged in.")
+
+}
 func HandleConnection(conn net.Conn) {
 	defer conn.Close()
 
@@ -75,138 +240,42 @@ func HandleConnection(conn net.Conn) {
 	for {
 		length := networking.ReadLength(conn)
 		if length == -1 {
-			logger.ServiceLog("Service disconnected. Closing connection.")
-
-			address := strings.Split(conn.RemoteAddr().String(), ":")
-			ip := address[0]
-			port, _ := strconv.Atoi(address[1])
-
-			ServiceMutex.Lock()
-			index := FindServiceIndex(SignedInServices, ip, port)
-
-			// assuming it exists in the array
-			if index != -1 {
-				logger.ServiceLog("Removing service from list of connected services.")
-				SignedInServices = RemoveIndex(SignedInServices, index)
-			}
-			ServiceMutex.Unlock()
-
+			RemoveServiceFromConnectedServices(conn)
 			break
 		}
-
 		buffer := networking.ReadSize(conn, length)
-		logger.ServiceLog("Received data: " + string(buffer))
-
 		data, _ := packer.Deserialize(buffer)
 
 		switch data.Code {
 		case REGISTRATION:
-			address := strings.Split(conn.RemoteAddr().String(), ":")
-			service.IP = address[0]
-			service.Port, _ = strconv.Atoi(address[1])
-
-			username := fmt.Sprint(data.Data["user"])
-			password := fmt.Sprint(data.Data["pass"])
-			service.Name = fmt.Sprint(data.Data["service_name"])
-
-			logger.ServiceLog("Trying to register to user (" + username + ", " + password + ")")
-			logger.ServiceLog("Service name: " + service.Name)
-
-			var response packer.Response
-
-			if !account.CheckUserCredentials(username, password, false) {
-				logger.ServiceLog("Incorrect username and password! Not registering service.")
-
-				response.Data = make(map[string]interface{})
-				response.Data["message"] = "Incorrect username and password!"
-				response.Code = ERROR
-
-			} else {
-
-				service.ID, service.ConnectionCode = db.SharedDatabase.AddService(service.IP, service.Port, username, password, service.Name)
-
-				// Assuming data is an instance of the Response struct
-				actions := data.Data["available_actions"]
-
-				// Check if actions is a map[string]interface{}
-				if actionsMap, ok := actions.(map[string]interface{}); ok {
-					// Loop through the available actions
-					for actionName, actionDetails := range actionsMap {
-						// Convert the actionDetails to a map[string]interface{}
-						if detailsMap, ok := actionDetails.(map[string]interface{}); ok {
-							// Assuming params is always present
-
-							if paramsInterface, ok := detailsMap["params"].([]interface{}); ok {
-								// Convert interface{} slice to []string
-								params := make([]string, len(paramsInterface))
-								for i, param := range paramsInterface {
-									if p, ok := param.(string); ok {
-										params[i] = p
-									} else {
-										// Handle if the parameter isn't a string
-										logger.Warn("Invalid parameter type")
-									}
-								}
-
-								db.SharedDatabase.AddActionToService(service.ConnectionCode, actionName, params)
-							}
-						}
-					}
-				}
-
-				logger.ServiceLog("Connection Code: " + service.ConnectionCode)
-				response.Code = 3
-
-				response.Data = make(map[string]interface{})
-				response.Data["communication_id"] = service.ConnectionCode
-
-			}
-
-			data, _ := packer.Serialize(response)
-			// send the response
-			conn.Write(data)
+			handleRegistration(conn, &service, &data)
 
 		case SERVICE_LOGIN:
-			address := strings.Split(conn.RemoteAddr().String(), ":")
-			service.IP = address[0]
-			service.Port, _ = strconv.Atoi(address[1])
+			handleSignIn(conn, &service, &data)
 
-			service.ConnectionCode = fmt.Sprint(data.Data["communication_id"])
-			success := db.SharedDatabase.UpdateService(service.ConnectionCode, service.IP, service.Port)
+		case TRIGGER:
+			print("hello")
+			//
 
-			if !success {
-				logger.Warn("Can't login to a non-existant service.")
-				break
-			}
+		case QUERY:
+			// send the response
+			length := networking.ReadLength(conn)
+			bytes := networking.ReadSize(conn, length)
 
-			// it doesn't matter we are overriding it, since we just updated it with
-			// the new IP and PORT
-			service, err := db.SharedDatabase.GetServiceFromConnectionID(service.ConnectionCode)
+			data, err := packer.Deserialize(bytes)
 			if err != nil {
 				logger.Error(err)
-				break
 			}
-			var connectedService ConnectedService
-			connectedService.connection = conn
-			connectedService.Service = service
-			connectedService.queue = make([]packer.Response, 0)
+
+			ip, port := getIPandPORT(conn)
+			i := FindServiceIndex(SignedInServices, ip, port)
 
 			ServiceMutex.Lock()
-
-			var index int
-			SignedInServices = append(SignedInServices, connectedService)
-			for i, value := range SignedInServices {
-				if value.Service.ID == service.ID {
-					index = i
-				}
-			}
-			go sendOutgoingPacketsToService(&SignedInServices[index])
-
+			// enqueue the response
+			SignedInServices[i].queueIn = append(SignedInServices[i].queueIn, data)
 			ServiceMutex.Unlock()
-
-			//name := database.GetServiceNameFromConnectionID(connectionCode)
-			logger.ServiceLog("The service: (" + service.ToString() + ") has logged in.")
 		}
+
 	}
 }
 
@@ -224,16 +293,51 @@ func sendOutgoingPacketsToService(connectedService *ConnectedService) {
 			logger.ServiceLog("Outgoing packets sender stopped.")
 			break
 		}
-		if len(connectedService.queue) > 0 {
+		if len(connectedService.queueOut) > 0 {
 
 			// dequeue
-			packet := connectedService.queue[0]                 // The first element is the one to be dequeued.
-			connectedService.queue = connectedService.queue[1:] // Slice off the element once it is dequeued.
+			packet := connectedService.queueOut[0]                    // The first element is the one to be dequeued.
+			connectedService.queueOut = connectedService.queueOut[1:] // Slice off the element once it is dequeued.
 
 			// send
 			data, _ := packer.Serialize(packet)
 			// send the response
 			connectedService.connection.Write(data)
+
+			// We don't need to worry about if we are sending out an action or a query
+			// since we will listen for all incoming packets in the handleConnection() function,
+			// including incoming query responses.
+		}
+	}
+}
+
+func receiveFromIncomingPackets(connectionCode string) (packer.Request, error) {
+	logger.ServiceLog("Outgoing packets sender started.")
+
+	// do forever
+	for {
+		var service ConnectedService
+
+		var existsInList bool
+		for _, value := range SignedInServices {
+			if value.Service.ConnectionCode == connectionCode {
+				service = value
+				existsInList = true
+			}
+		}
+
+		if !existsInList {
+			return packer.Request{}, errors.New("tried to receive an incoming packet from a non-connected service")
+		}
+
+		if len(service.queueIn) > 0 {
+
+			// dequeue
+			packet := service.queueIn[0]          // The first element is the one to be dequeued.
+			service.queueIn = service.queueIn[1:] // Slice off the element once it is dequeued.
+
+			// return
+			return packet, nil
 		}
 	}
 }
@@ -241,7 +345,7 @@ func sendOutgoingPacketsToService(connectedService *ConnectedService) {
 func SendActionToService(action db.Action, parameters map[string]string, serviceConnectionCode string) {
 	var request packer.RequestAction
 
-	request.Code = 0
+	request.Code = ACTION
 	request.ActionName = action.Name
 	request.Parameters = parameters
 
@@ -251,8 +355,35 @@ func SendActionToService(action db.Action, parameters map[string]string, service
 	for i, service := range SignedInServices {
 		if service.Service.ConnectionCode == serviceConnectionCode {
 			// enqueue the response
-			SignedInServices[i].queue = append(SignedInServices[i].queue, response)
+			SignedInServices[i].queueOut = append(SignedInServices[i].queueOut, response)
 		}
 	}
 	ServiceMutex.Unlock()
+}
+
+// it will return a string for now, but that string will be converted into an int/bool/string on the other side
+func SendQueryToService(query db.Query, parameters map[string]string, serviceConnectionCode string) string {
+	var request packer.RequestQuery
+
+	request.Code = QUERY
+	request.QueryName = query.Name
+	request.Parameters = parameters
+
+	response := packer.SerializeQuery(request)
+
+	ServiceMutex.Lock()
+	for i, service := range SignedInServices {
+		if service.Service.ConnectionCode == serviceConnectionCode {
+			// enqueue the response
+			SignedInServices[i].queueOut = append(SignedInServices[i].queueOut, response)
+		}
+	}
+	ServiceMutex.Unlock()
+
+	packet, err := receiveFromIncomingPackets(serviceConnectionCode)
+	if err != nil {
+		logger.Error(err)
+		return "NULL"
+	}
+	return packet.Data["query_data"].(string)
 }

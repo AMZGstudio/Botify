@@ -21,7 +21,12 @@ type Action struct {
 }
 
 type Query struct {
-	Params []string
+	ID        int
+	ServiceID int
+
+	Name       string
+	returnType string
+	Params     []string
 }
 
 func (service *Service) ToString() string {
@@ -30,4 +35,8 @@ func (service *Service) ToString() string {
 
 func (action *Action) ToString() string {
 	return fmt.Sprintf("(ID: %d, Name: %s, Parameters: %v)", action.ID, action.Name, action.Params)
+}
+
+func (query *Query) ToString() string {
+	return fmt.Sprintf("(ID: %d, Name: %s, ReturnType: %s, Parameters: %v)", query.ID, query.Name, query.returnType, query.Params)
 }
