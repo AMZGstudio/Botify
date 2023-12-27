@@ -17,7 +17,7 @@ int main()
     bool abort = false;
     std::thread abortThread(abort_thread, std::ref(abort));
 
-    std::cout << "Linux Botify Service running...\n\n";
+    std::cout << "Botify Service running...\n\n";
     
     // read config file
     std::string username = "";

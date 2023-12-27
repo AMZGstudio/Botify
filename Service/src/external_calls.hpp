@@ -1,13 +1,13 @@
 #include <iostream>
 #include "logger.hpp"
 #include <string>
-#include <tchar.h>
 #include <array>
 #include <iostream>
 #include <memory>
 #include <stdio.h>
 #ifdef _WIN32
     #include <windows.h>
+    #include <tchar.h>
 #else
     #include <X11/Xlib.h>
     #include <X11/Xutil.h>
