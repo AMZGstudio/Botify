@@ -43,12 +43,13 @@ int Server::disconnect()
 	try
 	{
 		_socket.close();
+		exit(0);
 		return 0;
 	}
 	catch(std::exception const& e)
 	{
 		Log::error(e.what(), __LINE__);
-
+		exit(1);
 		return 1;
 	}
 }
@@ -195,6 +196,11 @@ std::string Server::register_service(const std::string& username, const std::str
 	send_json(message);
 
 	nlohmann::json response = receive_json();
+	if (response["code"] == 0)
+	{
+		Log::error("Username and password are false", __LINE__);
+		exit(1);
+	}
 	return response["data"]["communication_id"];
 }
 

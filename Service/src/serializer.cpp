@@ -1,9 +1,14 @@
 #include "serializer.hpp"
+#ifdef _WIN32
+    #include <winsock2.h>
+#else
+    #include <arpa/inet.h>
+#endif
 
 nlohmann::json SerializationManager::to_json(const std::vector<uint8_t> &bytes)
 {
     std::string as_string = std::string(bytes.begin(), bytes.end());
-	return nlohmann::json::parse(as_string);
+    return nlohmann::json::parse(as_string);
 }
 
 std::vector<uint8_t> SerializationManager::to_bytes(const nlohmann::json json)
@@ -16,8 +21,9 @@ std::vector<uint8_t> SerializationManager::to_bytes(const nlohmann::json json)
 
 int SerializationManager::get_message_size(const std::vector<uint8_t>& four_bytes)
 {
-    return int((unsigned char)(four_bytes[0]) << 24 |
-		(unsigned char)(four_bytes[1]) << 16 |
-		(unsigned char)(four_bytes[2]) << 8 |
-		(unsigned char)(four_bytes[3]));
+    uint32_t size = (four_bytes[3] << 24) |
+                    (four_bytes[2] << 16) |
+                    (four_bytes[1] << 8) |
+                    four_bytes[0];
+    return static_cast<int>(htonl(size)); // Use htonl to convert from host byte order to network byte order
 }

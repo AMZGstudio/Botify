@@ -9,17 +9,21 @@ import (
 
 // length is 4 bytes in this case
 func ReadLength(conn net.Conn) int {
-	var receivedInt int32
-
-	var buffer [4]byte // create an array to store it
-	// Read the length prefix
+	const maxMessageSize = 1024 * 1024 // 1 MB
+	var buffer [4]byte
 	_, err := io.ReadFull(conn, buffer[:])
 	if err != nil {
 		return -1
 	}
 
-	receivedInt = int32(binary.BigEndian.Uint32(buffer[:]))
-	return int(receivedInt)
+	size := int(binary.LittleEndian.Uint32(buffer[:]))
+
+	// Check that the size is within the valid range
+	if size < 0 || size > maxMessageSize {
+		return -1
+	}
+
+	return size
 }
 
 func ReadSize(conn net.Conn, sizeToRead int) []byte {
