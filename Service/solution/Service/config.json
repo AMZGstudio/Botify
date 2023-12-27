@@ -33,9 +33,8 @@
         "ip": "127.0.0.1",
         "port": 9090
     },
-    "service_communication_id": "1234",
     "user": {
-        "password": "there",
-        "username": "hello"
+        "password": "pass",
+        "username": "pass"
     }
 }
