@@ -232,6 +232,26 @@ func handleSignIn(conn net.Conn, service *db.Service, data *packer.Request) {
 	logger.ServiceLog("The service: (" + service.ToString() + ") has logged in.")
 
 }
+
+// either trigger or query being sent to the server
+func addIncomingData(conn net.Conn, service *db.Service) {
+	length := networking.ReadLength(conn)
+	bytes := networking.ReadSize(conn, length)
+
+	data, err := packer.Deserialize(bytes)
+	if err != nil {
+		logger.Error(err)
+	}
+
+	ip, port := getIPandPORT(conn)
+	i := FindServiceIndex(SignedInServices, ip, port)
+
+	ServiceMutex.Lock()
+	// enqueue the response
+	SignedInServices[i].queueIn = append(SignedInServices[i].queueIn, data)
+	ServiceMutex.Unlock()
+}
+
 func HandleConnection(conn net.Conn) {
 	defer conn.Close()
 
@@ -254,26 +274,10 @@ func HandleConnection(conn net.Conn) {
 			handleSignIn(conn, &service, &data)
 
 		case TRIGGER:
-			print("hello")
-			//
+			addIncomingData(conn, &service)
 
 		case QUERY:
-			// send the response
-			length := networking.ReadLength(conn)
-			bytes := networking.ReadSize(conn, length)
-
-			data, err := packer.Deserialize(bytes)
-			if err != nil {
-				logger.Error(err)
-			}
-
-			ip, port := getIPandPORT(conn)
-			i := FindServiceIndex(SignedInServices, ip, port)
-
-			ServiceMutex.Lock()
-			// enqueue the response
-			SignedInServices[i].queueIn = append(SignedInServices[i].queueIn, data)
-			ServiceMutex.Unlock()
+			addIncomingData(conn, &service)
 		}
 
 	}
@@ -311,7 +315,8 @@ func sendOutgoingPacketsToService(connectedService *ConnectedService) {
 	}
 }
 
-func receiveFromIncomingPackets(connectionCode string) (packer.Request, error) {
+// type is either TRIGGER or QUERY
+func receiveFromIncomingPackets(connectionCode string, TriggerOrQuery int) (packer.Request, error) {
 	logger.ServiceLog("Outgoing packets sender started.")
 
 	// do forever
@@ -330,14 +335,20 @@ func receiveFromIncomingPackets(connectionCode string) (packer.Request, error) {
 			return packer.Request{}, errors.New("tried to receive an incoming packet from a non-connected service")
 		}
 
-		if len(service.queueIn) > 0 {
+		// go through all the packets in incoming, and see if any of them are of the same type as TriggerOrQuery
+		for i := 0; i < len(service.queueIn); i++ {
+			packet := service.queueIn[i] // The first element is the one to be dequeued.
 
-			// dequeue
-			packet := service.queueIn[0]          // The first element is the one to be dequeued.
-			service.queueIn = service.queueIn[1:] // Slice off the element once it is dequeued.
+			// in the case we only want to receive from the incoming packets if it is a trigger
+			// in the case that we want to receive an incoming only if it is a query response
+			if (TriggerOrQuery == TRIGGER && packet.Code == TRIGGER) || (TriggerOrQuery == QUERY && packet.Code == QUERY) {
 
-			// return
-			return packet, nil
+				// remove the packet from the queue, while keeping all other packets
+				service.queueIn = append(service.queueIn[:i], service.queueIn[i+1:]...)
+
+				// return
+				return packet, nil
+			}
 		}
 	}
 }
@@ -380,7 +391,7 @@ func SendQueryToService(query db.Query, parameters map[string]string, serviceCon
 	}
 	ServiceMutex.Unlock()
 
-	packet, err := receiveFromIncomingPackets(serviceConnectionCode)
+	packet, err := receiveFromIncomingPackets(serviceConnectionCode, QUERY)
 	if err != nil {
 		logger.Error(err)
 		return "NULL"
