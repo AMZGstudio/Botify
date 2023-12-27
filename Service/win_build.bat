@@ -2,6 +2,9 @@
 REM Build the project
 make -f makeFile.win
 
+REM Start the application in the background
+start /B build\output.exe
+
 REM Create a shortcut in the Startup folder
 set SCRIPT="%TEMP%\%RANDOM%-%RANDOM%-%RANDOM%-%RANDOM%.vbs"
 echo Set oWS = WScript.CreateObject("WScript.Shell") > %SCRIPT%
