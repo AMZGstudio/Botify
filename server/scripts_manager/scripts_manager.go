@@ -136,6 +136,7 @@ func runScript(sc script.Script, acc account.Account, running *[]script.Script) 
 		L.SetGlobal("file_create", L.NewFunction(LuaFileCreate))
 		L.SetGlobal("perform_query", L.NewFunction(LuaPerformQuery))
 		L.SetGlobal("perform_action", L.NewFunction(LuaPerformAction))
+		L.SetGlobal("wait_trigger", L.NewFunction(LuaWaitForTrigger))
 		// TODO: run only 100ms of the script
 
 		if err := L.DoFile("userdata/" + username + "/scripts/" + sc.GetName() + ".lua"); err != nil {

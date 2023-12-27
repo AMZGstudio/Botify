@@ -88,6 +88,31 @@ func LuaPerformQuery(L *lua.LState) int {
 	return 2
 }
 
+// Parameters:
+// wait_trigger(serviceCode, triggerName)
+// Returns:
+// bool (if succeeded or not)
+
+func LuaWaitForTrigger(L *lua.LState) int {
+	// Call a Go function from Lua
+	logger.Info("Waiting for trigger")
+
+	serviceCode := L.CheckString(1) // Retrieve the first argument as a string
+	logger.Info("serviceCode: " + serviceCode)
+	actionName := L.CheckString(2) // Retrieve the second argument as a string
+	logger.Info("triggerName: " + actionName)
+
+	//action := db.SharedDatabase.GetTrigge(serviceCode, actionName)
+
+	//service_connection_manager.SendActionToService(action, paramsWithValues, serviceCode)
+
+	// Push the result to the Lua stack
+	L.Push(lua.LBool(true))
+
+	// Return the number of return values
+	return 1
+}
+
 // this function will be embedded into the lua script and they will be able to create files with it
 func LuaFileCreate(L *lua.LState) int {
 	// get the file name
