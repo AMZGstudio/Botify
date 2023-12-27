@@ -30,12 +30,7 @@
         }
     },
     "server": {
-        "ip": "127.0.0.1",
+        "ip": "172.16.28.65",
         "port": 9090
-    },
-    "service_communication_id": "1234",
-    "user": {
-        "password": "there",
-        "username": "hello"
     }
 }
