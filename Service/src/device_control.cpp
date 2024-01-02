@@ -127,8 +127,8 @@ void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server&
             {
                 current_song.pop_back();
             }
-            if (current_song != last_song)
-            {
+            /* (current_song != last_song)
+            {*/
                 Log::message("Song changed from "+last_song+" to "+current_song);
                 last_song = current_song;
 
@@ -136,7 +136,7 @@ void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server&
                 json["songName"] = current_song;
                 
                 server.send_trigger(json);
-            }
+            /*}*/
             sleep(1);
         }
     }

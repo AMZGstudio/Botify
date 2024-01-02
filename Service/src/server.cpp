@@ -215,8 +215,11 @@ void Server::send_trigger(const nlohmann::json& params)
 	// Send the message to the server
 	send_json(message);
 
-	// Read the response from the server
+	// Read the response from the server (its not sending a response for now)
+	/*
 	nlohmann::json response = receive_json();
 
-	// TODO: Handle the response from the server
+	// log the response
+	Log::message("Received response: " + response.dump());
+	*/
 }

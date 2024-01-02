@@ -1,5 +1,12 @@
 {
     "actions": {
+        "autoClick": {
+            "params": [
+                "xCoord",
+                "yCoord",
+                "delay"
+            ]
+        },
         "moveMouse": {
             "params": [
                 "xCoord",
@@ -33,8 +40,9 @@
         "ip": "127.0.0.1",
         "port": 9090
     },
+    "service_communication_id": "5D9gCuoEtvxjYgR",
     "user": {
-        "password": "pass",
-        "username": "pass"
+        "password": "test",
+        "username": "test"
     }
 }
