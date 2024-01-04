@@ -3,45 +3,31 @@ package db
 import (
 	"botify/main/logger"
 	"database/sql"
+	"errors"
 	"fmt"
-	"os"
+	"math/rand"
+	"sync"
+	"time"
 
 	_ "github.com/mattn/go-sqlite3"
 )
 
 type Database struct {
 	// the database
-	db   *sql.DB
-	path string
-	open bool
+	db    *sql.DB
+	path  string
+	open  bool
+	mutex sync.Mutex
 }
+
+var SharedDatabase Database
 
 // ------ Database functions ------
-func (d *Database) SetPath(path string) {
-	d.path = path
-}
 
-func (d *Database) Open() {
-	if _, err := os.Stat(d.path); os.IsNotExist(err) {
-		d.Create(d.path)
-	}
+func (d *Database) CreateDatabase(path string) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
 
-	var err error
-	// open the database
-	d.db, err = sql.Open("sqlite3", d.path)
-	d.open = true
-	if err != nil {
-		logger.Error(err)
-	}
-}
-
-func (d *Database) Close() {
-	// close the database
-	d.db.Close()
-	d.open = false
-}
-
-func (d *Database) Create(path string) {
 	d.path = path
 	var err error
 
@@ -49,23 +35,59 @@ func (d *Database) Create(path string) {
 	if err != nil {
 		logger.Error(err)
 	}
-	_, err = d.db.Exec("CREATE TABLE user (id INTEGER PRIMARY KEY, name TEXT UNIQUE, password TEXT, email TEXT, phone TEXT)")
 	d.open = true
+
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS user (id INTEGER PRIMARY KEY, name TEXT UNIQUE, password TEXT, email TEXT)")
 	if err != nil {
 		logger.Error(err)
 	}
-	_, err = d.db.Exec("CREATE TABLE scripts (id INTEGER PRIMARY KEY, uid INTEGER, name TEXT, description TEXT, path TEXT, FOREIGN KEY(uid) REFERENCES user(id))")
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS scripts (id INTEGER PRIMARY KEY, uid INTEGER, name TEXT, description TEXT, path TEXT, FOREIGN KEY(uid) REFERENCES user(id))")
 	if err != nil {
 		logger.Error(err)
 	}
+
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS services (id INTEGER PRIMARY KEY, uid INTEGER, name TEXT, connection_code TEXT UNIQUE, ip TEXT, port INTEGER, FOREIGN KEY(uid) REFERENCES user(id))")
+	if err != nil {
+		logger.Error(err)
+	}
+
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS actions (id INTEGER PRIMARY KEY, service_id INTEGER, name TEXT, FOREIGN KEY(service_id) REFERENCES services(id))")
+	if err != nil {
+		logger.Error(err)
+	}
+
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS action_param (action_id INTEGER, name TEXT, FOREIGN KEY(action_id) REFERENCES actions(id))")
+	if err != nil {
+		logger.Error(err)
+	}
+
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS queries (id INTEGER PRIMARY KEY, service_id INTEGER, name TEXT, return_type TEXT, FOREIGN KEY(service_id) REFERENCES services(id))")
+	if err != nil {
+		logger.Error(err)
+	}
+
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS query_param (query_id INTEGER, name TEXT, FOREIGN KEY(query_id) REFERENCES queries(id))")
+	if err != nil {
+		logger.Error(err)
+	}
+
+}
+
+func (d *Database) Close() {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	// close the database
 	d.db.Close()
 	d.open = false
 }
 
 func (d *Database) GetIdFromName(name string, table string) int {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	// get the id from the name
@@ -82,14 +104,16 @@ func (d *Database) GetIdFromName(name string, table string) int {
 		rows.Scan(&id)
 	}
 	rows.Close()
-	d.Close()
 	return id
 }
 
 // get the name from the id
 func (d *Database) GetFieldById(id int, field string, table string) string {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	// get the name from the id
@@ -106,14 +130,16 @@ func (d *Database) GetFieldById(id int, field string, table string) string {
 		rows.Scan(&name)
 	}
 	rows.Close()
-	d.Close()
 	return name
 }
 
 // get all the ids from a table
 func (d *Database) GetAllIds(table string) []int {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	rows, err := d.db.Query(fmt.Sprintf("SELECT id FROM %s", table))
@@ -121,7 +147,6 @@ func (d *Database) GetAllIds(table string) []int {
 		logger.Error(err)
 	}
 
-	d.Close()
 	var ids []int
 	var id int
 	for rows.Next() {
@@ -135,27 +160,33 @@ func (d *Database) GetAllIds(table string) []int {
 
 // ------ User functions ------
 
-func (d *Database) AddUser(username string, password string, email string, phone string) int {
+func (d *Database) AddUser(username string, password string, email string) int {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	// check if the database is open
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	// add the user to the database
-	_, err := d.db.Exec("INSERT INTO user (name, password, email, phone) VALUES (?, ?, ?, ?)", username, password, email, phone)
+	result, err := d.db.Exec("INSERT INTO user (name, password, email) VALUES (?, ?, ?)", username, password, email)
 	if err != nil {
 		logger.Error(err)
 	}
 
-	// close the database
-	d.Close()
-	return d.GetIdFromName(username, "user")
+	id, _ := result.LastInsertId()
+
+	return int(id)
 }
 
 func (d *Database) IsValidUser(username string, password string) bool {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	// check if the database is open
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	// check if the user is valid
@@ -164,16 +195,17 @@ func (d *Database) IsValidUser(username string, password string) bool {
 		logger.Error(err)
 	}
 
-	// close the database
-	d.Close()
 	exists := rows.Next()
 	rows.Close()
 	return exists
 }
 
 func (d *Database) IsUsernameAvailable(username string) bool {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	// check if the user is valid
@@ -182,44 +214,50 @@ func (d *Database) IsUsernameAvailable(username string) bool {
 		logger.Error(err)
 	}
 
-	d.Close()
 	exists := rows.Next()
 	rows.Close()
 	return !exists
 }
 
 func (d *Database) DeleteUser(id int) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	_, err := d.db.Exec("DELETE FROM user WHERE id = ?", id)
 	if err != nil {
 		panic(err)
 	}
-
-	d.Close()
 }
 
 // ------ Script functions ------
 
 func (d *Database) AddScript(uid int, name string, description string, path string) int {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
-	_, err := d.db.Exec("INSERT INTO scripts (uid, name, description, path) VALUES (?, ?, ?, ?)", uid, name, description, path)
+	result, err := d.db.Exec("INSERT INTO scripts (uid, name, description, path) VALUES (?, ?, ?, ?)", uid, name, description, path)
 	if err != nil {
 		panic(err)
 	}
 
-	d.Close()
-	return d.GetIdFromName(name, "scripts")
+	id, _ := result.LastInsertId()
+	return int(id)
 }
 
 func (d *Database) GetScriptIdsFromUid(uid int) []int {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	rows, err := d.db.Query("SELECT id FROM scripts WHERE uid = ?", uid)
@@ -227,7 +265,6 @@ func (d *Database) GetScriptIdsFromUid(uid int) []int {
 		logger.Error(err)
 	}
 
-	d.Close()
 	var ids []int
 	var id int
 	for rows.Next() {
@@ -240,8 +277,11 @@ func (d *Database) GetScriptIdsFromUid(uid int) []int {
 }
 
 func (d *Database) GetScriptData(id int) (int, int, string, string, string) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	rows, err := d.db.Query("SELECT * FROM scripts WHERE id = ?", id)
@@ -249,7 +289,6 @@ func (d *Database) GetScriptData(id int) (int, int, string, string, string) {
 		logger.Error(err)
 	}
 
-	d.Close()
 	var uid int
 	var name string
 	var description string
@@ -263,14 +302,349 @@ func (d *Database) GetScriptData(id int) (int, int, string, string, string) {
 }
 
 func (d *Database) DeleteScript(id int) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
 	if !d.open {
-		d.Open()
+		panic("Database wasn't created!")
 	}
 
 	_, err := d.db.Exec("DELETE FROM scripts WHERE id = ?", id)
 	if err != nil {
 		panic(err)
 	}
+}
 
-	d.Close()
+// ------ Service functions ------
+
+func generateRandomString(length int) string {
+
+	const charset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+	var seededRand *rand.Rand = rand.New(rand.NewSource(time.Now().UnixNano()))
+
+	b := make([]byte, length)
+	for i := range b {
+		b[i] = charset[seededRand.Intn(len(charset))]
+	}
+	return string(b)
+}
+
+// TODO: add available queries
+
+// returns: id in database, and connection code
+func (d *Database) AddService(ip string, port int, username string, password string, serviceName string) (int, string) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	rand.Seed(time.Now().UnixNano())
+	codeString := generateRandomString(15)
+
+	result, err := d.db.Exec("INSERT INTO services (uid, name, connection_code, ip, port) VALUES ((SELECT id FROM user WHERE name = ?), ?, ?, ?, ?) ", username, serviceName, codeString, ip, port)
+	if err != nil {
+		panic(err)
+	}
+
+	id, _ := result.LastInsertId()
+	return int(id), codeString
+}
+
+func (d *Database) UpdateService(code string, ip string, port int) bool {
+	// return true if it was able to update a service, otherwise false
+
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	result, err := d.db.Exec("UPDATE services SET ip = ?, port = ? WHERE connection_code = ?", ip, port, code)
+	if err != nil {
+		panic(err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		panic(err)
+	}
+
+	return rowsAffected > 0 // Return true if rows were affected, false otherwise
+}
+
+func (d *Database) AddActionToService(serviceCode string, actionName string, actionParameters []string) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	result, err := d.db.Exec("INSERT INTO actions (service_id, name) VALUES ((SELECT id FROM services WHERE connection_code = ?), ?)", serviceCode, actionName)
+	if err != nil {
+		panic(err)
+	}
+
+	id, _ := result.LastInsertId()
+
+	for _, param := range actionParameters {
+		_, err2 := d.db.Exec("INSERT INTO action_param (action_id, name) VALUES (?, ?)", id, param)
+		if err2 != nil {
+			panic(err)
+		}
+	}
+}
+
+func (d *Database) AddQueryToService(serviceCode string, queryName string, queryReturnType string, queryParameters []string) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	if queryReturnType != "string" && queryReturnType != "int" && queryReturnType != "bool" {
+		logger.Warn("The Query return type is not one of the allowed! Not adding query. it is: " + queryReturnType)
+		return
+	}
+
+	result, err := d.db.Exec("INSERT INTO queries (service_id, return_type, name) VALUES ((SELECT id FROM services WHERE connection_code = ?), ?, ?)", serviceCode, queryReturnType, queryName)
+	if err != nil {
+		panic(err)
+	}
+
+	id, _ := result.LastInsertId()
+
+	for _, param := range queryParameters {
+		_, err2 := d.db.Exec("INSERT INTO query_param (query_id, name) VALUES (?, ?)", id, param)
+		if err2 != nil {
+			panic(err)
+		}
+	}
+}
+
+func (d *Database) GetServicesActions(serviceCode string) []Action {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	rows, err := d.db.Query("SELECT * FROM actions WHERE service_id = (SELECT id FROM services WHERE connection_code = ?)", serviceCode)
+	if err != nil {
+		logger.Error(err)
+	}
+
+	var actions []Action
+
+	// loop through all the results, and append then to the array
+	for rows.Next() {
+		var action Action
+
+		rows.Scan(&action.ID, &action.ServiceID, &action.Name)
+		actions = append(actions, action)
+	}
+
+	// loop through array of actions, and get the parameters for that action
+	// then put that value in the array
+	for i := range actions {
+
+		rows2, err2 := d.db.Query("SELECT name FROM action_param WHERE action_id = ?", actions[i].ID)
+		if err2 != nil {
+			logger.Error(err2)
+		}
+
+		var parameters []string
+		for rows2.Next() {
+			var param string
+			rows2.Scan(&param)
+			parameters = append(parameters, param)
+		}
+
+		actions[i].Params = parameters
+		rows2.Close()
+	}
+
+	rows.Close()
+	return actions
+}
+
+func (d *Database) GetServicesQueries(serviceCode string) []Query {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	rows, err := d.db.Query("SELECT * FROM queries WHERE service_id = (SELECT id FROM services WHERE connection_code = ?)", serviceCode)
+	if err != nil {
+		logger.Error(err)
+	}
+
+	var queries []Query
+
+	// loop through all the results, and append then to the array
+	for rows.Next() {
+		var query Query
+
+		rows.Scan(&query.ID, &query.ServiceID, &query.Name, &query.returnType)
+		queries = append(queries, query)
+	}
+
+	// loop through array of actions, and get the parameters for that action
+	// then put that value in the array
+	for i := range queries {
+
+		rows2, err2 := d.db.Query("SELECT name FROM query_param WHERE query_id = ?", queries[i].ID)
+		if err2 != nil {
+			logger.Error(err2)
+		}
+
+		var parameters []string
+		for rows2.Next() {
+			var param string
+			rows2.Scan(&param)
+			parameters = append(parameters, param)
+		}
+
+		queries[i].Params = parameters
+		rows2.Close()
+	}
+
+	rows.Close()
+	return queries
+}
+
+func (d *Database) GetServiceActionByName(serviceCode string, actionName string) Action {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	rows, err := d.db.Query("SELECT * FROM actions WHERE service_id = (SELECT id FROM services WHERE connection_code = ?) AND name = ?", serviceCode, actionName)
+	if err != nil {
+		logger.Error(err)
+	}
+
+	var action Action
+
+	if rows.Next() {
+		rows.Scan(&action.ID, &action.ServiceID, &action.Name)
+	}
+
+	rows2, err2 := d.db.Query("SELECT name FROM action_param WHERE action_id = ?", action.ID)
+	if err2 != nil {
+		logger.Error(err2)
+	}
+
+	var parameters []string
+	for rows2.Next() {
+		var param string
+		rows2.Scan(&param)
+		parameters = append(parameters, param)
+	}
+
+	action.Params = parameters
+	rows2.Close()
+	rows.Close()
+
+	return action
+}
+
+func (d *Database) GetServiceQueryByName(serviceCode string, queryName string) Query {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	rows, err := d.db.Query("SELECT * FROM queries WHERE service_id = (SELECT id FROM services WHERE connection_code = ?) AND name = ?", serviceCode, queryName)
+	if err != nil {
+		logger.Error(err)
+	}
+
+	var query Query
+
+	if rows.Next() {
+		rows.Scan(&query.ID, &query.ServiceID, &query.Name, &query.returnType)
+	}
+
+	rows2, err2 := d.db.Query("SELECT name FROM query_param WHERE query_id = ?", query.ID)
+	if err2 != nil {
+		logger.Error(err2)
+	}
+
+	var parameters []string
+	for rows2.Next() {
+		var param string
+		rows2.Scan(&param)
+		parameters = append(parameters, param)
+	}
+
+	query.Params = parameters
+	rows2.Close()
+	rows.Close()
+
+	return query
+}
+
+func (d *Database) GetAllServices() []Service {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	rows, err := d.db.Query("SELECT * FROM services")
+	if err != nil {
+		logger.Error(err)
+	}
+
+	var services []Service
+
+	for rows.Next() {
+		var service Service
+
+		rows.Scan(&service.ID, &service.UserID, &service.Name, &service.ConnectionCode, &service.IP, &service.Port)
+		services = append(services, service)
+	}
+
+	rows.Close()
+	return services
+}
+
+func (d *Database) GetServiceFromConnectionID(code string) (Service, error) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	// get the name from the id
+	rows, err := d.db.Query("SELECT * FROM services WHERE connection_code = ?", code)
+	if err != nil {
+		return Service{}, err
+	}
+
+	// check if the id exists
+	var service Service
+
+	exists := rows.Next()
+	if exists {
+		rows.Scan(&service.ID, &service.UserID, &service.Name, &service.ConnectionCode, &service.IP, &service.Port)
+	} else {
+		return Service{}, errors.New("Service doesn't exist")
+	}
+	rows.Close()
+	return service, nil
 }

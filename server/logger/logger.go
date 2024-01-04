@@ -7,10 +7,20 @@ import (
 	"time"
 )
 
+var (
+	ShowUserLog    = true
+	ShowServiceLog = true
+	ShowScriptLog  = false
+)
+
 // create a logger for error, warning, and info
 var errorL = log.New(newLogWriter("[ERROR]"), "", 0)
 var warnL = log.New(newLogWriter("[WARNING]"), "", 0)
 var infL = log.New(newLogWriter("[INFO]"), "", 0)
+
+var userL = log.New(newLogWriter("[USER]"), "", 0)
+var scriptL = log.New(newLogWriter("[SCRIPT]"), "", 0)
+var serviceL = log.New(newLogWriter("[SERVICE]"), "", 0)
 
 // a function that logs an error
 func Error(err error) {
@@ -27,6 +37,24 @@ func Info(info string) {
 	infL.Println(info)
 }
 
+func UserLog(info string) {
+	if ShowUserLog {
+		userL.Println(info)
+	}
+}
+
+func ServiceLog(info string) {
+	if ShowServiceLog {
+		serviceL.Println(info)
+	}
+}
+
+func ScriptLog(info string) {
+	if ShowScriptLog {
+		scriptL.Println(info)
+	}
+}
+
 // create a logFile for versions that will get the message and the log file
 func ErrorFile(err error, logFile *os.File) {
 	errorL.SetOutput(logFile)
@@ -41,9 +69,8 @@ func WarnFile(warning string, logFile *os.File) {
 }
 
 func InfoFile(info string, logFile *os.File) {
-	infL.SetOutput(logFile)
-	infL.Println(info)
-	infL.SetOutput(newLogWriter("[INFO]"))
+	log := log.New(logFile, "[INFO]", 0)
+	log.Println(info)
 }
 
 // a custom writer that formats the log messages

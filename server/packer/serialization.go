@@ -20,7 +20,7 @@ func Deserialize(data []byte) (request Request, err error) {
 	}
 
 	// Get the header and the data from the json map
-	request.Header = int(jsonMap["header"].(float64))
+	request.Code = int(jsonMap["code"].(float64))
 	if data, ok := jsonMap["data"].(map[string]interface{}); ok {
 		request.Data = data
 	} else {
@@ -35,8 +35,8 @@ func Deserialize(data []byte) (request Request, err error) {
 func Serialize(response Response) (data []byte, err error) {
 	// Create a json map with the header and the data
 	jsonMap := map[string]interface{}{
-		"header": response.Header,
-		"data":   response.Data,
+		"code": response.Code,
+		"data": response.Data,
 	}
 
 	// Marshal the json map
@@ -56,4 +56,32 @@ func Serialize(response Response) (data []byte, err error) {
 	data = append(lengthBytes, jsonData...)
 
 	return
+}
+
+func SerializeAction(actionRequest RequestAction) Response {
+	var response Response
+	response.Code = actionRequest.Code
+	response.Data = make(map[string]interface{})
+	response.Data["action"] = actionRequest.ActionName
+	response.Data["params"] = make(map[string]interface{})
+
+	for key, value := range actionRequest.Parameters {
+		response.Data["params"].(map[string]interface{})[key] = value
+	}
+
+	return response
+}
+
+func SerializeQuery(queryRequest RequestQuery) Response {
+	var response Response
+	response.Code = queryRequest.Code
+	response.Data = make(map[string]interface{})
+	response.Data["query"] = queryRequest.QueryName
+	response.Data["params"] = make(map[string]interface{})
+
+	for key, value := range queryRequest.Parameters {
+		response.Data["params"].(map[string]interface{})[key] = value
+	}
+
+	return response
 }

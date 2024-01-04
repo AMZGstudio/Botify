@@ -36,15 +36,15 @@ func (a *Account) GetScriptNames() []string {
 	return names
 }
 
-func CreateAccount(user User, db db.Database) Account {
+func CreateAccount(user User) Account {
 	var a Account
 	a.user = user
 	a.id = user.GetId()
 
-	ids := db.GetScriptIdsFromUid(a.id)
+	ids := db.SharedDatabase.GetScriptIdsFromUid(a.id)
 
 	for _, id := range ids {
-		id, uid, name, description, path := db.GetScriptData(id)
+		id, uid, name, description, path := db.SharedDatabase.GetScriptData(id)
 		s := script.CreateScript(uid, id, name, description, path)
 		a.scripts = append(a.scripts, s)
 	}
@@ -54,21 +54,21 @@ func CreateAccount(user User, db db.Database) Account {
 
 // ------ Script functions ------
 
-func (a *Account) AddScript(name string, description string, path string, db db.Database) {
-	id := db.AddScript(a.id, name, description, path)
+func (a *Account) AddScript(name string, description string, path string) {
+	id := db.SharedDatabase.AddScript(a.id, name, description, path)
 	s := script.CreateScript(a.id, id, name, description, path)
 	a.scripts = append(a.scripts, s)
 }
 
-func (a *Account) DeleteScript(id int, db db.Database) {
-	name := db.GetFieldById(id, "scripts", "name")
+func (a *Account) DeleteScript(id int) {
+	name := db.SharedDatabase.GetFieldById(id, "scripts", "name")
 	strId := strconv.FormatInt(int64(id), 10)
 
 	logger.Info("deleting script: " + name + " with id: " + strId + " from user: " + a.user.GetUsername())
 	var path string = a.user.GetUsername() + "/scripts/" + name + ".lua"
 	os.Remove("userdata/" + path)
 
-	db.DeleteScript(id)
+	db.SharedDatabase.DeleteScript(id)
 
 	var scripts []script.Script
 	for _, s := range a.scripts {
