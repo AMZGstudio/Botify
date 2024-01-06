@@ -1,0 +1,48 @@
+{
+    "actions": {
+        "autoClick": {
+            "params": [
+                "xCoord",
+                "yCoord",
+                "delay"
+            ]
+        },
+        "moveMouse": {
+            "params": [
+                "xCoord",
+                "yCoord"
+            ]
+        },
+        "pressKey": {
+            "params": [
+                "keycode"
+            ]
+        },
+        "start": {
+            "params": [
+                "programPath"
+            ]
+        }
+    },
+    "queries": {
+        "currentlyPlaying": {
+            "params": [],
+            "return": "true"
+        },
+        "isRunning": {
+            "params": [
+                "programName"
+            ],
+            "return": "bool"
+        }
+    },
+    "server": {
+        "ip": "127.0.0.1",
+        "port": 9090
+    },
+    "service_communication_id": "5D9gCuoEtvxjYgR",
+    "user": {
+        "password": "test",
+        "username": "test"
+    }
+}
