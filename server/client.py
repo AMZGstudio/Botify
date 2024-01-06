@@ -17,32 +17,25 @@ class Command(enum.Enum):
     TRIGGER = enum.auto()
     ACTION = enum.auto()
 
-# create a function that serializes a message by header and dict
+
 def serialize_message(code, dict):
     # Create a new dict with the header and the original dict
-    message_dict = {"code": code, "data": dict}
-    # Convert the new dict to JSON
-    message_json = json.dumps(message_dict)
-    # Encode the JSON message to bytes
-    message_bytes = message_json.encode('utf-8')
-    # Get the length of the JSON message in bytes
-    length = len(message_bytes)
-    # Pack the length into 4 bytes
-    length_packed = struct.pack('!I', length)
-    # Create the message
-    message = length_packed + message_bytes
-    # Return the message
-    return message
+    data = {"code": code, "data": dict}
 
-# create a function that deserializes a message
-def deserialize_message(message):
-    # Get the length of the JSON message
-    length = struct.unpack('!I', message[:4])[0]
-    # Get the JSON message
-    json_message = message[4:4 + length]
-    # Convert the JSON message to a dict
-    message_dict = json.loads(json_message)
-    # Return the header and the dict
+    msg = json.dumps(data)
+    len_in_bytes = int.to_bytes(len(msg), length=4, byteorder="little")
+    data_in_bytes = msg.encode()
+
+    msg_serialized = len_in_bytes + data_in_bytes
+    return msg_serialized
+
+
+def deserialize_message(msg):
+    msg_len = int.from_bytes(msg[1:4], byteorder='little')
+    data = msg[4:].decode()
+
+    message_dict = json.loads(data)
+
     return message_dict['code'], message_dict['data']
 
 def get_script_code():

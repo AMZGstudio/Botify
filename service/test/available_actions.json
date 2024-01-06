@@ -1,1 +1,1 @@
-{"moveMouse": {"params": ["xCoord", "yCoord"]}, "pressKey": {"params": ["keycode"]}, "start": {"params": ["programPath"]}}
+{"autoClick": {"params": ["xCoord", "yCoord", "delay"]}, "moveMouse": {"params": ["xCoord", "yCoord"]}, "pressKey": {"params": ["keycode"]}, "start": {"params": ["programPath"]}}
