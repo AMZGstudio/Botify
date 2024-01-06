@@ -91,7 +91,7 @@ func LuaPerformQuery(L *lua.LState) int {
 // Parameters:
 // wait_trigger(serviceCode, triggerName)
 // Returns:
-// bool (if succeeded or not)
+// values
 
 func LuaWaitForTrigger(L *lua.LState) int {
 	// Call a Go function from Lua
@@ -99,18 +99,24 @@ func LuaWaitForTrigger(L *lua.LState) int {
 
 	serviceCode := L.CheckString(1) // Retrieve the first argument as a string
 	logger.Info("serviceCode: " + serviceCode)
-	actionName := L.CheckString(2) // Retrieve the second argument as a string
-	logger.Info("triggerName: " + actionName)
+	triggerName := L.CheckString(2) // Retrieve the second argument as a string
+	logger.Info("triggerName: " + triggerName)
 
-	//action := db.SharedDatabase.GetTrigge(serviceCode, actionName)
+	trigger := db.SharedDatabase.GetServicesTriggers(serviceCode, triggerName)[0]
 
-	//service_connection_manager.SendActionToService(action, paramsWithValues, serviceCode)
+	values := service_connection_manager.WaitForTriggerFromService(trigger, serviceCode)
 
-	// Push the result to the Lua stack
-	L.Push(lua.LBool(true))
+	for _, value := range values {
+		// TODO: Make this not push everything as a string
+		// rather, make it push the values as their original type
+		// such as, BOOL, INT, STRING, etc.
+		// to do this, call from the database to get the types
+		// of the trigger return values.
+		L.Push(lua.LString(value))
+	}
 
 	// Return the number of return values
-	return 1
+	return len(values)
 }
 
 // this function will be embedded into the lua script and they will be able to create files with it

@@ -342,7 +342,9 @@ func sendOutgoingPacketsToService(connectedService *ConnectedService) {
 }
 
 // type is either TRIGGER or QUERY
-func receiveFromIncomingPackets(connectionCode string, TriggerOrQuery int) (packer.Request, error) {
+// the name parameter can be empty (""), but otherwise it will only take out from the incoming packets if the name
+// matches the name passed as the parameter.
+func receiveFromIncomingPackets(connectionCode string, TriggerOrQuery int, name string) (packer.Request, error) {
 	logger.ServiceLog("Outgoing packets sender started.")
 
 	// do forever
@@ -368,6 +370,12 @@ func receiveFromIncomingPackets(connectionCode string, TriggerOrQuery int) (pack
 			// in the case we only want to receive from the incoming packets if it is a trigger
 			// in the case that we want to receive an incoming only if it is a query response
 			if (TriggerOrQuery == TRIGGER && packet.Code == TRIGGER) || (TriggerOrQuery == QUERY && packet.Code == QUERY) {
+
+				if TriggerOrQuery == TRIGGER && name != "" {
+					if packet.Data["name"] != name {
+						continue
+					}
+				}
 
 				// remove the packet from the queue, while keeping all other packets
 				service.queueIn = append(service.queueIn[:i], service.queueIn[i+1:]...)
@@ -417,10 +425,19 @@ func SendQueryToService(query db.Query, parameters map[string]string, serviceCon
 	}
 	ServiceMutex.Unlock()
 
-	packet, err := receiveFromIncomingPackets(serviceConnectionCode, QUERY)
+	packet, err := receiveFromIncomingPackets(serviceConnectionCode, QUERY, "")
 	if err != nil {
 		logger.Error(err)
 		return "NULL"
 	}
 	return packet.Data["query_data"].(string)
+}
+
+func WaitForTriggerFromService(trigger db.Trigger, serviceConnectionCode string) []string {
+	packet, err := receiveFromIncomingPackets(serviceConnectionCode, TRIGGER, trigger.Name)
+	if err != nil {
+		logger.Error(err)
+	}
+
+	return packet.Data["values"].([]string)
 }

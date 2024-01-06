@@ -579,7 +579,7 @@ func (d *Database) GetServicesQueries(serviceCode string, nameOptional string) [
 	return queries
 }
 
-func (d *Database) GetServicesTriggers(serviceCode string) []Trigger {
+func (d *Database) GetServicesTriggers(serviceCode string, nameOptional string) []Trigger {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 
@@ -587,7 +587,16 @@ func (d *Database) GetServicesTriggers(serviceCode string) []Trigger {
 		panic("Database wasn't created!")
 	}
 
-	rows, err := d.db.Query("SELECT * FROM triggers WHERE service_id = (SELECT id FROM services WHERE connection_code = ?)", serviceCode)
+	queryString := ""
+
+	if nameOptional == "" {
+		queryString = fmt.Sprintf("SELECT * FROM triggers WHERE service_id = (SELECT id FROM services WHERE connection_code = %s)", serviceCode)
+	}
+	if nameOptional != "" {
+		queryString = fmt.Sprintf("SELECT * FROM triggers WHERE service_id = (SELECT id FROM services WHERE connection_code = %s) AND name = %s", serviceCode, nameOptional)
+	}
+
+	rows, err := d.db.Query(queryString)
 	if err != nil {
 		logger.Error(err)
 	}
