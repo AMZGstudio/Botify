@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Build your project
-make -f makeFile.unix
+make -f unix.mk
 
 # Start the application in the background
 ./build/output &

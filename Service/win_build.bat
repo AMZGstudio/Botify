@@ -1,6 +1,6 @@
 @echo off
 REM Build the project
-make -f makeFile.win
+make -f windows.mk
 
 REM Start the application in the background
 start /B build\output.exe
