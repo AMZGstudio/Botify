@@ -123,6 +123,7 @@ func handleRegistration(conn net.Conn, service *db.Service, data *packer.Request
 		// Assuming data is an instance of the Response struct
 		actions := data.Data["available_actions"]
 		queries := data.Data["available_queries"]
+		triggers := data.Data["available_triggers"]
 
 		// Check if actions is a map[string]interface{}
 		if actionsMap, ok := actions.(map[string]interface{}); ok {
@@ -172,6 +173,31 @@ func handleRegistration(conn net.Conn, service *db.Service, data *packer.Request
 							}
 						}
 						db.SharedDatabase.AddQueryToService(service.ConnectionCode, queryName, returnType, params)
+					}
+				}
+			}
+		}
+
+		// Check if triggers is a map[string]interface{}
+		if triggersMap, ok := triggers.(map[string]interface{}); ok {
+			// Loop through the available triggers
+			for triggerName, triggerDetails := range triggersMap {
+				// Convert the triggerDetails to a map[string]interface{}
+				if detailsMap, ok := triggerDetails.(map[string]interface{}); ok {
+					// Assuming params is always present
+
+					if valuesInterface, ok := detailsMap["values"].([]interface{}); ok {
+						// Convert interface{} slice to []string
+						values := make([]string, len(valuesInterface))
+						for i, value := range valuesInterface {
+							if v, ok := value.(string); ok {
+								values[i] = v
+							} else {
+								// Handle if the parameter isn't a string
+								logger.Warn("Invalid parameter type")
+							}
+						}
+						db.SharedDatabase.AddTriggerToService(service.ConnectionCode, triggerName, values)
 					}
 				}
 			}

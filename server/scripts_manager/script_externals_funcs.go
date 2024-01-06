@@ -25,7 +25,7 @@ func LuaPerformAction(L *lua.LState) int {
 	logger.Info("actionName: " + actionName)
 	numParams := L.CheckInt(3)
 	logger.Info("numParams: " + strconv.Itoa(numParams))
-	action := db.SharedDatabase.GetServiceActionByName(serviceCode, actionName)
+	action := db.SharedDatabase.GetServicesActions(serviceCode, actionName)[0]
 
 	if numParams != len(action.Params) {
 		logger.Warn("The amount of inputted parameters is not correct for the action (" + actionName + "). ")
@@ -61,7 +61,7 @@ func LuaPerformQuery(L *lua.LState) int {
 	queryName := L.CheckString(2) // Retrieve the second argument as a string
 	//logger.Info("queryName: " + queryName)
 	numParams := L.CheckInt(3)
-	query := db.SharedDatabase.GetServiceQueryByName(serviceCode, queryName)
+	query := db.SharedDatabase.GetServicesQueries(serviceCode, queryName)[0]
 
 	logger.Info("Query attempting:" + query.ToString())
 	if numParams != len(query.Params) {
