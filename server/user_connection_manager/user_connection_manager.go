@@ -99,6 +99,10 @@ func HandleConnection(conn net.Conn) {
 				logger.Warn("Client attempted to remove a script while not signed in.")
 				unauthorizedAccess(conn)
 			}
+
+		case GET_SCRIPT:
+			break
+
 		}
 	}
 }

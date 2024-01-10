@@ -31,6 +31,10 @@ Packet createSignupPacket(String username, String password) {
   return Packet(Commands.signup.index, {"username": username, "password": password});
 }
 
+Packet createGetScriptsPacket() {
+  return Packet(Commands.getScript.index, {}); 
+}
+
 class Serialization {
 
   static List<int> serializeMessage(Packet packet) {
