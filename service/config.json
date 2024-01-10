@@ -36,16 +36,16 @@
             "return": "bool"
         }
     },
-
     "triggers": {
-        "onProgramStart": {
-            "params": [
-                "programName"
+        "onSongChange": {
+            "values": [
+                "string"
             ]
         },
-        "onSongChange": {
-            "params": [
-                "songName"
+        "onGPSLocationUpdated": {
+            "values": [
+                "string",
+                "string"
             ]
         }
     },
