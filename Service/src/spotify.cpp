@@ -4,6 +4,8 @@
 #include <fstream>
 #include <sstream>
 
+// TODO: find a way to get the access token from the secret and id in the .env file
+
 std::string getEnvVar(std::string const& key)
 {
     std::string value, line;
