@@ -89,7 +89,7 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
 #else
         external_calls = new LinuxCalls();
 #endif
-        external_calls->autoClicker();
+        external_calls->autoClicker(parameters["x"], parameters["y"], parameters["clicks"]);
     }
 }
 
