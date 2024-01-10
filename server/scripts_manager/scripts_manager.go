@@ -89,14 +89,14 @@ func updateAccounts(accPtr *[]account.Account) {
 		if !found {
 			// add the account
 			user := account.GetUserById(id)
-			a := account.CreateAccount(user)
+			a := account.LoadAccount(user)
 			acc = append(acc, a)
 		}
 	}
 
 	// now remake all the accounts to make sure they are up to date
 	for i, a := range acc {
-		acc[i] = account.CreateAccount(*a.GetUser())
+		acc[i] = account.LoadAccount(*a.GetUser())
 	}
 
 	*accPtr = acc

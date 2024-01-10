@@ -18,7 +18,7 @@ const (
 	SIGNUP
 	AUTHENTICATE
 	UPLOAD_SCRIPT
-	GET_SCRIPT
+	GET_ALL_SCRIPTS
 	GET_SCRIPT_LIST
 	EDIT_SCRIPT
 	REMOVE_SCRIPT
@@ -100,8 +100,13 @@ func HandleConnection(conn net.Conn) {
 				unauthorizedAccess(conn)
 			}
 
-		case GET_SCRIPT:
-			break
+		case GET_ALL_SCRIPTS:
+			if account.GetUser().IsConfirmed() {
+				HandleGetAllScripts(conn, &account)
+			} else {
+				logger.Warn("Client attempted to view scripts while not signed in.")
+				unauthorizedAccess(conn)
+			}
 
 		}
 	}
@@ -122,7 +127,7 @@ func HandleLogin(request packer.Request, conn net.Conn, account *acc.Account) {
 
 	user.Logout()
 	user = acc.Login(strUsername, strPassword)
-	*account = acc.CreateAccount(user)
+	*account = acc.LoadAccount(user)
 
 	// serialize the response
 	var response packer.Response
@@ -166,7 +171,7 @@ func HandleSignup(request packer.Request, conn net.Conn, account *acc.Account) {
 
 	user.Logout()
 	user.Signup(strUsername, strPassword, strEmail, strPhone, strConnectionType)
-	*account = acc.CreateAccount(user)
+	*account = acc.LoadAccount(user)
 
 	// serialize the response
 	var response packer.Response
@@ -277,6 +282,10 @@ func HandleRemoveScript(request packer.Request, conn net.Conn, account *acc.Acco
 
 	// send the response
 	conn.Write(data)
+}
+
+func HandleGetAllScripts() {
+
 }
 
 // a function for the poc that will get a connection to the server and send to it: {"command":"start chrome"}
