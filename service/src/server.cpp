@@ -74,7 +74,7 @@ void Server::thread_actions(bool& abort)
 		if (_service_connection_id.empty())
 		{
 			Log::message("Service isn't registered. Registering now.");
-			_service_connection_id = register_service(_username, _password, "Linux-service", ConfigController::get_all_supported_actions(), ConfigController::get_all_supported_queries());
+			_service_connection_id = register_service(_username, _password, "Linux-service", ConfigController::get_all_supported_actions(), ConfigController::get_all_supported_queries(), ConfigController::get_all_supported_triggers());
 			Log::message("Received Service connection ID: "+_service_connection_id);
 			ConfigController::save_service_id(_service_connection_id);
 		}
@@ -178,7 +178,7 @@ void Server::sign_in_service(const std::string communication_id)
 	send_json(message);
 }
 
-std::string Server::register_service(const std::string& username, const std::string& password, const std::string& service_name, const nlohmann::json available_actions, const nlohmann::json available_queries)
+std::string Server::register_service(const std::string& username, const std::string& password, const std::string& service_name, const nlohmann::json available_actions, const nlohmann::json available_queries, const nlohmann::json available_triggers)
 {
 	nlohmann::json user_info;
 	user_info["user"] = username;
@@ -186,6 +186,7 @@ std::string Server::register_service(const std::string& username, const std::str
 	user_info["service_name"] = service_name;
 	user_info["available_actions"] = available_actions;
 	user_info["available_queries"] = available_queries;
+	user_info["available_triggers"] = available_triggers;
 
 	// Create a JSON message
 	nlohmann::json message;

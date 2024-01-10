@@ -51,7 +51,7 @@ public:
 
     // A function that registers the service to the server, this is only called once 
 	// it returns the service communication ID
-	std::string register_service(const std::string& username, const std::string& password, const std::string& service_name, const nlohmann::json available_actions, const nlohmann::json available_queries);
+	std::string register_service(const std::string& username, const std::string& password, const std::string& service_name, const nlohmann::json available_actions, const nlohmann::json available_queries, const nlohmann::json available_triggers);
 	void sign_in_service(const std::string communication_id);
 
 	// A function that sends a trigger to the server
