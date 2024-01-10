@@ -123,6 +123,7 @@ func handleRegistration(conn net.Conn, service *db.Service, data *packer.Request
 		// Assuming data is an instance of the Response struct
 		actions := data.Data["available_actions"]
 		queries := data.Data["available_queries"]
+		triggers := data.Data["available_triggers"]
 
 		// Check if actions is a map[string]interface{}
 		if actionsMap, ok := actions.(map[string]interface{}); ok {
@@ -172,6 +173,31 @@ func handleRegistration(conn net.Conn, service *db.Service, data *packer.Request
 							}
 						}
 						db.SharedDatabase.AddQueryToService(service.ConnectionCode, queryName, returnType, params)
+					}
+				}
+			}
+		}
+
+		// Check if triggers is a map[string]interface{}
+		if triggersMap, ok := triggers.(map[string]interface{}); ok {
+			// Loop through the available triggers
+			for triggerName, triggerDetails := range triggersMap {
+				// Convert the triggerDetails to a map[string]interface{}
+				if detailsMap, ok := triggerDetails.(map[string]interface{}); ok {
+					// Assuming params is always present
+
+					if valuesInterface, ok := detailsMap["values"].([]interface{}); ok {
+						// Convert interface{} slice to []string
+						values := make([]string, len(valuesInterface))
+						for i, value := range valuesInterface {
+							if v, ok := value.(string); ok {
+								values[i] = v
+							} else {
+								// Handle if the parameter isn't a string
+								logger.Warn("Invalid parameter type")
+							}
+						}
+						db.SharedDatabase.AddTriggerToService(service.ConnectionCode, triggerName, values)
 					}
 				}
 			}
@@ -316,7 +342,9 @@ func sendOutgoingPacketsToService(connectedService *ConnectedService) {
 }
 
 // type is either TRIGGER or QUERY
-func receiveFromIncomingPackets(connectionCode string, TriggerOrQuery int) (packer.Request, error) {
+// the name parameter can be empty (""), but otherwise it will only take out from the incoming packets if the name
+// matches the name passed as the parameter.
+func receiveFromIncomingPackets(connectionCode string, TriggerOrQuery int, name string) (packer.Request, error) {
 	logger.ServiceLog("Outgoing packets sender started.")
 
 	// do forever
@@ -342,6 +370,12 @@ func receiveFromIncomingPackets(connectionCode string, TriggerOrQuery int) (pack
 			// in the case we only want to receive from the incoming packets if it is a trigger
 			// in the case that we want to receive an incoming only if it is a query response
 			if (TriggerOrQuery == TRIGGER && packet.Code == TRIGGER) || (TriggerOrQuery == QUERY && packet.Code == QUERY) {
+
+				if TriggerOrQuery == TRIGGER && name != "" {
+					if packet.Data["name"] != name {
+						continue
+					}
+				}
 
 				// remove the packet from the queue, while keeping all other packets
 				service.queueIn = append(service.queueIn[:i], service.queueIn[i+1:]...)
@@ -391,10 +425,19 @@ func SendQueryToService(query db.Query, parameters map[string]string, serviceCon
 	}
 	ServiceMutex.Unlock()
 
-	packet, err := receiveFromIncomingPackets(serviceConnectionCode, QUERY)
+	packet, err := receiveFromIncomingPackets(serviceConnectionCode, QUERY, "")
 	if err != nil {
 		logger.Error(err)
 		return "NULL"
 	}
 	return packet.Data["query_data"].(string)
+}
+
+func WaitForTriggerFromService(trigger db.Trigger, serviceConnectionCode string) []string {
+	packet, err := receiveFromIncomingPackets(serviceConnectionCode, TRIGGER, trigger.Name)
+	if err != nil {
+		logger.Error(err)
+	}
+
+	return packet.Data["values"].([]string)
 }

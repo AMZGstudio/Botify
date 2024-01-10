@@ -55,7 +55,7 @@ func RunUserCommands() {
 				logger.Error(err)
 				break
 			}
-			actions := db.SharedDatabase.GetServicesActions(connectionCode)
+			actions := db.SharedDatabase.GetServicesActions(connectionCode, "")
 			fmt.Println(service.ToString())
 			fmt.Println("Actions: ")
 
@@ -72,7 +72,7 @@ func RunUserCommands() {
 
 			fmt.Println("Select one of the following actions: ")
 
-			actions := db.SharedDatabase.GetServicesActions(connectionCode)
+			actions := db.SharedDatabase.GetServicesActions(connectionCode, "")
 
 			for i, action := range actions {
 				fmt.Printf("%d. %s\n", i, action.Name)
