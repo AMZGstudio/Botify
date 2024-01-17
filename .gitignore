@@ -118,3 +118,5 @@ luac.out
 /.vscode
 /server/userdata
 /server/db.sqlite
+service/.gitignore
+service/config.json

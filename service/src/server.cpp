@@ -5,12 +5,15 @@
 #include <thread>
 #include <string>
 #include "logger.hpp"
+#include "device_control.hpp"
 
 // Implementation of the Server class
 
 // Constructor that connects to the server
 Server::Server(const std::string& ip_address, const int port, const std::string& service_connection_id, const std::string& username, const std::string& password) : _ip(ip_address), _port(port), _io_context(), _socket(_io_context),  _service_connection_id(service_connection_id), _username(username), _password(password)
 {
+	// Connect to the server
+	connect();
 }
 
 // Destructor that disconnects from the server
@@ -59,22 +62,16 @@ int Server::disconnect()
 	3. Listening
 */
 
-void Server::thread_actions(bool& abort)
+void Server::thread_actions()
 {
 	try
 	{
-		if (Server::connect() != 0) {
-			Log::error("Connection failed, aborting now.", __LINE__);
-			abort = true;
-			return;
-		}
-
 		// if there is no service_connection_id, then the service should first
 		// initiate the pairing sequence, where it will send the username and password
 		if (_service_connection_id.empty())
 		{
 			Log::message("Service isn't registered. Registering now.");
-			_service_connection_id = register_service(_username, _password, "Linux-service", ConfigController::get_all_supported_actions(), ConfigController::get_all_supported_queries());
+			_service_connection_id = register_service(_username, _password, "Linux-service", ConfigController::get_all_supported_actions(), ConfigController::get_all_supported_queries(), ConfigController::get_all_supported_triggers());
 			Log::message("Received Service connection ID: "+_service_connection_id);
 			ConfigController::save_service_id(_service_connection_id);
 		}
@@ -85,6 +82,7 @@ void Server::thread_actions(bool& abort)
 
 		// use service connection ID
 		Log::message("Signing in service now...");
+		// print if service is connected
 		sign_in_service(_service_connection_id);
 
 		Log::message("Listening for Actions or Queries...");
@@ -118,16 +116,18 @@ void Server::thread_actions(bool& abort)
 	}
 }
 
-void Server::start_server_thread(bool& abort)
+void Server::start_server_thread()
 {
 	Log::message("Creating thread for server...");
-	std::thread t(&Server::thread_actions, this, std::ref(abort));
+	std::thread t(&Server::thread_actions, this);
 	t.detach();
 }
 
 // Helper function that writes a message to the socket
 void Server::send(const std::vector<uint8_t>& bytes) {
 	// Write the message to the socket
+	// log if the server is connected
+	// if it is not craete an infinite loop
 	asio::write(_socket, asio::buffer(bytes));
 }
 
@@ -166,6 +166,7 @@ void Server::send_json(const nlohmann::json json)
 
 void Server::sign_in_service(const std::string communication_id)
 {
+	// log the communication id
 	nlohmann::json info;
 	info["communication_id"] = communication_id;
 	
@@ -178,7 +179,7 @@ void Server::sign_in_service(const std::string communication_id)
 	send_json(message);
 }
 
-std::string Server::register_service(const std::string& username, const std::string& password, const std::string& service_name, const nlohmann::json available_actions, const nlohmann::json available_queries)
+std::string Server::register_service(const std::string& username, const std::string& password, const std::string& service_name, const nlohmann::json available_actions, const nlohmann::json available_queries, const nlohmann::json available_triggers)
 {
 	nlohmann::json user_info;
 	user_info["user"] = username;
@@ -186,6 +187,7 @@ std::string Server::register_service(const std::string& username, const std::str
 	user_info["service_name"] = service_name;
 	user_info["available_actions"] = available_actions;
 	user_info["available_queries"] = available_queries;
+	user_info["available_triggers"] = available_triggers;
 
 	// Create a JSON message
 	nlohmann::json message;
@@ -222,4 +224,11 @@ void Server::send_trigger(const nlohmann::json& params)
 	// log the response
 	Log::message("Received response: " + response.dump());
 	*/
+}
+
+
+// is connected to the server
+bool Server::is_connected()
+{
+	return _socket.is_open();
 }

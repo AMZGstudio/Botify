@@ -280,4 +280,6 @@ poetry.toml
 # LSP config files
 pyrightconfig.json
 
-# End of https://www.toptal.com/developers/gitignore/api/c++,c,cmake,git,python
+
+# dont update config.json on the fly
+./config.json

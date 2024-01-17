@@ -17,20 +17,17 @@
 class ExternalCalls {
 public:
     virtual std::string getCurrentSong() const = 0; // Pure virtual function
-    virtual void autoClicker() const = 0; // Pure virtual function
+    virtual void autoClicker(int x, int y, int clicks) const = 0; // Pure virtual function
 };
 
 class WindowsCalls : public ExternalCalls {
 public:
 #ifdef _WIN32
     std::string getCurrentSong() const override {
-    
-        // Windows-specific implementation here
-        Log::message("Windows-specific implementation here");
 
         HWND hwnd = FindWindowA("SpotifyMainWindow", NULL);
         if (hwnd == NULL) {
-            Log::message("Spotify is not running.");
+            //Log::message("Spotify is not running.");
             return "";
         }
 
@@ -39,20 +36,24 @@ public:
 
         std::string song = title;
         if (song == "Spotify") {
-            Log::message("No song is currently playing.");
+            //Log::message("No song is currently playing.");
             return "";
         }
 
         return song;
     }
 
-    void autoClicker() const override {
-        for (int i = 5; i > 0; i--) {
-            mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0);
-            Sleep(100);
-            mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
+    void autoClicker(int x, int y, int clicks) const override {
+        for (int i = 0; i < clicks; i++) {
+            SetCursorPos(x, y);
+            mouse_event(MOUSEEVENTF_LEFTDOWN, x, y, 0, 0);
+            mouse_event(MOUSEEVENTF_LEFTUP, x, y, 0, 0);
             Sleep(100);
         }
+    }
+
+    void moveMouse(int x, int y) const {
+        SetCursorPos(x, y);
     }
 #else
     std::string getCurrentSong() const override {
@@ -61,7 +62,7 @@ public:
 		return "Windows Song";
 	}
 
-    void autoClicker() const override {
+    void autoClicker(int x, int y, int clicks) const override {
 		// Windows-specific implementation here
 		Log::message("Windows-specific implementation here");
 	}
@@ -77,19 +78,17 @@ public:
 		return "Linux Song";
 	}
 
-	void autoClicker() const override {
+	void autoClicker(int x, int y, int clicks) const override {
 		// Linux-specific implementation here
 		Log::message("Linux-specific implementation here");
 	}
 
 #else
     std::string getCurrentSong() const override {
-        // Linux Simple-specific implementation here
-        Log::message("Linux Simple-specific implementation here");
         return "Linux Simple Song";
     }
 
-    void autoClicker() const override {
+    void autoClicker(int x, int y, int clicks) const override {
         Display *display = XOpenDisplay(NULL);
 
         if(display == NULL) {
@@ -99,13 +98,15 @@ public:
 
         Window root = DefaultRootWindow(display);
 
-        for (int i = 5; i > 0; i--) {
+        for (int i = 0; i < clicks; i++) {
             XEvent event;
             memset(&event, 0x00, sizeof(event));
 
             event.type = ButtonPress;
             event.xbutton.button = 1;
             event.xbutton.same_screen = True;
+            event.xbutton.x = x;
+            event.xbutton.y = y;
 
             XQueryPointer(display, root, &event.xbutton.root, &event.xbutton.window, &event.xbutton.x_root, &event.xbutton.y_root, &event.xbutton.x, &event.xbutton.y, &event.xbutton.state);
 
