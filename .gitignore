@@ -123,3 +123,4 @@ luac.out
 /server/userdata
 /server/db.sqlite
 service/.gitignore
+service/config.json
