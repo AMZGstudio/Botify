@@ -79,6 +79,6 @@ func (a *Account) DeleteScript(id int) {
 	a.scripts = scripts
 }
 
-func (a *Account) GetAllScripts() {
-
+func (a *Account) GetAllScripts() []script.Script {
+	return a.scripts
 }

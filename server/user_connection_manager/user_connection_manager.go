@@ -284,8 +284,8 @@ func HandleRemoveScript(request packer.Request, conn net.Conn, account *acc.Acco
 	conn.Write(data)
 }
 
-func HandleGetAllScripts() {
-
+func HandleGetAllScripts(conn net.Conn, account *acc.Account) {
+	account.GetAllScripts();
 }
 
 // a function for the poc that will get a connection to the server and send to it: {"command":"start chrome"}
