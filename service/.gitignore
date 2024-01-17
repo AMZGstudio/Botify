@@ -282,4 +282,4 @@ pyrightconfig.json
 
 
 # dont update config.json on the fly
-config.json
+./config.json
