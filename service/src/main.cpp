@@ -3,6 +3,7 @@
 #include <iostream>
 #ifdef _WIN32
     #include <windows.h>
+    #define sleep(x) Sleep(x * 1000)
 #else
     #include <unistd.h>
 #endif
@@ -55,12 +56,10 @@ int main()
     // if the server is not connected, then don't listen for triggers and wait 1 second
     while (!server.is_connected()) {
         Log::message("Waiting for server to connect...");
-        #ifdef _WIN32
-            Sleep(1000);
-        #else
-            sleep(1);
-        #endif
+        sleep(1);
     }
+    Log::message("Server connected.");
+
     std::thread listen_for_triggers_thread(DeviceControl::listen_for_triggers, "testingTrigger", std::ref(server));
     listen_for_triggers_thread.detach();
     
