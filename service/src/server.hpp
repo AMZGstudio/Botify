@@ -46,8 +46,8 @@ public:
 	
 	// this is the thread that will run everything connected to the server.
 	// such as authentication, and then listening to the server.
-	void thread_actions(bool& abort);
-	void start_server_thread(bool& abort);
+	void thread_actions();
+	void start_server_thread();
 
     // A function that registers the service to the server, this is only called once 
 	// it returns the service communication ID
@@ -56,4 +56,7 @@ public:
 
 	// A function that sends a trigger to the server
 	void send_trigger(const nlohmann::json& params);
+
+	// is connected to the server
+	bool is_connected();
 };

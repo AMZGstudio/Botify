@@ -33,9 +33,10 @@ std::string getCurrentSong(const std::string& accessToken) {
     system(command.c_str());
     return "";
 }
-
+/*
 int main() {
     std::string accessToken = getEnvVar("spotifyAccessToken");
     getCurrentSong(accessToken);
     return 0;
 }
+*/
