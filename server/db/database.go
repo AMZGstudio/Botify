@@ -70,17 +70,6 @@ func (d *Database) CreateDatabase(path string) {
 	if err != nil {
 		logger.Error(err)
 	}
-
-	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS triggers (id INTEGER PRIMARY KEY, service_id INTEGER, name TEXT, FOREIGN KEY(service_id) REFERENCES services(id))")
-	if err != nil {
-		logger.Error(err)
-	}
-
-	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS trigger_value (trigger_id INTEGER, value_type TEXT, FOREIGN KEY(trigger_id) REFERENCES triggers(id))")
-	if err != nil {
-		logger.Error(err)
-	}
-
 }
 
 func (d *Database) Close() {

@@ -36,7 +36,7 @@ func (a *Account) GetScriptNames() []string {
 	return names
 }
 
-func CreateAccount(user User) Account {
+func LoadAccount(user User) Account {
 	var a Account
 	a.user = user
 	a.id = user.GetId()
@@ -77,4 +77,13 @@ func (a *Account) DeleteScript(id int) {
 		}
 	}
 	a.scripts = scripts
+}
+
+func (a *Account) GetAllScripts() []script.Script {
+	return a.scripts
+
+}
+
+func (a *Account) GetAllServices() []db.Service {
+	return nil
 }
