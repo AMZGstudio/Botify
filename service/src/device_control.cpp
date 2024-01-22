@@ -89,14 +89,16 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
 #else
         external_calls = new LinuxCalls();
 #endif
-        external_calls->autoClicker();
+        external_calls->autoClicker(parameters["x"], parameters["y"], parameters["clicks"]);
     }
 }
 
-void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server& server, bool& abort)
+void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server& server)
 {
     Log::message("Listening for trigger: "+trigger_name);
     ExternalCalls* external_calls;
+    // values array
+    std::vector<std::string> values;
     // find out which system we are on
     #ifdef _WIN32
         external_calls = new WindowsCalls();
@@ -118,10 +120,6 @@ void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server&
         std::string last_song = current_song;
         while (true)
         {
-            if (abort)
-            {
-				break;
-			}
             current_song = external_calls->getCurrentSong();
             if (current_song.length() > 0)
             {
@@ -132,12 +130,35 @@ void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server&
                 Log::message("Song changed from "+last_song+" to "+current_song);
                 last_song = current_song;
 
-                json["triggerName"] = "onSongChange";
-                json["songName"] = current_song;
-                
+                // the json looks like this: {"triggerName": "onSongChange", "values": ["song name"]}
+                json["triggerName"] = trigger_name;
+                // set the values array
+                values.clear();
+                values.push_back(current_song);
+                json["values"] = values;
+
+                // Send the trigger to the server                
                 server.send_trigger(json);
             /*}*/
             sleep(1);
+        }
+    }
+    // a testing trigger that just every 5 seconds sends a trigger
+    if (trigger_name == "testingTrigger")
+    {
+        while (true)
+        {
+            // the json looks like this: {"triggerName": "testingTrigger", "values":["test"]}
+            json["triggerName"] = trigger_name;
+            // set the values array
+            values.clear();
+            values.push_back("test");
+            json["values"] = values;
+
+            // Send the trigger to the server
+            server.send_trigger(json);
+            sleep(5);
+
         }
     }
 }

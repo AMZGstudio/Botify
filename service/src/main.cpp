@@ -1,9 +1,16 @@
+#define WIN32_LEAN_AND_MEAN
+
 #include <iostream>
+#ifdef _WIN32
+    #include <windows.h>
+    #define sleep(x) Sleep(x * 1000)
+#else
+    #include <unistd.h>
+#endif
 #include "server.hpp"
 #include "config_controller.hpp"
 #include "logger.hpp"
 #include "device_control.hpp"
-#include "abort.hpp"
 
 /*
 Programs:
@@ -13,10 +20,6 @@ Programs:
 
 int main() 
 {
-    // bool for aborting threads
-    bool abort = false;
-    std::thread abortThread(abort_thread, std::ref(abort));
-
     std::cout << "Botify Service running...\n\n";
     
     // read config file
@@ -46,13 +49,20 @@ int main()
 
     ConfigController::get_server_addr(ip, port);
     Server server(ip, port, service_id, username, password);
-    server.start_server_thread(std::ref(abort));
+    server.start_server_thread();
 
-    Log::message("Listening on device for events...");
+    //Log::message("Listening on device for events...");
 
-    std::thread listen_for_triggers_thread(DeviceControl::listen_for_triggers, "onSongChange", std::ref(server), std::ref(abort));
+    // if the server is not connected, then don't listen for triggers and wait 1 second
+    while (!server.is_connected()) {
+        Log::message("Waiting for server to connect...");
+        sleep(1);
+    }
+    Log::message("Server connected.");
+
+    std::thread listen_for_triggers_thread(DeviceControl::listen_for_triggers, "testingTrigger", std::ref(server));
     listen_for_triggers_thread.detach();
-
+    
     while (true) 
     {
         std::string command;

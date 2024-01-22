@@ -206,3 +206,23 @@ nlohmann::json ConfigController::get_all_supported_queries()
         return nlohmann::json();
     }
 }
+
+nlohmann::json ConfigController::get_all_supported_triggers()
+{
+    // Read from the config file
+    std::ifstream file(config_file_path);
+    if (!file.is_open()) {
+        return nlohmann::json(); // File not found or unable to open
+    }
+
+    try {
+        nlohmann::json json_data;
+        file >> json_data;
+        
+        return json_data["triggers"];
+
+    } catch (const std::exception& e) {
+        Log::error(e.what(), __LINE__);
+        return nlohmann::json();
+    }
+}

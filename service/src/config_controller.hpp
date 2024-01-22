@@ -28,5 +28,8 @@ public:
     
     // get all the supported actions
     static nlohmann::json get_all_supported_actions();
+
+    // get all the supported triggers
+    static nlohmann::json get_all_supported_triggers();
 };
 

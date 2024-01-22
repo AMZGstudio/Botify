@@ -40,9 +40,27 @@
         "ip": "127.0.0.1",
         "port": 9090
     },
-    "service_communication_id": "H7ruoopgsXptVwi",
+    "service_communication_id": "rUZXf0NA9XvuBSt",
+    "triggers": {
+        "onGPSLocationUpdated": {
+            "values": [
+                "string",
+                "string"
+            ]
+        },
+        "onSongChange": {
+            "values": [
+                "string"
+            ]
+        },
+        "testingTrigger": {
+            "values": [
+                "string"
+            ]
+        }
+    },
     "user": {
-        "password": "pass",
-        "username": "amzg"
+        "password": "test",
+        "username": "test"
     }
 }
