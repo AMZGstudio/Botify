@@ -14,6 +14,7 @@ class Command(enum.Enum):
     REMOVE_SCRIPT = enum.auto()
     ACTIVATE_SCRIPT = enum.auto()
     DISABLE_SCRIPT = enum.auto()
+    GET_SERVICES = enum.auto()
     TRIGGER = enum.auto()
     ACTION = enum.auto()
 

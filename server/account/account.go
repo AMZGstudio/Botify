@@ -81,4 +81,9 @@ func (a *Account) DeleteScript(id int) {
 
 func (a *Account) GetAllScripts() []script.Script {
 	return a.scripts
+
+}
+
+func (a *Account) GetAllServices() []db.Service {
+	return nil
 }

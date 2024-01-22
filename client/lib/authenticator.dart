@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:client/auth_pages/login_page.dart';
 import 'package:client/home_pages/home.dart';
-import 'package:client/shared_data.dart';
+import 'package:client/objects/shared_data.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -23,8 +23,10 @@ class _AuthenticatorState extends State<Authenticator> {
   Widget build(BuildContext context) {
 
     final data = Provider.of<SharedData>(context);
-    connectToServer(data);
-    
+    if (!data.isAuthenticated) {
+      connectToServer(data);
+    }
+
     if (data.isAuthenticated) {
       return const MyHomePage();
     }

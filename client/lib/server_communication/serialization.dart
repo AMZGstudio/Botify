@@ -6,12 +6,12 @@ enum Commands {
   signup,
   authenticate,
   uploadScript,
-  getScript,
-  getScriptList,
+  getAllScript,
   editScript,
   removeScript,
   activateScript,
   disableScript,
+  getServices,
   trigger,
   action,
 }
@@ -31,8 +31,8 @@ Packet createSignupPacket(String username, String password) {
   return Packet(Commands.signup.index, {"username": username, "password": password});
 }
 
-Packet createGetScriptsPacket() {
-  return Packet(Commands.getScript.index, {}); 
+Packet createGetAllScriptsPacket() {
+  return Packet(Commands.getAllScript.index, {}); 
 }
 
 class Serialization {

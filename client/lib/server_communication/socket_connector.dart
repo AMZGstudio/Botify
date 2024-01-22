@@ -5,6 +5,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:client/server_communication/serialization.dart';
+
 class SocketConnector {
   late Socket _socket;
   late StreamController<List<int>> _dataStreamController;
@@ -53,6 +55,16 @@ class SocketConnector {
     _buffer.removeRange(0, length);
     return result;
   }
+
+  Future<Packet> recvPacket() async {
+    var lengthBytes = await recv(4);
+    var length = Serialization.deserializeLength(lengthBytes);
+    
+    var messageBytes = await recv(length);
+    var message = Serialization.deserializeMessage(messageBytes);
+
+    return message;
+  } 
 
   void close() {
     _socket.close();

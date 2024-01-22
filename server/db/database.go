@@ -70,7 +70,6 @@ func (d *Database) CreateDatabase(path string) {
 	if err != nil {
 		logger.Error(err)
 	}
-
 }
 
 func (d *Database) Close() {

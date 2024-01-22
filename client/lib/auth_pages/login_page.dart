@@ -1,5 +1,5 @@
 import 'package:client/server_communication/serialization.dart';
-import 'package:client/shared_data.dart';
+import 'package:client/objects/shared_data.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 class LoginPage extends StatefulWidget {
@@ -18,11 +18,7 @@ class _LoginPageState extends State<LoginPage> {
     print('Logging in with username: $username and password: $password');
 
     data.socket.send(Serialization.serializeMessage(createLoginPacket(username, password)));
-    var lengthBytes = await data.socket.recv(4);
-    var length = Serialization.deserializeLength(lengthBytes);
-    
-    var messageBytes = await data.socket.recv(length);
-    var message = Serialization.deserializeMessage(messageBytes);
+    var message = await data.socket.recvPacket();
 
     print(message.code);
     print(message.data);
