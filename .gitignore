@@ -20,10 +20,6 @@
 *.dylib
 *.dll
 
-# Fortran module files
-*.mod
-*.smod
-
 # Compiled Static libraries
 *.lai
 *.la
@@ -122,3 +118,5 @@ luac.out
 /.vscode
 /server/userdata
 /server/db.sqlite
+service/.gitignore
+service/config.json

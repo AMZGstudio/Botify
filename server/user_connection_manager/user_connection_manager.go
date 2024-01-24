@@ -18,12 +18,12 @@ const (
 	SIGNUP
 	AUTHENTICATE
 	UPLOAD_SCRIPT
-	GET_SCRIPT
-	GET_SCRIPT_LIST
+	GET_ALL_SCRIPTS
 	EDIT_SCRIPT
 	REMOVE_SCRIPT
 	ACTIVATE_SCRIPT
 	DISABLE_SCRIPT
+	GET_SERVICES
 	TRIGGER
 	ACTION
 )
@@ -99,6 +99,22 @@ func HandleConnection(conn net.Conn) {
 				logger.Warn("Client attempted to remove a script while not signed in.")
 				unauthorizedAccess(conn)
 			}
+
+		case GET_ALL_SCRIPTS:
+			if account.GetUser().IsConfirmed() {
+				HandleGetAllScripts(conn, &account)
+			} else {
+				logger.Warn("Client attempted to view scripts while not signed in.")
+				unauthorizedAccess(conn)
+			}
+
+		case GET_SERVICES:
+			if account.GetUser().IsConfirmed() {
+				HandleGetAllServices(conn, &account)
+			} else {
+				logger.Warn("Client attempted to view services while not signed in.")
+				unauthorizedAccess(conn)
+			}
 		}
 	}
 }
@@ -118,7 +134,7 @@ func HandleLogin(request packer.Request, conn net.Conn, account *acc.Account) {
 
 	user.Logout()
 	user = acc.Login(strUsername, strPassword)
-	*account = acc.CreateAccount(user)
+	*account = acc.LoadAccount(user)
 
 	// serialize the response
 	var response packer.Response
@@ -162,7 +178,7 @@ func HandleSignup(request packer.Request, conn net.Conn, account *acc.Account) {
 
 	user.Logout()
 	user.Signup(strUsername, strPassword, strEmail, strPhone, strConnectionType)
-	*account = acc.CreateAccount(user)
+	*account = acc.LoadAccount(user)
 
 	// serialize the response
 	var response packer.Response
@@ -267,6 +283,70 @@ func HandleRemoveScript(request packer.Request, conn net.Conn, account *acc.Acco
 	response.Code = REMOVE_SCRIPT
 	response.Data = make(map[string]interface{})
 	response.Data["confirmed"] = true
+
+	// serialize the response
+	data, _ := packer.Serialize(response)
+
+	// send the response
+	conn.Write(data)
+}
+
+func getCodeFromFile(filePath string) string {
+	// Add error handling as needed
+	fileData, err := os.ReadFile(filePath)
+	if err != nil {
+		// Handle error (e.g., log it or return a default value)
+		return "Error: Unable to read file"
+	}
+	return string(fileData)
+}
+
+func HandleGetAllScripts(conn net.Conn, account *acc.Account) {
+	var response packer.Response
+	response.Data = make(map[string]interface{}) // Initialize response.Data as a map
+	scripts := account.GetAllScripts()
+
+	var scriptData []map[string]interface{}
+
+	for _, s := range scripts {
+
+		scriptInfo := map[string]interface{}{
+			"id":          s.GetId(),
+			"name":        s.GetName(),
+			"description": s.GetDescription(),
+			"code":        getCodeFromFile(s.GetPath()),
+		}
+		scriptData = append(scriptData, scriptInfo)
+	}
+
+	response.Data["scripts"] = scriptData
+
+	// serialize the response
+	data, _ := packer.Serialize(response)
+
+	// send the response
+	conn.Write(data)
+}
+
+func HandleGetAllServices(conn net.Conn, account *acc.Account) {
+	var response packer.Response
+	response.Data = make(map[string]interface{}) // Initialize response.Data as a map
+	services := account.GetAllScripts()
+
+	var servicesData []map[string]interface{}
+
+	for _, s := range services {
+
+		scriptInfo := map[string]interface{}{
+			"id":          s.GetId(),
+			"name":        s.GetName(),
+			"description": s.GetDescription(),
+			"code":        getCodeFromFile(s.GetPath()),
+		}
+		servicesData = append(servicesData, scriptInfo)
+	}
+
+	response.Data["services"] = servicesData
 
 	// serialize the response
 	data, _ := packer.Serialize(response)
