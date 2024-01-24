@@ -321,7 +321,6 @@ func HandleGetAllScripts(conn net.Conn, account *acc.Account) {
 
 	response.Data["scripts"] = scriptData
 
-	print(response.Data)
 	// serialize the response
 	data, _ := packer.Serialize(response)
 
@@ -349,7 +348,6 @@ func HandleGetAllServices(conn net.Conn, account *acc.Account) {
 
 	response.Data["services"] = servicesData
 
-	print(response.Data)
 	// serialize the response
 	data, _ := packer.Serialize(response)
 

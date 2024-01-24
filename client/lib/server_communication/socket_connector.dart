@@ -45,13 +45,19 @@ class SocketConnector {
   }
 
   Future<List<int>> recv(int length) async {
-    while (_buffer.length < length) {
-      await _dataStreamController.stream.first;
-    }
+    try {
+      while (_buffer.length < length) {
+        await _dataStreamController.stream.first;
+      }
 
-    final List<int> result = _buffer.sublist(0, length);
-    _buffer.removeRange(0, length);
-    return result;
+      final List<int> result = _buffer.sublist(0, length);
+      _buffer.removeRange(0, length);
+      return result;
+    }
+    catch (e) {
+      print(e);
+      return [];
+    }
   }
 
   Future<Packet> recvPacket() async {

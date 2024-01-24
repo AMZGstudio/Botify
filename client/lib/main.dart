@@ -19,16 +19,26 @@ class MyApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           title: 'Botify Client',
           theme: ThemeData(
-            useMaterial3: false,
+          textTheme: Theme.of(context).textTheme.apply(
+              fontSizeFactor: 0.9,
+              fontSizeDelta: 0.0,
+            ),
+            useMaterial3: true,
             colorScheme: ColorScheme.fromSeed(
                     seedColor: Colors.lightBlue, brightness: Brightness.light)
-                .copyWith(primary: Color.fromARGB(255, 57, 234, 81)),
+                .copyWith(primary: Color.fromARGB(255, 63, 152, 75)),
           ),
+
           darkTheme: ThemeData(
+            textTheme: Theme.of(context).textTheme.apply(
+              fontSizeFactor: 0.9,
+              fontSizeDelta: 0.0,
+              bodyColor: Colors.white
+            ),
             useMaterial3: true,
             colorScheme: ColorScheme.fromSeed(
                     seedColor: Colors.lightBlue, brightness: Brightness.dark)
-                .copyWith(primary: const Color.fromARGB(255, 57, 234, 81)),
+                .copyWith(primary: const Color.fromARGB(255, 63, 152, 75)),
           ),
           home: const Authenticator(),
         ));

@@ -53,6 +53,18 @@ class _ScriptsPageState extends State<ScriptsPage> {
           appBar: AppBar(
             //backgroundColor: Theme.of(context).colorScheme.inversePrimary,
             title: const Text("Scripts"),
+            actions: [
+              IconButton(
+                tooltip: "Add script",
+              icon: Icon(Icons.add_outlined),
+              onPressed: () {
+                // Handle the plus icon action here
+                // You can navigate to a new screen or perform any other action
+                // For example, you can show a dialog, navigate to a new screen, etc.
+                addScript();
+              },
+            ),
+            ],
           ),
           body: SizedBox(
               height: 200, // Set a fixed height for the cards
@@ -110,7 +122,6 @@ class _ScriptsPageState extends State<ScriptsPage> {
               floatingActionButton: FloatingActionButton.extended(
                 label: const Text("Add Script"),
                 onPressed: addScript,
-                tooltip: 'Increment',
                 icon: const Icon(Icons.add),
               ),
             );
