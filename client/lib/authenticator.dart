@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:client/auth_pages/login_page.dart';
 import 'package:client/home_pages/home.dart';
 import 'package:client/objects/shared_data.dart';
@@ -14,14 +12,12 @@ class Authenticator extends StatefulWidget {
 }
 
 class _AuthenticatorState extends State<Authenticator> {
-  
   void connectToServer(SharedData data) async {
     data.socket.connect();
   }
 
   @override
   Widget build(BuildContext context) {
-
     final data = Provider.of<SharedData>(context);
     if (!data.isAuthenticated) {
       connectToServer(data);
@@ -29,8 +25,7 @@ class _AuthenticatorState extends State<Authenticator> {
 
     if (data.isAuthenticated) {
       return const MyHomePage();
-    }
-    else {
+    } else {
       return const LoginPage();
     }
   }

@@ -24,19 +24,25 @@ class Packet {
 }
 
 Packet createLoginPacket(String username, String password) {
-  return Packet(Commands.login.index, {"username": username, "password": password});
+  return Packet(
+      Commands.login.index, {"username": username, "password": password});
 }
 
 Packet createSignupPacket(String username, String password) {
-  return Packet(Commands.signup.index, {"username": username, "password": password});
+  return Packet(
+      Commands.signup.index, {"username": username, "password": password});
 }
 
 Packet createGetAllScriptsPacket() {
-  return Packet(Commands.getAllScript.index, {}); 
+  return Packet(Commands.getAllScript.index, {});
 }
 
-class Serialization {
+Packet createGetAllServicesPacket() {
+  return Packet(Commands.getServices.index, {});
+}
 
+
+class Serialization {
   static List<int> serializeMessage(Packet packet) {
     Map<String, dynamic> data = {
       "code": packet.code,
@@ -48,13 +54,14 @@ class Serialization {
         .buffer
         .asUint8List(0, Uint32List.bytesPerElement)
         .toList(growable: false);
-    
+
     lenInBytes[0] = msg.length;
     List<int> dataInBytes = utf8.encode(msg);
 
     List<int> msgSerialized = lenInBytes + dataInBytes;
     return msgSerialized;
   }
+
   static int deserializeLength(List<int> lengthBytes) {
     int msgLen = lengthBytes[3] +
         (lengthBytes[2] << 8) +
@@ -63,6 +70,7 @@ class Serialization {
 
     return msgLen;
   }
+
   static Packet deserializeMessage(List<int> messageData) {
     String data = utf8.decode(messageData, allowMalformed: true);
 
