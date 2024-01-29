@@ -15,8 +15,9 @@ $(BUILD_DIR)/$(TARGET): $(OBJS)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) $^ -o $@ $(LIBS)
 
 $(BUILD_DIR)/%.o: $(SRC_DIR)/%.cpp
-	(C:&(mkdir $(BUILD_DIR) 2>&1))&
+	if not exist "$(BUILD_DIR)" mkdir $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
+
 
 -include $(DEPS)
 

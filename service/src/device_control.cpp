@@ -12,6 +12,7 @@
 #include "config_controller.hpp"
 #include "external_calls.hpp"
 
+
 void start_program(const std::string& path)
 {
     // Execute the path using system()
@@ -91,6 +92,22 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
 #endif
         external_calls->autoClicker(parameters["x"], parameters["y"], parameters["clicks"]);
     }
+
+    if (query_name == "getBattaryLevel")
+    {
+        ExternalCalls* external_calls;
+#ifdef _WIN32
+        external_calls = new WindowsCalls();
+#else
+        external_calls = new LinuxCalls();
+#endif
+
+        int result =  external_calls->getBattaryLevel();
+
+        // convert the int to a string
+        std::string value = std::to_string(result);
+        return value;
+    }
 }
 
 void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server& server)
@@ -144,7 +161,7 @@ void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server&
         }
     }
     // a testing trigger that just every 5 seconds sends a trigger
-    if (trigger_name == "testingTrigger")
+    else if (trigger_name == "testingTrigger")
     {
         while (true)
         {

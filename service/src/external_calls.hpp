@@ -2,9 +2,9 @@
 #include "logger.hpp"
 #include <string>
 #include <array>
-#include <iostream>
 #include <memory>
 #include <stdio.h>
+#include <stdexcept>
 #ifdef _WIN32
     #include <windows.h>
     #include <tchar.h>
@@ -14,10 +14,12 @@
     #include <unistd.h>
 #endif
 
+
 class ExternalCalls {
 public:
     virtual std::string getCurrentSong() const = 0; // Pure virtual function
     virtual void autoClicker(int x, int y, int clicks) const = 0; // Pure virtual function
+    virtual int getBattaryLevel() const = 0; // Pure virtual function
 };
 
 class WindowsCalls : public ExternalCalls {
@@ -55,6 +57,13 @@ public:
     void moveMouse(int x, int y) const {
         SetCursorPos(x, y);
     }
+
+    int getBattaryLevel() const override {
+        // use the BatteryLifePercent function to get the battery status
+        SYSTEM_POWER_STATUS status;
+        int result = static_cast<int>(status.BatteryLifePercent);
+        return result;
+    }
 #else
     std::string getCurrentSong() const override {
 		// Windows-specific implementation here
@@ -66,10 +75,29 @@ public:
 		// Windows-specific implementation here
 		Log::message("Windows-specific implementation here");
 	}
+
+    int getBattaryLevel() const override {
+        // Windows-specific implementation here
+        Log::message("Windows-specific implementation here");
+        return 0;
+    }
 #endif
 };
 
 class LinuxCalls : public ExternalCalls {
+private:
+    std::string exec(const char* cmd) const {
+        std::array<char, 128> buffer;
+        std::string result;
+        std::unique_ptr<FILE, decltype(&pclose)> pipe(popen(cmd, "r"), pclose);
+        if (!pipe) {
+            throw std::runtime_error("popen() failed!");
+        }
+        while (fgets(buffer.data(), buffer.size(), pipe.get()) != nullptr) {
+            result += buffer.data();
+        }
+        return result;
+    }
 public:
 #ifdef _WIN32
     std::string getCurrentSong() const override {
@@ -82,6 +110,13 @@ public:
 		// Linux-specific implementation here
 		Log::message("Linux-specific implementation here");
 	}
+
+    int getBattaryLevel() const override {
+        // Linux-specific implementation here
+        Log::message("Linux-specific implementation here");
+        return 0;
+    }
+
 
 #else
     std::string getCurrentSong() const override {
@@ -132,6 +167,27 @@ public:
 
             usleep(100000);
         }
+    }
+
+    int getBattaryLevel() const override {
+        // call this command line command to get the battery level
+        // first we need to identify the directory is BAT0 or BAT1
+        std::string command = "ls /sys/class/power_supply/";
+        std::string result = exec(command.c_str());
+        std::string batteryDirectory = "";
+
+        if (result.find("BAT0") != std::string::npos) {
+            batteryDirectory = "BAT0";
+        } else if (result.find("BAT1") != std::string::npos) {
+            batteryDirectory = "BAT1";
+        } else {
+            return 0;
+        }
+
+        // now we can get the battery level
+        command = "cat /sys/class/power_supply/"+batteryDirectory+"/capacity";
+        result = exec(command.c_str());
+        return std::stoi(result);
     }
 #endif
 };

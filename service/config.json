@@ -34,6 +34,12 @@
                 "programName"
             ],
             "return": "bool"
+        },
+        "getBattaryLevel": {
+            "params": [
+                "precentage"
+            ],
+            "return": "int"
         }
     },
     "server": {
