@@ -7,6 +7,7 @@ import (
 	"botify/main/db"
 	"botify/main/logger"
 	"botify/main/networking"
+	obj "botify/main/objects"
 	"botify/main/packer"
 	"errors"
 	"fmt"
@@ -26,7 +27,7 @@ const (
 )
 
 type ConnectedService struct {
-	Service    db.Service
+	Service    obj.Service
 	connection net.Conn
 
 	// outgoing messages (Responses to the client)
@@ -95,7 +96,7 @@ func RemoveServiceFromConnectedServices(conn net.Conn) {
 	ServiceMutex.Unlock()
 }
 
-func handleRegistration(conn net.Conn, service *db.Service, data *packer.Request) {
+func handleRegistration(conn net.Conn, service *obj.Service, data *packer.Request) {
 	address := strings.Split(conn.RemoteAddr().String(), ":")
 	service.IP = address[0]
 	service.Port, _ = strconv.Atoi(address[1])
@@ -216,7 +217,7 @@ func handleRegistration(conn net.Conn, service *db.Service, data *packer.Request
 	conn.Write(responseSerialized)
 }
 
-func handleSignIn(conn net.Conn, service *db.Service, data *packer.Request) {
+func handleSignIn(conn net.Conn, service *obj.Service, data *packer.Request) {
 	service.IP, service.Port = getIPandPORT(conn)
 	service.ConnectionCode = fmt.Sprint(data.Data["communication_id"])
 	success := db.SharedDatabase.UpdateService(service.ConnectionCode, service.IP, service.Port)
@@ -260,7 +261,7 @@ func handleSignIn(conn net.Conn, service *db.Service, data *packer.Request) {
 }
 
 // either trigger or query being sent to the server
-func addIncomingData(conn net.Conn, service *db.Service) {
+func addIncomingData(conn net.Conn, service *obj.Service) {
 	length := networking.ReadLength(conn)
 	bytes := networking.ReadSize(conn, length)
 
@@ -281,7 +282,7 @@ func addIncomingData(conn net.Conn, service *db.Service) {
 func HandleConnection(conn net.Conn) {
 	defer conn.Close()
 
-	var service db.Service
+	var service obj.Service
 
 	for {
 		length := networking.ReadLength(conn)
@@ -387,7 +388,7 @@ func receiveFromIncomingPackets(connectionCode string, TriggerOrQuery int, name 
 	}
 }
 
-func SendActionToService(action db.Action, parameters map[string]string, serviceConnectionCode string) {
+func SendActionToService(action obj.Action, parameters map[string]string, serviceConnectionCode string) {
 	var request packer.RequestAction
 
 	request.Code = ACTION
@@ -407,7 +408,7 @@ func SendActionToService(action db.Action, parameters map[string]string, service
 }
 
 // it will return a string for now, but that string will be converted into an int/bool/string on the other side
-func SendQueryToService(query db.Query, parameters map[string]string, serviceConnectionCode string) string {
+func SendQueryToService(query obj.Query, parameters map[string]string, serviceConnectionCode string) string {
 	var request packer.RequestQuery
 
 	request.Code = QUERY
@@ -433,7 +434,7 @@ func SendQueryToService(query db.Query, parameters map[string]string, serviceCon
 	return packet.Data["query_data"].(string)
 }
 
-func WaitForTriggerFromService(trigger db.Trigger, serviceConnectionCode string) []string {
+func WaitForTriggerFromService(trigger obj.Trigger, serviceConnectionCode string) []string {
 	packet, err := receiveFromIncomingPackets(serviceConnectionCode, TRIGGER, trigger.Name)
 	if err != nil {
 		logger.Error(err)

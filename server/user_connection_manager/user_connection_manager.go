@@ -53,7 +53,7 @@ func HandleConnection(conn net.Conn) {
 	defer conn.Close()
 
 	// create a user
-	var account acc.Account
+	var user acc.User
 
 	for {
 
@@ -70,12 +70,13 @@ func HandleConnection(conn net.Conn) {
 
 		switch request.Code {
 		case LOGIN:
-			HandleLogin(request, conn, &account)
+			HandleLogin(request, conn, &user)
 
 		case SIGNUP:
-			HandleSignup(request, conn, &account)
+			HandleSignup(request, conn, &user)
 
 		case UPLOAD_SCRIPT:
+			account := acc.LoadAccount(user)
 			if account.GetUser().IsConfirmed() {
 				HandleUploadScript(request, conn, &account)
 			} else {
@@ -85,6 +86,7 @@ func HandleConnection(conn net.Conn) {
 
 		// edit a script
 		case EDIT_SCRIPT:
+			account := acc.LoadAccount(user)
 			if account.GetUser().IsConfirmed() {
 				HandleUploadScript(request, conn, &account)
 			} else {
@@ -93,6 +95,7 @@ func HandleConnection(conn net.Conn) {
 			}
 
 		case REMOVE_SCRIPT:
+			account := acc.LoadAccount(user)
 			if account.GetUser().IsConfirmed() {
 				HandleRemoveScript(request, conn, &account)
 			} else {
@@ -101,6 +104,7 @@ func HandleConnection(conn net.Conn) {
 			}
 
 		case GET_ALL_SCRIPTS:
+			account := acc.LoadAccount(user)
 			if account.GetUser().IsConfirmed() {
 				HandleGetAllScripts(conn, &account)
 			} else {
@@ -109,6 +113,7 @@ func HandleConnection(conn net.Conn) {
 			}
 
 		case GET_SERVICES:
+			account := acc.LoadAccount(user)
 			if account.GetUser().IsConfirmed() {
 				HandleGetAllServices(conn, &account)
 			} else {
@@ -119,7 +124,7 @@ func HandleConnection(conn net.Conn) {
 	}
 }
 
-func HandleLogin(request packer.Request, conn net.Conn, account *acc.Account) {
+func HandleLogin(request packer.Request, conn net.Conn, user *acc.User) {
 	// get the username and the password
 	var username = request.Data["username"]
 	var password = request.Data["password"]
@@ -130,18 +135,18 @@ func HandleLogin(request packer.Request, conn net.Conn, account *acc.Account) {
 	logger.UserLog("handling login of user: " + strUsername + " with password: " + strPassword)
 
 	// create a user
-	var user acc.User
+	//var user acc.User
 
-	user.Logout()
-	user = acc.Login(strUsername, strPassword)
-	*account = acc.LoadAccount(user)
+	*user = acc.Login(strUsername, strPassword)
+
+	account := acc.LoadAccount(*user)
 
 	// serialize the response
 	var response packer.Response
 	response.Code = LOGIN
 	response.Data = make(map[string]interface{})
 	response.Data["confirmed"] = user.IsConfirmed()
-	response.Data["id"] = account.GetId()
+	response.Data["id"] = account.GetUser().GetId()
 	response.Data["scripts"] = account.GetScriptNames()
 	response.Data["username"] = user.GetUsername()
 
@@ -158,7 +163,7 @@ func HandleLogin(request packer.Request, conn net.Conn, account *acc.Account) {
 
 }
 
-func HandleSignup(request packer.Request, conn net.Conn, account *acc.Account) {
+func HandleSignup(request packer.Request, conn net.Conn, user *acc.User) {
 	// get the username and the password
 	var username = request.Data["username"]
 	var password = request.Data["password"]
@@ -174,18 +179,17 @@ func HandleSignup(request packer.Request, conn net.Conn, account *acc.Account) {
 	logger.UserLog("handling signup of user: " + strUsername + " with password: " + strPassword)
 
 	// create a user
-	var user acc.User
 
-	user.Logout()
-	user.Signup(strUsername, strPassword, strEmail, strPhone, strConnectionType)
-	*account = acc.LoadAccount(user)
+	*user = acc.Signup(strUsername, strPassword, strEmail, strPhone, strConnectionType)
+
+	account := acc.LoadAccount(*user)
 
 	// serialize the response
 	var response packer.Response
 	response.Code = SIGNUP
 	response.Data = make(map[string]interface{})
 	response.Data["confirmed"] = user.IsConfirmed()
-	response.Data["id"] = account.GetId()
+	response.Data["id"] = account.GetUser().GetId()
 	response.Data["scripts"] = account.GetScriptNames()
 	response.Data["username"] = user.GetUsername()
 
@@ -311,10 +315,10 @@ func HandleGetAllScripts(conn net.Conn, account *acc.Account) {
 	for _, s := range scripts {
 
 		scriptInfo := map[string]interface{}{
-			"id":          s.GetId(),
-			"name":        s.GetName(),
-			"description": s.GetDescription(),
-			"code":        getCodeFromFile(s.GetPath()),
+			"id":          s.Id,
+			"name":        s.Name,
+			"description": s.Description,
+			"code":        getCodeFromFile(s.Path),
 		}
 		scriptData = append(scriptData, scriptInfo)
 	}
@@ -331,17 +335,18 @@ func HandleGetAllScripts(conn net.Conn, account *acc.Account) {
 func HandleGetAllServices(conn net.Conn, account *acc.Account) {
 	var response packer.Response
 	response.Data = make(map[string]interface{}) // Initialize response.Data as a map
-	services := account.GetAllScripts()
+	services := account.GetAllServices()
 
 	var servicesData []map[string]interface{}
 
 	for _, s := range services {
 
 		scriptInfo := map[string]interface{}{
-			"id":          s.GetId(),
-			"name":        s.GetName(),
-			"description": s.GetDescription(),
-			"code":        getCodeFromFile(s.GetPath()),
+			"id":   s.ID,
+			"uid":  s.UserID,
+			"port": s.Port,
+			"ip":   s.IP,
+			"name": s.Name,
 		}
 		servicesData = append(servicesData, scriptInfo)
 	}

@@ -59,21 +59,17 @@ func Login(username string, password string) User {
 	return u
 }
 
-func (u *User) Logout() {
-	// reset everything
-	u.username = ""
-	u.password = ""
-	u.confirmed = false
-	u.id = -1
-}
-
 // create a user
-func (u *User) Signup(username string, password string, email string, phone string, connectionType string) {
+func Signup(username string, password string, email string, phone string, connectionType string) User {
+
+	var u User
+
 	// check if the username is available
 	if !db.SharedDatabase.IsUsernameAvailable(username) {
 		u.confirmed = false
-		return
+		return u
 	}
+
 	// hash the password
 	hasher := sha256.New()
 	hasher.Write([]byte(password))
@@ -89,6 +85,16 @@ func (u *User) Signup(username string, password string, email string, phone stri
 	if u.id == -1 {
 		u.confirmed = false
 	}
+
+	return u
+}
+
+func (u *User) Logout() {
+	// reset everything
+	u.username = ""
+	u.password = ""
+	u.confirmed = false
+	u.id = -1
 }
 
 // create folders for the user

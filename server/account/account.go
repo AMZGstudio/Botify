@@ -3,35 +3,32 @@ package account
 import (
 	"botify/main/db"
 	"botify/main/logger"
-	"botify/main/script"
+	obj "botify/main/objects"
 	"os"
 	"strconv"
 )
 
 type Account struct {
-	id      int
-	user    User
-	scripts []script.Script
+	user User
+
+	scripts  []obj.Script
+	services []obj.Service
 }
 
 // ------ Account functions ------
-
-func (a *Account) GetId() int {
-	return a.id
-}
 
 func (a *Account) GetUser() *User {
 	return &a.user
 }
 
-func (a *Account) GetScripts() []script.Script {
+func (a *Account) GetScripts() []obj.Script {
 	return a.scripts
 }
 
 func (a *Account) GetScriptNames() []string {
 	var names []string
 	for _, s := range a.scripts {
-		names = append(names, s.GetName())
+		names = append(names, s.Name)
 	}
 	return names
 }
@@ -39,14 +36,21 @@ func (a *Account) GetScriptNames() []string {
 func LoadAccount(user User) Account {
 	var a Account
 	a.user = user
-	a.id = user.GetId()
+	a.user.id = user.GetId()
 
-	ids := db.SharedDatabase.GetScriptIdsFromUid(a.id)
+	ids := db.SharedDatabase.GetScriptIdsFromUid(a.user.id)
 
 	for _, id := range ids {
-		id, uid, name, description, path := db.SharedDatabase.GetScriptData(id)
-		s := script.CreateScript(uid, id, name, description, path)
-		a.scripts = append(a.scripts, s)
+		service := db.SharedDatabase.GetScript(id)
+		a.scripts = append(a.scripts, service)
+	}
+
+	var services []obj.Service
+
+	serviceCodes := db.SharedDatabase.GetServicesConnectionCodesFromUID(a.user.id)
+	for _, code := range serviceCodes {
+		service, _ := db.SharedDatabase.GetServiceFromConnectionID(code)
+		services = append(services, service)
 	}
 
 	return a
@@ -55,9 +59,8 @@ func LoadAccount(user User) Account {
 // ------ Script functions ------
 
 func (a *Account) AddScript(name string, description string, path string) {
-	id := db.SharedDatabase.AddScript(a.id, name, description, path)
-	s := script.CreateScript(a.id, id, name, description, path)
-	a.scripts = append(a.scripts, s)
+	script := db.SharedDatabase.CreateScript(a.user.id, name, description, path)
+	a.scripts = append(a.scripts, script)
 }
 
 func (a *Account) DeleteScript(id int) {
@@ -70,20 +73,20 @@ func (a *Account) DeleteScript(id int) {
 
 	db.SharedDatabase.DeleteScript(id)
 
-	var scripts []script.Script
+	var scripts []obj.Script
 	for _, s := range a.scripts {
-		if s.GetId() != id {
+		if s.Id != id {
 			scripts = append(scripts, s)
 		}
 	}
 	a.scripts = scripts
 }
 
-func (a *Account) GetAllScripts() []script.Script {
+func (a *Account) GetAllScripts() []obj.Script {
 	return a.scripts
 
 }
 
-func (a *Account) GetAllServices() []db.Service {
+func (a *Account) GetAllServices() []obj.Service {
 	return nil
 }

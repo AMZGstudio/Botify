@@ -2,6 +2,7 @@ package db
 
 import (
 	"botify/main/logger"
+	obj "botify/main/objects"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -234,7 +235,7 @@ func (d *Database) DeleteUser(id int) {
 
 // ------ Script functions ------
 
-func (d *Database) AddScript(uid int, name string, description string, path string) int {
+func (d *Database) CreateScript(uid int, name string, description string, path string) obj.Script {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 
@@ -248,7 +249,13 @@ func (d *Database) AddScript(uid int, name string, description string, path stri
 	}
 
 	id, _ := result.LastInsertId()
-	return int(id)
+	return obj.Script{
+		Uid:         uid,
+		Name:        name,
+		Description: description,
+		Path:        path,
+		Id:          int(id),
+	}
 }
 
 func (d *Database) GetScriptIdsFromUid(uid int) []int {
@@ -275,7 +282,31 @@ func (d *Database) GetScriptIdsFromUid(uid int) []int {
 	return ids
 }
 
-func (d *Database) GetScriptData(id int) (int, int, string, string, string) {
+func (d *Database) GetServicesConnectionCodesFromUID(uid int) []string {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	rows, err := d.db.Query("SELECT connection_code FROM services WHERE uid = ?", uid)
+	if err != nil {
+		logger.Error(err)
+	}
+
+	var codes []string
+	var code string
+	for rows.Next() {
+		rows.Scan(&code)
+		codes = append(codes, code)
+	}
+
+	rows.Close()
+	return codes
+}
+
+func (d *Database) GetScript(id int) obj.Script {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 
@@ -288,16 +319,26 @@ func (d *Database) GetScriptData(id int) (int, int, string, string, string) {
 		logger.Error(err)
 	}
 
+	var scriptID int
 	var uid int
 	var name string
 	var description string
 	var path string
+
 	for rows.Next() {
-		rows.Scan(&id, &uid, &name, &description, &path)
+		rows.Scan(&scriptID, &uid, &name, &description, &path)
+	}
+
+	script := obj.Script{
+		Id:          id,
+		Uid:         uid,
+		Name:        name,
+		Description: description,
+		Path:        path,
 	}
 
 	rows.Close()
-	return id, uid, name, description, path
+	return script
 }
 
 func (d *Database) DeleteScript(id int) {
@@ -456,7 +497,7 @@ func (d *Database) AddTriggerToService(serviceCode string, triggerName string, t
 }
 
 // name does not need to be passed in.
-func (d *Database) GetServicesActions(serviceCode string, nameOptional string) []Action {
+func (d *Database) GetServicesActions(serviceCode string, nameOptional string) []obj.Action {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 
@@ -478,11 +519,11 @@ func (d *Database) GetServicesActions(serviceCode string, nameOptional string) [
 		logger.Error(err)
 	}
 
-	var actions []Action
+	var actions []obj.Action
 
 	// loop through all the results, and append then to the array
 	for rows.Next() {
-		var action Action
+		var action obj.Action
 
 		rows.Scan(&action.ID, &action.ServiceID, &action.Name)
 		actions = append(actions, action)
@@ -512,7 +553,7 @@ func (d *Database) GetServicesActions(serviceCode string, nameOptional string) [
 	return actions
 }
 
-func (d *Database) GetServicesQueries(serviceCode string, nameOptional string) []Query {
+func (d *Database) GetServicesQueries(serviceCode string, nameOptional string) []obj.Query {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 
@@ -534,13 +575,13 @@ func (d *Database) GetServicesQueries(serviceCode string, nameOptional string) [
 		logger.Error(err)
 	}
 
-	var queries []Query
+	var queries []obj.Query
 
 	// loop through all the results, and append then to the array
 	for rows.Next() {
-		var query Query
+		var query obj.Query
 
-		rows.Scan(&query.ID, &query.ServiceID, &query.Name, &query.returnType)
+		rows.Scan(&query.ID, &query.ServiceID, &query.Name, &query.ReturnType)
 		queries = append(queries, query)
 	}
 
@@ -568,7 +609,7 @@ func (d *Database) GetServicesQueries(serviceCode string, nameOptional string) [
 	return queries
 }
 
-func (d *Database) GetServicesTriggers(serviceCode string, nameOptional string) []Trigger {
+func (d *Database) GetServicesTriggers(serviceCode string, nameOptional string) []obj.Trigger {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 
@@ -590,11 +631,11 @@ func (d *Database) GetServicesTriggers(serviceCode string, nameOptional string) 
 		logger.Error(err)
 	}
 
-	var triggers []Trigger
+	var triggers []obj.Trigger
 
 	// loop through all the results, and append then to the array
 	for rows.Next() {
-		var trigger Trigger
+		var trigger obj.Trigger
 
 		rows.Scan(&trigger.ID, &trigger.ServiceID, &trigger.Name)
 		triggers = append(triggers, trigger)
@@ -624,7 +665,7 @@ func (d *Database) GetServicesTriggers(serviceCode string, nameOptional string) 
 	return triggers
 }
 
-func (d *Database) GetAllServices() []Service {
+func (d *Database) GetAllServices() []obj.Service {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 
@@ -637,10 +678,10 @@ func (d *Database) GetAllServices() []Service {
 		logger.Error(err)
 	}
 
-	var services []Service
+	var services []obj.Service
 
 	for rows.Next() {
-		var service Service
+		var service obj.Service
 
 		rows.Scan(&service.ID, &service.UserID, &service.Name, &service.ConnectionCode, &service.IP, &service.Port)
 		services = append(services, service)
@@ -650,7 +691,7 @@ func (d *Database) GetAllServices() []Service {
 	return services
 }
 
-func (d *Database) GetServiceFromConnectionID(code string) (Service, error) {
+func (d *Database) GetServiceFromConnectionID(code string) (obj.Service, error) {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 
@@ -661,17 +702,17 @@ func (d *Database) GetServiceFromConnectionID(code string) (Service, error) {
 	// get the name from the id
 	rows, err := d.db.Query("SELECT * FROM services WHERE connection_code = ?", code)
 	if err != nil {
-		return Service{}, err
+		return obj.Service{}, err
 	}
 
 	// check if the id exists
-	var service Service
+	var service obj.Service
 
 	exists := rows.Next()
 	if exists {
 		rows.Scan(&service.ID, &service.UserID, &service.Name, &service.ConnectionCode, &service.IP, &service.Port)
 	} else {
-		return Service{}, errors.New("Service doesn't exist")
+		return obj.Service{}, errors.New("Service doesn't exist")
 	}
 	rows.Close()
 	return service, nil
