@@ -49,7 +49,7 @@ class _MyHomePageState extends State<MyHomePage> {
       if (_data.currentPage == Pages.scriptsPage) {
         return const ScriptsPage();
       }
-      if (_data.currentPage == Pages.scriptsPage) {
+      if (_data.currentPage == Pages.servicesPage) {
         return const ServicesPage();
       }
       return const Placeholder();

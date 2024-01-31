@@ -342,11 +342,12 @@ func HandleGetAllServices(conn net.Conn, account *acc.Account) {
 	for _, s := range services {
 
 		scriptInfo := map[string]interface{}{
-			"id":   s.ID,
-			"uid":  s.UserID,
-			"port": s.Port,
-			"ip":   s.IP,
-			"name": s.Name,
+			"id":             s.ID,
+			"uid":            s.UserID,
+			"port":           s.Port,
+			"ip":             s.IP,
+			"name":           s.Name,
+			"connectionCode": s.ConnectionCode,
 		}
 		servicesData = append(servicesData, scriptInfo)
 	}
