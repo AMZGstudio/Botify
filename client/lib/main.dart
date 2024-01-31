@@ -21,7 +21,7 @@ class MyApp extends StatelessWidget {
       bodySmall: TextStyle(fontSize: 14.0),
     );
 
-    Color darkCardColor = const Color.fromARGB(255, 52, 52, 55);
+    Color darkCardColor = Color.fromARGB(255, 16, 19, 22);
     Color lightCardColor = const Color.fromARGB(255, 234, 234, 236);
     
     return ThemeData(

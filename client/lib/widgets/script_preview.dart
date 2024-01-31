@@ -16,7 +16,7 @@ class ScriptPreview extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(15.0),
         ),
-        color: Theme.of(context).colorScheme.background,
+        color: Theme.of(context).cardColor,
         child: Padding(
           padding: const EdgeInsets.all(8.0),
           child: Column(

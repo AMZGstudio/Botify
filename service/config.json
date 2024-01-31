@@ -48,11 +48,6 @@
             "return": "int"
         }
     },
-    "server": {
-        "ip": "127.0.0.1",
-        "port": 9090
-    },
-    "service_communication_id": "rUZXf0NA9XvuBSt",
     "triggers": {
         "onGPSLocationUpdated": {
             "values": [
@@ -71,6 +66,12 @@
             ]
         }
     },
+    "server": {
+        "ip": "127.0.0.1",
+        "port": 9090
+    },
+    "service_communication_id": "rUZXf0NA9XvuBSt",
+    
     "user": {
         "password": "test",
         "username": "test"

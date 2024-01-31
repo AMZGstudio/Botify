@@ -23,33 +23,16 @@ class _LoginPageState extends State<LoginPage> {
       height: 93,
       alignment: Alignment.center,
       child: Text.rich(
-        TextSpan(
-          children: [
             TextSpan(
-              text: 'Register',
+              text: "Don't have an account? Register",
 
               recognizer: TapGestureRecognizer()
-                ..onTap = () => setState(() => _data.currentPage = Pages.signInPage),
+                ..onTap = () => setState(() => _data.currentPage = Pages.signUpPage),
               
-              style: Theme.of(context).textTheme.bodySmall!.copyWith(decoration: TextDecoration.underline),
+              style: Theme.of(context).textTheme.bodySmall,
             ),
-
-            TextSpan(text: ' • ', style: Theme.of(context).textTheme.bodySmall!.copyWith(decoration: TextDecoration.underline)),
-
-            TextSpan(
-              text: 'Forgot password',
-              style: Theme.of(context).textTheme.bodySmall!.copyWith(decoration: TextDecoration.underline),
-
-              recognizer: TapGestureRecognizer()
-                ..onTap = () async {
-                  print("Reset password");
-                },
-            ),
-
-          ],
         )
-      ),
-    );
+      );
   }
   
   void login(SharedData data, String username, String password) async {
@@ -72,13 +55,7 @@ class _LoginPageState extends State<LoginPage> {
     _data = Provider.of<SharedData>(context);
 
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 100,
-        title: Center(child: Text("Botify Login",
-                  style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                      fontWeight: FontWeight.w900,
-                      fontFamily: GoogleFonts.kanit().fontFamily))),
-      ),
+      
       bottomNavigationBar: textOptions(),
       body: SingleChildScrollView(child: 
         Center(child: Container(constraints: const BoxConstraints(maxWidth: 600), child: Padding(
@@ -89,7 +66,14 @@ class _LoginPageState extends State<LoginPage> {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: 16.0),
+            const SizedBox(height: 50.0),
+
+            Center(child: Text("Botify Login",
+                  style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      fontFamily: GoogleFonts.kanit().fontFamily))),
+
+            const SizedBox(height: 50.0),
 
             TextFormField(
               style: Theme.of(context).textTheme.bodySmall,
@@ -101,7 +85,7 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ),
 
-            const SizedBox(height: 16.0),
+            const SizedBox(height: 20.0),
 
             TextFormField(
               
@@ -114,7 +98,7 @@ class _LoginPageState extends State<LoginPage> {
                 border: OutlineInputBorder(),
               ),
             ),
-
+            
             const SizedBox(height: 30.0),
 
             ElevatedButton(
@@ -132,6 +116,18 @@ class _LoginPageState extends State<LoginPage> {
               },
               child: const Text('Login'),
             ),
+            const SizedBox(height: 16.0),
+
+            Center(child: Text.rich(
+            TextSpan(
+              text: "Forgot your password?",
+
+              recognizer: TapGestureRecognizer()
+                ..onTap = () => setState(() => _data.currentPage = Pages.signUpPage),
+              
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            )),
           ],
         ),
       ),
