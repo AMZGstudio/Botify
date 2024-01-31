@@ -59,6 +59,12 @@ void DeviceControl::perform_action(const std::string& action_name, nlohmann::jso
 
 std::string DeviceControl::perform_query(const std::string& query_name, nlohmann::json parameters)
 {
+    ExternalCalls* external_calls;
+#ifdef _WIN32
+    external_calls = new WindowsCalls();
+#else
+    external_calls = new LinuxCalls();
+#endif
     Log::message("Performing query: "+query_name);
     std::cout << "Parameters: " << parameters << std::endl;
     
@@ -84,25 +90,31 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
 
     if (query_name == "autoClick")
     {
-        ExternalCalls* external_calls;
-#ifdef _WIN32
-        external_calls = new WindowsCalls();
-#else
-        external_calls = new LinuxCalls();
-#endif
         external_calls->autoClicker(parameters["x"], parameters["y"], parameters["clicks"]);
     }
 
     if (query_name == "getBattaryLevel")
     {
-        ExternalCalls* external_calls;
-#ifdef _WIN32
-        external_calls = new WindowsCalls();
-#else
-        external_calls = new LinuxCalls();
-#endif
 
         int result =  external_calls->getBattaryLevel();
+
+        // convert the int to a string
+        std::string value = std::to_string(result);
+        return value;
+    }
+
+    if (query_name == "getCpuUsage")
+    {
+        int result =  external_calls->getCpuUsage();
+
+        // convert the int to a string
+        std::string value = std::to_string(result);
+        return value;
+    }
+
+    if (query_name == "getRamUsage")
+    {
+        int result =  external_calls->getRamUsage();
 
         // convert the int to a string
         std::string value = std::to_string(result);

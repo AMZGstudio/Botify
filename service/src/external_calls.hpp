@@ -8,6 +8,8 @@
 #ifdef _WIN32
     #include <windows.h>
     #include <tchar.h>
+    #include <pdh.h>
+    #include <pdhmsg.h>
 #else
     #include <X11/Xlib.h>
     #include <X11/Xutil.h>
@@ -20,6 +22,8 @@ public:
     virtual std::string getCurrentSong() const = 0; // Pure virtual function
     virtual void autoClicker(int x, int y, int clicks) const = 0; // Pure virtual function
     virtual int getBattaryLevel() const = 0; // Pure virtual function
+    virtual int getCpuUsage() const = 0; // Pure virtual function
+    virtual int getRamUsage() const = 0; // Pure virtual function
 };
 
 class WindowsCalls : public ExternalCalls {
@@ -64,6 +68,36 @@ public:
         int result = static_cast<int>(status.BatteryLifePercent);
         return result;
     }
+
+    int getCpuUsage() const override {
+        PDH_HQUERY cpuQuery;
+        PDH_HCOUNTER cpuTotal;
+        PDH_FMT_COUNTERVALUE counterVal;
+
+        PdhOpenQuery(NULL, NULL, &cpuQuery);
+        PdhAddCounter(cpuQuery, "\\Processor(_Total)\\% Processor Time", NULL, &cpuTotal);
+        PdhCollectQueryData(cpuQuery);
+
+        Sleep(1000);
+
+        PdhCollectQueryData(cpuQuery);
+        PdhGetFormattedCounterValue(cpuTotal, PDH_FMT_DOUBLE, NULL, &counterVal);
+
+        PdhCloseQuery(cpuQuery);
+
+        return static_cast<int>(counterVal.doubleValue);
+    }
+
+    int getRamUsage() const override {
+        MEMORYSTATUSEX statex;
+        statex.dwLength = sizeof(statex);
+        GlobalMemoryStatusEx(&statex);
+
+        DWORDLONG totalPhysMem = statex.ullTotalPhys;
+        DWORDLONG physMemUsed = totalPhysMem - statex.ullAvailPhys;
+
+        return static_cast<int>((physMemUsed * 100) / totalPhysMem);
+    }
 #else
     std::string getCurrentSong() const override {
 		// Windows-specific implementation here
@@ -81,23 +115,22 @@ public:
         Log::message("Windows-specific implementation here");
         return 0;
     }
+
+    int getCpuUsage() const override {
+        // Windows-specific implementation here
+        Log::message("Windows-specific implementation here");
+        return 0;
+    }
+
+    int getRamUsage() const override {
+        // Windows-specific implementation here
+        Log::message("Windows-specific implementation here");
+        return 0;
+    }
 #endif
 };
 
 class LinuxCalls : public ExternalCalls {
-private:
-    std::string exec(const char* cmd) const {
-        std::array<char, 128> buffer;
-        std::string result;
-        std::unique_ptr<FILE, decltype(&pclose)> pipe(popen(cmd, "r"), pclose);
-        if (!pipe) {
-            throw std::runtime_error("popen() failed!");
-        }
-        while (fgets(buffer.data(), buffer.size(), pipe.get()) != nullptr) {
-            result += buffer.data();
-        }
-        return result;
-    }
 public:
 #ifdef _WIN32
     std::string getCurrentSong() const override {
@@ -112,6 +145,18 @@ public:
 	}
 
     int getBattaryLevel() const override {
+        // Linux-specific implementation here
+        Log::message("Linux-specific implementation here");
+        return 0;
+    }
+
+    int getCpuUsage() const override {
+        // Linux-specific implementation here
+        Log::message("Linux-specific implementation here");
+        return 0;
+    }
+
+    int getRamUsage() const override {
         // Linux-specific implementation here
         Log::message("Linux-specific implementation here");
         return 0;
@@ -188,6 +233,49 @@ public:
         command = "cat /sys/class/power_supply/"+batteryDirectory+"/capacity";
         result = exec(command.c_str());
         return std::stoi(result);
+    }
+
+    int getCpuUsage() const override {
+        std::string line;
+        std::ifstream statStream("/proc/stat");
+        getline(statStream, line);
+        size_t previdle, prevtotal, idle, total;
+        sscanf(line.c_str(), "cpu  %*d %*d %*d %lu %*d %*d %*d %*d %*d", &previdle, &prevtotal);
+
+        usleep(100000);
+
+        statStream.seekg(0);
+        getline(statStream, line);
+        sscanf(line.c_str(), "cpu  %*d %*d %*d %lu %*d %*d %*d %*d %*d", &idle, &total);
+
+        return static_cast<int>(100 * ((total - prevtotal) - (idle - previdle)) / (total - prevtotal));
+    }
+
+    int getRamUsage() const override {
+        std::string line;
+        std::ifstream meminfoStream("/proc/meminfo");
+        getline(meminfoStream, line);
+        int totalMem;
+        sscanf(line.c_str(), "MemTotal:        %d kB", &totalMem);
+
+        getline(meminfoStream, line);
+        int freeMem;
+        sscanf(line.c_str(), "MemFree:         %d kB", &freeMem);
+
+        return static_cast<int>(100 * (totalMem - freeMem) / totalMem);
+    }
+private:
+    std::string exec(const char* cmd) const {
+        std::array<char, 128> buffer;
+        std::string result;
+        std::unique_ptr<FILE, decltype(&pclose)> pipe(popen(cmd, "r"), pclose);
+        if (!pipe) {
+            throw std::runtime_error("popen() failed!");
+        }
+        while (fgets(buffer.data(), buffer.size(), pipe.get()) != nullptr) {
+            result += buffer.data();
+        }
+        return result;
     }
 #endif
 };

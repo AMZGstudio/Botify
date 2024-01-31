@@ -36,9 +36,15 @@
             "return": "bool"
         },
         "getBattaryLevel": {
-            "params": [
-                "precentage"
-            ],
+            "params": [],
+            "return": "int"
+        },
+        "getCpuUsage": {
+            "params": [],
+            "return": "int"
+        },
+        "getRamUsage": {
+            "params": [],
             "return": "int"
         }
     },

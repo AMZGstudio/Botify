@@ -1,7 +1,7 @@
 CXX = g++
 CXXFLAGS = -Wall -Wextra -std=c++17 -I "./lib/asio/include"
 LDFLAGS = -L./lib
-LIBS = -lws2_32# Add your library names here if needed, like -lmylib
+LIBS = -lws2_32 -lpdh
 
 SRC_DIR = src
 BUILD_DIR = build
