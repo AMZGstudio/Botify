@@ -29,16 +29,18 @@ class _ServicesPageState extends State<ServicesPage> {
 
     print(packet.data);
     setState(() {
-      for (var packet in packet.data['services']) {
-        scripts.add(MyService(
-          id: packet['id'],
-          userId: packet['uid'],
-          connectionCode: packet['connectionCode'],
-          ip: packet['ip'],
-          port: packet['port'],
-          name: packet['name']
-            ));
-        print(packet);
+      if (packet.data['scripts'] != null) {
+        for (var packet in packet.data['services']) {
+          scripts.add(MyService(
+            id: packet['id'],
+            userId: packet['uid'],
+            connectionCode: packet['connectionCode'],
+            ip: packet['ip'],
+            port: packet['port'],
+            name: packet['name']
+              ));
+          print(packet);
+        }
       }
     });
   }
