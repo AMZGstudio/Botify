@@ -124,7 +124,7 @@ func HandleConnection(conn net.Conn) {
 	}
 }
 
-func HandleLogin(request packer.Request, conn net.Conn, user *acc.User) {
+func HandleLogin(request packer.Packet, conn net.Conn, user *acc.User) {
 	// get the username and the password
 	var username = request.Data["username"]
 	var password = request.Data["password"]
@@ -142,7 +142,7 @@ func HandleLogin(request packer.Request, conn net.Conn, user *acc.User) {
 	account := acc.LoadAccount(*user)
 
 	// serialize the response
-	var response packer.Response
+	var response packer.Packet
 	response.Code = LOGIN
 	response.Data = make(map[string]interface{})
 	response.Data["confirmed"] = user.IsConfirmed()
@@ -163,7 +163,7 @@ func HandleLogin(request packer.Request, conn net.Conn, user *acc.User) {
 
 }
 
-func HandleSignup(request packer.Request, conn net.Conn, user *acc.User) {
+func HandleSignup(request packer.Packet, conn net.Conn, user *acc.User) {
 	// get the username and the password
 	var username = request.Data["username"]
 	var password = request.Data["password"]
@@ -185,7 +185,7 @@ func HandleSignup(request packer.Request, conn net.Conn, user *acc.User) {
 	account := acc.LoadAccount(*user)
 
 	// serialize the response
-	var response packer.Response
+	var response packer.Packet
 	response.Code = SIGNUP
 	response.Data = make(map[string]interface{})
 	response.Data["confirmed"] = user.IsConfirmed()
@@ -201,7 +201,7 @@ func HandleSignup(request packer.Request, conn net.Conn, user *acc.User) {
 
 }
 
-func HandleUploadScript(request packer.Request, conn net.Conn, account *acc.Account) {
+func HandleUploadScript(request packer.Packet, conn net.Conn, account *acc.Account) {
 	// get the script name and the script
 	var scriptName = request.Data["scriptName"]
 	var script = request.Data["script"]
@@ -229,7 +229,7 @@ func HandleUploadScript(request packer.Request, conn net.Conn, account *acc.Acco
 	account.AddScript(strScriptName, "", path)
 
 	// serialize the response
-	var response packer.Response
+	var response packer.Packet
 	response.Code = UPLOAD_SCRIPT
 	response.Data = make(map[string]interface{})
 	response.Data["confirmed"] = true
@@ -244,7 +244,7 @@ func HandleUploadScript(request packer.Request, conn net.Conn, account *acc.Acco
 
 func unauthorizedAccess(conn net.Conn) {
 	// send back "unauthorized access"
-	var response packer.Response
+	var response packer.Packet
 	response.Code = 0
 	response.Data = make(map[string]interface{})
 	response.Data["error"] = "unauthorized access"
@@ -257,7 +257,7 @@ func unauthorizedAccess(conn net.Conn) {
 }
 
 // remove a script
-func HandleRemoveScript(request packer.Request, conn net.Conn, account *acc.Account) {
+func HandleRemoveScript(request packer.Packet, conn net.Conn, account *acc.Account) {
 	// get the script id
 	var scriptName = request.Data["scriptName"]
 	strScriptName := fmt.Sprint(scriptName)
@@ -266,7 +266,7 @@ func HandleRemoveScript(request packer.Request, conn net.Conn, account *acc.Acco
 	if scriptId == -1 {
 		logger.Warn("script: " + strScriptName + " was not found")
 
-		var response packer.Response
+		var response packer.Packet
 		response.Code = 0
 		response.Data = make(map[string]interface{})
 		response.Data["error"] = "script not found"
@@ -283,7 +283,7 @@ func HandleRemoveScript(request packer.Request, conn net.Conn, account *acc.Acco
 	account.DeleteScript(scriptId)
 
 	// serialize the response
-	var response packer.Response
+	var response packer.Packet
 	response.Code = REMOVE_SCRIPT
 	response.Data = make(map[string]interface{})
 	response.Data["confirmed"] = true
@@ -306,7 +306,7 @@ func getCodeFromFile(filePath string) string {
 }
 
 func HandleGetAllScripts(conn net.Conn, account *acc.Account) {
-	var response packer.Response
+	var response packer.Packet
 	response.Data = make(map[string]interface{}) // Initialize response.Data as a map
 	scripts := account.GetAllScripts()
 
@@ -333,7 +333,7 @@ func HandleGetAllScripts(conn net.Conn, account *acc.Account) {
 }
 
 func HandleGetAllServices(conn net.Conn, account *acc.Account) {
-	var response packer.Response
+	var response packer.Packet
 	response.Data = make(map[string]interface{}) // Initialize response.Data as a map
 	services := account.GetAllServices()
 

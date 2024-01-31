@@ -98,14 +98,16 @@ func LuaWaitForTrigger(L *lua.LState) int {
 	logger.Info("Waiting for trigger")
 
 	serviceCode := L.CheckString(1) // Retrieve the first argument as a string
-	logger.Info("serviceCode: " + serviceCode)
+	//logger.Info("serviceCode: " + serviceCode)
 	triggerName := L.CheckString(2) // Retrieve the second argument as a string
-	logger.Info("triggerName: " + triggerName)
+	//logger.Info("triggerName: " + triggerName)
 
 	trigger := db.SharedDatabase.GetServicesTriggers(serviceCode, triggerName)[0]
 
-	values := service_connection_manager.WaitForTriggerFromService(trigger, serviceCode)
-
+	print("Listening to this Trigger: " + trigger.ToString() + "\n")
+	var values []string
+	service_connection_manager.WaitForTriggerFromService(trigger, serviceCode)
+	print(values)
 	for _, value := range values {
 		// TODO: Make this not push everything as a string
 		// rather, make it push the values as their original type
@@ -115,6 +117,7 @@ func LuaWaitForTrigger(L *lua.LState) int {
 		L.Push(lua.LString(value))
 	}
 
+	logger.Info("Finished waiting for trigger")
 	// Return the number of return values
 	return len(values)
 }

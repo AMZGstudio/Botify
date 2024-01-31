@@ -71,6 +71,16 @@ func (d *Database) CreateDatabase(path string) {
 	if err != nil {
 		logger.Error(err)
 	}
+
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS triggers (id INTEGER PRIMARY KEY, service_id INTEGER, name TEXT, FOREIGN KEY(service_id) REFERENCES services(id))")
+	if err != nil {
+		logger.Error(err)
+	}
+
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS trigger_value (trigger_id, value_type, FOREIGN KEY(trigger_id) REFERENCES triggers(id))")
+	if err != nil {
+		logger.Error(err)
+	}
 }
 
 func (d *Database) Close() {
@@ -620,10 +630,10 @@ func (d *Database) GetServicesTriggers(serviceCode string, nameOptional string) 
 	queryString := ""
 
 	if nameOptional == "" {
-		queryString = fmt.Sprintf("SELECT * FROM triggers WHERE service_id = (SELECT id FROM services WHERE connection_code = %s)", serviceCode)
+		queryString = fmt.Sprintf("SELECT * FROM triggers WHERE service_id = (SELECT id FROM services WHERE services.connection_code = \"%s\")", serviceCode)
 	}
 	if nameOptional != "" {
-		queryString = fmt.Sprintf("SELECT * FROM triggers WHERE service_id = (SELECT id FROM services WHERE connection_code = %s) AND name = %s", serviceCode, nameOptional)
+		queryString = fmt.Sprintf("SELECT * FROM triggers WHERE service_id = (SELECT id FROM services WHERE services.connection_code = \"%s\") AND name = \"%s\"", serviceCode, nameOptional)
 	}
 
 	rows, err := d.db.Query(queryString)

@@ -49,7 +49,6 @@ func RunScripts() {
 				}
 				if !found {
 					// run the script
-
 					running = append(running, s)
 					go runScript(s, a, &running)
 				}
@@ -121,6 +120,7 @@ func runScript(sc obj.Script, acc account.Account, running *[]obj.Script) {
 	// get the time now
 	now := time.Now()
 	for {
+		print("running again\n")
 		username := acc.GetUser().GetUsername()
 
 		logger.ScriptLog("executing script: " + sc.Name + " by " + username)

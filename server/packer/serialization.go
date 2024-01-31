@@ -7,7 +7,7 @@ import (
 )
 
 // Deserialize a request
-func Deserialize(data []byte) (request Request, err error) {
+func Deserialize(data []byte) (request Packet, err error) {
 	// Get the data
 	jsonData := data[:] // with the new version we dont need to remove the length
 
@@ -32,7 +32,7 @@ func Deserialize(data []byte) (request Request, err error) {
 }
 
 // Serialize a response
-func Serialize(response Response) (data []byte, err error) {
+func Serialize(response Packet) (data []byte, err error) {
 	// Create a json map with the header and the data
 	jsonMap := map[string]interface{}{
 		"code": response.Code,
@@ -58,8 +58,8 @@ func Serialize(response Response) (data []byte, err error) {
 	return
 }
 
-func SerializeAction(actionRequest RequestAction) Response {
-	var response Response
+func SerializeAction(actionRequest RequestAction) Packet {
+	var response Packet
 	response.Code = actionRequest.Code
 	response.Data = make(map[string]interface{})
 	response.Data["action"] = actionRequest.ActionName
@@ -72,8 +72,8 @@ func SerializeAction(actionRequest RequestAction) Response {
 	return response
 }
 
-func SerializeQuery(queryRequest RequestQuery) Response {
-	var response Response
+func SerializeQuery(queryRequest RequestQuery) Packet {
+	var response Packet
 	response.Code = queryRequest.Code
 	response.Data = make(map[string]interface{})
 	response.Data["query"] = queryRequest.QueryName
