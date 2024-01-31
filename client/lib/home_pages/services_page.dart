@@ -16,7 +16,7 @@ class ServicesPage extends StatefulWidget {
 class _ServicesPageState extends State<ServicesPage> {
   
   SharedData _data = SharedData();
-  List<MyService> scripts = [];
+  List<MyService> services = [];
 
   void addService() {}
 
@@ -31,7 +31,7 @@ class _ServicesPageState extends State<ServicesPage> {
     setState(() {
       if (packet.data['scripts'] != null) {
         for (var packet in packet.data['services']) {
-          scripts.add(MyService(
+          services.add(MyService(
             id: packet['id'],
             userId: packet['uid'],
             connectionCode: packet['connectionCode'],
@@ -69,10 +69,12 @@ Widget build(BuildContext context) {
         ),
       ],
     ),
-    body: ListView.builder(
-      itemCount: scripts.length,
+    body: (services.isEmpty)
+     ? const Center(child: Text("You don't have any connected services!"),)
+     : ListView.builder(
+      itemCount: services.length,
       itemBuilder: (context, index) {
-        MyService service = scripts[index];
+        MyService service = services[index];
         return ListTile(
           title: Text(service.name),
           subtitle: Text("ID: ${service.id}, Connection Code: ${service.connectionCode}"),

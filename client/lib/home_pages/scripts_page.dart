@@ -1,6 +1,8 @@
 import 'package:client/objects/script.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/server_communication/serialization.dart';
+import 'package:client/theme.dart';
+import 'package:client/widgets/script_preview.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -56,7 +58,7 @@ class _ScriptsPageState extends State<ScriptsPage> {
         actions: [
           IconButton(
             tooltip: "Add script",
-            icon: Icon(Icons.add_outlined),
+            icon: Icon(Icons.add_outlined, size: getIconSize()),
             onPressed: () {
               // Handle the plus icon action here
               // You can navigate to a new screen or perform any other action
@@ -66,7 +68,10 @@ class _ScriptsPageState extends State<ScriptsPage> {
           ),
         ],
       ),
-      body: SizedBox(
+      body: 
+      (scripts.isEmpty)
+       ? const Center(child: Text("You don't have any connected services!"),)
+       : SizedBox(
           height: 200, // Set a fixed height for the cards
           child: Padding(
               padding: const EdgeInsets.all(10),
@@ -74,54 +79,10 @@ class _ScriptsPageState extends State<ScriptsPage> {
                 scrollDirection: Axis.horizontal,
                 itemCount: scripts.length,
                 itemBuilder: (context, index) {
-                  return SizedBox(
-                    width: 200, // Set a fixed width for the cards
-                    child: Card(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15.0),
-                      ),
-                      color: Theme.of(context)
-                          .cardColor, // You can set your desired card color here
-                      child: Padding(
-                        padding: const EdgeInsets.all(8.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              scripts[index].name,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            if (scripts[index].description.isNotEmpty)
-                              const SizedBox(height: 8),
-                            if (scripts[index].description.isNotEmpty)
-                              Text(
-                                scripts[index].description,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                ),
-                              ),
-                            const SizedBox(height: 8),
-                            Text(
-                              scripts[index].code,
-                              style: GoogleFonts.robotoMono(
-                                fontSize: 14,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
+                  return ScriptPreview(script: scripts[index]);
                 },
               ))),
-      floatingActionButton: FloatingActionButton.extended(
-        label: const Text("Add Script"),
-        onPressed: addScript,
-        icon: const Icon(Icons.add),
-      ),
+      
     );
   }
 }

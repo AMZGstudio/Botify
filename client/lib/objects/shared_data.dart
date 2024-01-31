@@ -1,7 +1,7 @@
 import 'package:client/server_communication/socket_connector.dart';
 import 'package:flutter/material.dart';
 
-enum Pages { scriptsPage, servicesPage }
+enum Pages { loginPage, signInPage, scriptsPage, servicesPage }
 
 class SharedData extends ChangeNotifier {
   String? username;
