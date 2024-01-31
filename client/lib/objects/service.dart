@@ -1,4 +1,4 @@
-class Service {
+class MyService {
   int id;
   int userId;
 
@@ -8,5 +8,5 @@ class Service {
   String ip;
   int port;   
 
-  Service({required this.id, required this.userId, required this.name, required this.connectionCode, required this.ip, required this.port}); 
+  MyService({required this.id, required this.userId, required this.name, required this.connectionCode, required this.ip, required this.port}); 
 }
