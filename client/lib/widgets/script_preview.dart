@@ -1,5 +1,7 @@
 import 'package:client/objects/script.dart';
+import 'package:client/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_highlight/flutter_highlight.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class ScriptPreview extends StatelessWidget {
@@ -9,16 +11,17 @@ class ScriptPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 20,
-      width: 200, // Set a fixed width for the cards
+    return Container(
+      height: 18,
+      width: 240, // Set a fixed width for the cards
       child: Card(
+        margin: const EdgeInsets.all(0),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(15.0),
         ),
         color: Theme.of(context).cardColor,
         child: Padding(
-          padding: const EdgeInsets.all(8.0),
+          padding: const EdgeInsets.all(10.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -38,11 +41,11 @@ class ScriptPreview extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 8),
-              Text(
+              HighlightView(
                 script.code,
-                style: GoogleFonts.robotoMono(
-                  fontSize: 12,
-                ),
+                language: 'lua',
+                theme: getScriptTheme(),
+                textStyle: GoogleFonts.robotoMono().copyWith(overflow: TextOverflow.clip, ),
               ),
             ],
           ),

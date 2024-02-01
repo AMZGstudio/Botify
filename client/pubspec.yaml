@@ -38,6 +38,11 @@ dependencies:
   provider: ^6.1.1
   google_fonts: ^6.1.0
   sidebarx: ^0.16.3
+  #flutter_code_editor: { path: ./lib/flutter_code_editor }
+
+  flutter_code_editor: ^0.3.1
+  flutter_highlight: ^0.7.0
+  highlight: ^0.7.0
 
 
 dev_dependencies:

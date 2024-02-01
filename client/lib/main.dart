@@ -32,7 +32,6 @@ class MyApp extends StatelessWidget {
         //fontSizeDelta: 0.0,
         bodyColor: dark ? Colors.white : null
       ),
-      
       cardColor: dark ? darkCardColor : lightCardColor,
       colorScheme: ColorScheme.fromSeed(
         seedColor: Colors.green, brightness: dark ? Brightness.dark : Brightness.light)

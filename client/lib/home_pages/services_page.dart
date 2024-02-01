@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'package:client/objects/service.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/server_communication/serialization.dart';
+import 'package:client/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -62,7 +63,7 @@ Widget build(BuildContext context) {
       actions: [
         IconButton(
           tooltip: "Add service",
-          icon: Icon(Icons.add_outlined),
+          icon: Icon(Icons.add_outlined, size: getIconSize()),
           onPressed: () {
             addService();
           },

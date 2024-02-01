@@ -1,7 +1,6 @@
 import 'package:client/home_pages/scripts_page.dart';
 import 'package:client/home_pages/services_page.dart';
 import 'package:client/objects/script.dart';
-import 'package:client/server_communication/serialization.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/theme.dart';
 import 'package:flutter/material.dart';
