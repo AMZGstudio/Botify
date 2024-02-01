@@ -1,3 +1,4 @@
+import 'package:client/auth_pages/auth_page.dart';
 import 'package:client/auth_pages/login_page.dart';
 import 'package:client/home_pages/home.dart';
 import 'package:client/objects/shared_data.dart';
@@ -26,7 +27,7 @@ class _AuthenticatorState extends State<Authenticator> {
     if (data.isAuthenticated) {
       return const MyHomePage();
     } else {
-      return const LoginPage();
+      return const AuthPage();
     }
   }
 }

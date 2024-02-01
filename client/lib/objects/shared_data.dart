@@ -8,7 +8,7 @@ class SharedData extends ChangeNotifier {
   String? password;
   SocketConnector socket = SocketConnector();
 
-  Pages _currentPage = Pages.scriptsPage;
+  Pages _currentPage = Pages.signInPage;
 
   Pages get currentPage => _currentPage;
   set currentPage(Pages currentPage) {

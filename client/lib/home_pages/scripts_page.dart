@@ -104,7 +104,7 @@ class _ScriptsPageState extends State<ScriptsPage> {
               ),
               body: 
               (scripts.isEmpty)
-              ? const Center(child: Text("You don't have any connected services!"),)
+              ? const Center(child: Text("You don't have any scripts!"),)
               : SizedBox(
                   height: 200, // Set a fixed height for the cards
                   child: Padding(
