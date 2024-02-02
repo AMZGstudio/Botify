@@ -41,16 +41,14 @@ func LoadAccount(user User) Account {
 	ids := db.SharedDatabase.GetScriptIdsFromUid(a.user.id)
 
 	for _, id := range ids {
-		service := db.SharedDatabase.GetScript(id)
-		a.scripts = append(a.scripts, service)
+		script := db.SharedDatabase.GetScript(id)
+		a.scripts = append(a.scripts, script)
 	}
-
-	var services []obj.Service
 
 	serviceCodes := db.SharedDatabase.GetServicesConnectionCodesFromUID(a.user.id)
 	for _, code := range serviceCodes {
 		service, _ := db.SharedDatabase.GetServiceFromConnectionID(code)
-		services = append(services, service)
+		a.services = append(a.services, service)
 	}
 
 	return a
@@ -88,5 +86,5 @@ func (a *Account) GetAllScripts() []obj.Script {
 }
 
 func (a *Account) GetAllServices() []obj.Service {
-	return nil
+	return a.services
 }
