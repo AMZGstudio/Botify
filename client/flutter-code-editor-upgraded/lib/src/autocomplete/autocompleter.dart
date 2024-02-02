@@ -11,6 +11,7 @@ class Autocompleter {
   final _textAutocompletes = <Object, AutoComplete>{};
   final _lastTexts = <Object, String>{};
   Set<String> _blacklistSet = const {};
+  Set<String> _externalBlacklistSet = const {};
 
   static final _whitespacesRe = RegExp(r'\s+');
 
@@ -63,12 +64,24 @@ class Autocompleter {
     _addKeywords(map.keys);
   }
 
-  /// The words to exclude from suggestions if they are otherwise present.
-  List<String> get blacklist => _blacklistSet.toList(growable: false);
+  /// The words to exclude from the suggestions, because they had already been 
+  /// typed.
+  List<String> get internalBlacklist => _blacklistSet.toList(growable: false);
+  
+  /// The words to exclude from showing up in the suggestions.
+  List<String> get wordBlacklist => _blacklistSet.toList(growable: false);
 
-  set blacklist(List<String> value) {
+  /// DO NOT USE
+  set internalBlacklist(List<String> value) {
     _blacklistSet = {...value};
   }
+
+  /// Sets the [value] as the blacklists of words to not show up in 
+  /// recommendations.
+  set wordBlacklist(List<String> value) {
+    _externalBlacklistSet = {...value};
+  }
+
 
   /// Sets the [text] to parse all words from.
   /// Multiple texts are supported, each with its own [key].
@@ -125,7 +138,7 @@ class Autocompleter {
       ..._textAutocompletes.values
           .map((ac) => ac.suggest(prefix))
           .expand((e) => e),
-    }.where((e) => !_blacklistSet.contains(e)).toList(growable: false);
+    }.where((e) => !(_blacklistSet.contains(e) || (_externalBlacklistSet.contains(e)))).toList(growable: false);
 
     result.sort();
     return result;

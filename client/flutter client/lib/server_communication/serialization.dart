@@ -41,6 +41,14 @@ Packet createGetAllServicesPacket() {
   return Packet(Commands.getServices.index, {});
 }
 
+Packet createEditScriptPacket(String scriptName, String scriptCode) {
+  return Packet(Commands.editScript.index, {"scriptName": scriptName, "script": scriptCode});
+}
+
+Packet createUploadScriptPacket(String scriptName, String scriptCode) {
+  return Packet(Commands.uploadScript.index, {"scriptName": scriptName, "script": scriptCode});
+}
+
 
 class Serialization {
   static List<int> serializeMessage(Packet packet) {

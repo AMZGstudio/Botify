@@ -518,10 +518,10 @@ func (d *Database) GetServicesActions(serviceCode string, nameOptional string) [
 	queryString := ""
 
 	if nameOptional == "" {
-		queryString = fmt.Sprintf("SELECT * FROM actions WHERE action_id = (SELECT id FROM services WHERE connection_code = %s)", serviceCode)
+		queryString = fmt.Sprintf("SELECT * FROM actions WHERE service_id = (SELECT id FROM services WHERE services.connection_code = \"%s\")", serviceCode)
 	}
 	if nameOptional != "" {
-		queryString = fmt.Sprintf("SELECT * FROM actions WHERE action_id = (SELECT id FROM services WHERE connection_code = %s) AND name = %s", serviceCode, nameOptional)
+		queryString = fmt.Sprintf("SELECT * FROM actions WHERE service_id = (SELECT id FROM services WHERE services.connection_code = \"%s\") AND name = \"%s\"", serviceCode, nameOptional)
 	}
 
 	rows, err := d.db.Query(queryString)
@@ -574,10 +574,10 @@ func (d *Database) GetServicesQueries(serviceCode string, nameOptional string) [
 	queryString := ""
 
 	if nameOptional == "" {
-		queryString = fmt.Sprintf("SELECT * FROM queries WHERE service_id = (SELECT id FROM services WHERE connection_code = %s)", serviceCode)
+		queryString = fmt.Sprintf("SELECT * FROM queries WHERE service_id = (SELECT id FROM services WHERE services.connection_code = \"%s\")", serviceCode)
 	}
 	if nameOptional != "" {
-		queryString = fmt.Sprintf("SELECT * FROM queries WHERE service_id = (SELECT id FROM services WHERE connection_code = %s) AND name = %s", serviceCode, nameOptional)
+		queryString = fmt.Sprintf("SELECT * FROM queries WHERE service_id = (SELECT id FROM services WHERE services.connection_code =  \"%s\") AND name = \"%s\"", serviceCode, nameOptional)
 	}
 
 	rows, err := d.db.Query(queryString)

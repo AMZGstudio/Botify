@@ -11,7 +11,7 @@ import (
 )
 
 // Parameters:
-// do_action(serviceCode, actionName, numberParameteters, params...)
+// action_perform(serviceCode, actionName, numberParameteters, params...)
 // Returns:
 // bool (if succeeded or not)
 
@@ -48,7 +48,7 @@ func LuaPerformAction(L *lua.LState) int {
 }
 
 // Parameters:
-// do_query(serviceCode, query, numberParameteters, params...)
+// query_send(serviceCode, query, numberParameteters, params...)
 // Returns:
 // bool (if succeeded or not), string/int/bool (data)
 
@@ -89,7 +89,7 @@ func LuaPerformQuery(L *lua.LState) int {
 }
 
 // Parameters:
-// wait_trigger(serviceCode, triggerName)
+// trigger_wait(serviceCode, triggerName)
 // Returns:
 // values
 

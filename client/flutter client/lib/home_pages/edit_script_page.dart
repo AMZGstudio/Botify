@@ -1,14 +1,20 @@
+
+import 'package:client/home_pages/script_ide.dart';
 import 'package:client/objects/script.dart';
+import 'package:client/objects/service.dart';
+import 'package:client/objects/shared_data.dart';
+import 'package:client/server_communication/serialization.dart';
 import 'package:client/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_code_editor/flutter_code_editor.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:highlight/languages/lua.dart';
+import 'package:provider/provider.dart';
 
 class EditScriptPage extends StatefulWidget {
-  Script script;
-  EditScriptPage({super.key, required this.script});
+  final Script script;
+  final List<MyService>? services;
+
+  const EditScriptPage({super.key, required this.script, required this.services});
 
   @override
   State<EditScriptPage> createState() => _EditScriptPageState();
@@ -16,75 +22,77 @@ class EditScriptPage extends StatefulWidget {
 
 
 class _EditScriptPageState extends State<EditScriptPage> {
-  bool saved = true;
-  String oldCode = "";
-  final controller = CodeController(
-    language: myLua,
-    params: const EditorParams(tabSpaces: 4)
-  );
-  
-  // Optionally add a back button
+  final CodeController _controller = CodeController();
+  SharedData     _data = SharedData();
+  bool           saved = true;
 
   @override
   void initState() {
-    controller.autocompleter.blacklist = ['wait_trigger', 'perform_action', 'send_query'];
-    controller.autocompleter.setCustomWords(["wait_trigger(serviceCode, triggerName)", "perform_action(serviceCode, actionName, numberParams, params...)", "send_query(serviceCode, query, numberParams, params...)"]);
-    controller.text = widget.script.code;
-    oldCode = widget.script.code;
-
-    controller.addListener(() { if (controller.text != oldCode) { setState(() {saved = false;}); }});
     super.initState();
+    _controller.addListener(() { if (_controller.text != widget.script.code) { setState(() {saved = false;}); } else { setState(() { saved = true; });}});
   }
-
 
   @override
   Widget build(BuildContext context) {
+    _data = Provider.of<SharedData>(context);
     Color color = Theme.of(context).brightness == Brightness.dark ? Colors.black : Colors.white;
 
-    return Theme(data: ThemeData(useMaterial3: false, brightness: Theme.of(context).brightness, scaffoldBackgroundColor: color, appBarTheme: AppBarTheme(backgroundColor: color, elevation: 0)), child: Scaffold(
-      
-      appBar: AppBar(
-        title: Text(
-          (saved ? '' : '* ') + widget.script.name + ":",
-          style: const TextStyle(fontWeight: FontWeight.bold), 
-        ),
-        leading: IconButton(onPressed: () {Navigator.of(context).pop();}, icon: Icon(Icons.arrow_back_ios, size: getIconSize(),)),),
-      body: RawKeyboardListener(
-        autofocus: true,
-        focusNode: FocusNode(),
-        onKey: (RawKeyEvent event) {
-          if (event.isControlPressed && event.logicalKey == LogicalKeyboardKey.keyS) {
-            // Ctrl+S is pressed, call your function here
-            handleCtrlS();
-          }
-        },
-        child: Container(
-          margin: EdgeInsets.symmetric(horizontal: 16), 
-          child: SingleChildScrollView(
-                child: CodeTheme(
-                  data: CodeThemeData(styles: getScriptTheme()),
-                  child: CodeField(
-                    
-                    textStyle: GoogleFonts.robotoMono().copyWith(fontSize: 14),
-                    controller: controller,
-                    gutterStyle: GutterStyle(margin: 10, width: 60),
-                  ),
-                ),
-                
-          ),
-        ),
+    return Theme(
+      data: ThemeData(
+        cardColor: Theme.of(context).cardColor,
+        useMaterial3: false,
+        brightness: Theme.of(context).brightness,
+        scaffoldBackgroundColor: color,
+        appBarTheme: AppBarTheme(backgroundColor: color, elevation: 0),
       ),
-    ),
+
+      child: Scaffold(
+        appBar: AppBar(
+          title: Row(children: [
+            Text("${(saved ? '' : '* ')}${widget.script.name}:",), 
+            //IconButton(icon: Icon(Icons.edit_outlined, size: getIconSize(),), splashRadius: 20, onPressed: () {},)
+          ]),
+
+          leading: IconButton(
+            splashRadius: 20, onPressed: () {Navigator.of(context).pop();},
+            icon: Icon(Icons.arrow_back_ios, size: getIconSize()),
+          ),
+          actions: [
+            IconButton(onPressed: () { save(); }, icon: Icon(Icons.save_rounded, size: getIconSize(),), splashRadius: 20,),
+            IconButton(onPressed: () {}, icon: Icon(Icons.delete_rounded, size: getIconSize(),), splashRadius: 20,)
+          ],
+        ),
+        body: RawKeyboardListener(
+          autofocus: true,
+          focusNode: FocusNode(),
+          onKey: (RawKeyEvent event) { // Ctrl+S is pressed
+            if (event.isControlPressed && event.logicalKey == LogicalKeyboardKey.keyS) {save();}
+          },
+          child: Column(children: [ScriptIDE(
+            offset: const Offset(-220.0, 0),
+            extraCustomWords: [...widget.services?.map((service) => service.connectionCode) ?? [],],
+            controller: _controller,
+            initialCode: widget.script.code,
+            ),
+          ]),
+        )
+      )
     );
   }
 
   // Function to be called when Ctrl+S is pressed
-    void handleCtrlS() {
-      setState(() {
-        saved = true;
-      });
-      // Your code to handle Ctrl+S goes here
-      // Call the function you need to execute on Ctrl+S
-      print("Ctrl+S pressed. Call your function here.");
-    }
+  void save() async {
+
+    var bytes = Serialization.serializeMessage(createEditScriptPacket(widget.script.name, _controller.fullText));
+    _data.socket.send(bytes);
+    _data.socket.recvPacket();
+
+    widget.script.code = _controller.fullText;
+    setState(() {
+      saved = true;
+    });
+
+    _data.forceNotifyListeners();
+    print("Saving");
+  }
 }

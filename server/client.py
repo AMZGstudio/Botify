@@ -8,8 +8,7 @@ class Command(enum.Enum):
     SIGNUP = enum.auto()
     AUTHENTICATE = enum.auto()
     UPLOAD_SCRIPT = enum.auto()
-    GET_SCRIPT = enum.auto()
-    GET_SCRIPT_LIST = enum.auto()
+    GET_ALL_SCRIPTS = enum.auto()
     EDIT_SCRIPT = enum.auto()
     REMOVE_SCRIPT = enum.auto()
     ACTIVATE_SCRIPT = enum.auto()
@@ -124,7 +123,7 @@ def main():
             script_name = input("script name: ")
             script = get_script_code()
             
-            request = serialize_message(Command.UPLOAD_SCRIPT.value-1, {"scriptName": script_name, "script": script})
+            request = serialize_message(Command.EDIT_SCRIPT.value-1, {"scriptName": script_name, "script": script})
 
             print(request)
             s.send(request)

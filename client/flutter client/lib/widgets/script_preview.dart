@@ -7,17 +7,17 @@ import 'package:google_fonts/google_fonts.dart';
 class ScriptPreview extends StatelessWidget {
   final Script script;
 
-  const ScriptPreview({required this.script});
+  const ScriptPreview({super.key, required this.script});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 18,
-      width: 240, // Set a fixed width for the cards
+    return SizedBox(
+      height: 200,
       child: Card(
+        clipBehavior: Clip.antiAlias,
         margin: const EdgeInsets.all(0),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(15.0),
+          borderRadius: BorderRadius.circular(10.0),
         ),
         color: Theme.of(context).cardColor,
         child: Padding(
@@ -41,12 +41,12 @@ class ScriptPreview extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 8),
-              HighlightView(
+              Expanded(child: HighlightView(
                 script.code,
                 language: 'lua',
-                theme: getScriptTheme(transparent: true),
+                theme: getScriptTheme(context, transparent: true),
                 textStyle: GoogleFonts.robotoMono().copyWith(overflow: TextOverflow.clip, ),
-              ),
+              ),),
             ],
           ),
         ),

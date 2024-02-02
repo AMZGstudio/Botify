@@ -105,10 +105,9 @@ packages:
   flutter_code_editor:
     dependency: "direct main"
     description:
-      name: flutter_code_editor
-      sha256: "56673b62f2d844c1a2b0cf43a4495be0d6123111de5f33887781d2d3b39a77b6"
-      url: "https://pub.dev"
-    source: hosted
+      path: "../flutter-code-editor-upgraded"
+      relative: true
+    source: path
     version: "0.3.1"
   flutter_highlight:
     dependency: "direct main"
@@ -312,6 +311,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.1.1"
+  responsive_grid:
+    dependency: "direct main"
+    description:
+      name: responsive_grid
+      sha256: "852b4d46ae4a530e0d54a1dc59964f3d2cd8d6ca1f6fc4e5790cc0580e367e24"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.4.4"
   scrollable_positioned_list:
     dependency: transitive
     description:

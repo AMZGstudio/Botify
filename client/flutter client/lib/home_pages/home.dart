@@ -41,10 +41,16 @@ class _MyHomePageState extends State<MyHomePage> {
     }
   }
 
+  
   @override
   Widget build(BuildContext context) {
     _data = Provider.of<SharedData>(context);
 
+    if (_data.fetch) {
+      _data.fetch = false;
+      _data.loadScripts();
+      _data.loadServices();
+    }
     Widget getCurrentBody() {
       
       if (_data.currentPage == Pages.scriptsPage) return const ScriptsPage();

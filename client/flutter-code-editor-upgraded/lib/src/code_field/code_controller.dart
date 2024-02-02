@@ -458,7 +458,7 @@ class CodeController extends TextEditingController {
     super.value = newValue;
 
     if (hasTextChanged) {
-      autocompleter.blacklist = [newValue.wordAtCursor ?? ''];
+      autocompleter.internalBlacklist = [newValue.wordAtCursor ?? ''];
       autocompleter.setText(this, text);
       unawaited(generateSuggestions());
     } else if (hasSelectionChanged) {

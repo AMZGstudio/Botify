@@ -160,6 +160,9 @@ class CodeField extends StatefulWidget {
   final TextSelectionThemeData? textSelectionTheme;
   final FocusNode? focusNode;
 
+  // the offset of the scripting environment. It is used for the pop-up.
+  final Offset popupOffset;
+
   @Deprecated('Use gutterStyle instead')
   final bool? lineNumbers;
 
@@ -182,6 +185,7 @@ class CodeField extends StatefulWidget {
     this.cursorColor,
     this.textSelectionTheme,
     this.lineNumberBuilder,
+    required this.popupOffset,
     this.focusNode,
     this.onChanged,
     @Deprecated('Use gutterStyle instead') this.lineNumbers,
@@ -484,8 +488,8 @@ class _CodeFieldState extends State<CodeField> {
     final textPainter = _getTextPainter(widget.controller.text);
     final caretHeight = _getCaretHeight(textPainter);
 
-    final leftOffset = _getPopupLeftOffset(textPainter);
-    final normalTopOffset = _getPopupTopOffset(textPainter, caretHeight);
+    final leftOffset = _getPopupLeftOffset(textPainter) + widget.popupOffset.dx;
+    final normalTopOffset = _getPopupTopOffset(textPainter, caretHeight) + widget.popupOffset.dy;
     final flippedTopOffset = normalTopOffset -
         (Sizes.autocompletePopupMaxHeight + caretHeight + Sizes.caretPadding);
 

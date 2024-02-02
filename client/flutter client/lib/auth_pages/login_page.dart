@@ -45,8 +45,9 @@ class _LoginPageState extends State<LoginPage> {
     print(message.code);
     print(message.data);
 
-    if (message.data["confirmed"] as bool) {
+    if (message.data["success"] as bool) {
       data.isAuthenticated = true;
+      _data.currentPage = Pages.scriptsPage;
     }
   }
 
@@ -81,7 +82,7 @@ class _LoginPageState extends State<LoginPage> {
               decoration: InputDecoration(
                 labelText: 'Username',
                 labelStyle: Theme.of(context).textTheme.bodySmall,
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
             ),
 
@@ -95,7 +96,7 @@ class _LoginPageState extends State<LoginPage> {
               decoration: InputDecoration(
                 labelStyle: Theme.of(context).textTheme.bodySmall,
                 labelText: 'Password',
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
             ),
             
@@ -103,7 +104,7 @@ class _LoginPageState extends State<LoginPage> {
 
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Color.fromARGB(255, 36, 62, 35),
+                backgroundColor: const Color.fromARGB(255, 36, 62, 35),
                 foregroundColor: Theme.of(context).textTheme.bodyMedium!.color,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10.0), // Adjust border radius
@@ -113,7 +114,6 @@ class _LoginPageState extends State<LoginPage> {
                 String username = _usernameController.text;
                 String password = _passwordController.text;
                 await login(_data, username, password);
-                _data.currentPage = Pages.scriptsPage;
               },
               child: const Text('Login'),
             ),

@@ -120,7 +120,7 @@ func runScript(sc obj.Script, acc account.Account, running *[]obj.Script) {
 	// get the time now
 	now := time.Now()
 	for {
-		print("running again\n")
+		//print("running again\n")
 		username := acc.GetUser().GetUsername()
 
 		logger.ScriptLog("executing script: " + sc.Name + " by " + username)
@@ -134,9 +134,9 @@ func runScript(sc obj.Script, acc account.Account, running *[]obj.Script) {
 
 		L.SetGlobal("print", L.NewFunction(func(L *lua.LState) int { io.WriteString(logFile, L.ToString(1)+"\n"); return 0 }))
 		L.SetGlobal("file_create", L.NewFunction(LuaFileCreate))
-		L.SetGlobal("do_query", L.NewFunction(LuaPerformQuery))
-		L.SetGlobal("do_action", L.NewFunction(LuaPerformAction))
-		L.SetGlobal("wait_trigger", L.NewFunction(LuaWaitForTrigger))
+		L.SetGlobal("query_send", L.NewFunction(LuaPerformQuery))
+		L.SetGlobal("action_perform", L.NewFunction(LuaPerformAction))
+		L.SetGlobal("trigger_wait", L.NewFunction(LuaWaitForTrigger))
 		// TODO: run only 100ms of the script
 
 		if err := L.DoFile("userdata/" + username + "/scripts/" + sc.Name + ".lua"); err != nil {

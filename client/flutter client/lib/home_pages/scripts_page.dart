@@ -1,4 +1,5 @@
 import 'package:client/home_pages/edit_script_page.dart';
+import 'package:client/home_pages/upload_script_page.dart';
 import 'package:client/objects/script.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/server_communication/serialization.dart';
@@ -6,8 +7,8 @@ import 'package:client/theme.dart';
 import 'package:client/utils/page_launcher.dart';
 import 'package:client/widgets/script_preview.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:responsive_grid/responsive_grid.dart';
 
 class ScriptsPage extends StatefulWidget {
   const ScriptsPage({super.key});
@@ -20,47 +21,22 @@ class _ScriptsPageState extends State<ScriptsPage> {
   final GlobalKey<NavigatorState> scriptsNavigatorKey = GlobalKey<NavigatorState>();
 
   SharedData _data = SharedData();
-  List<Script>? scripts;
 
   void addScript() {
+    if (_data.scripts == null) {
+      showError();
+    }
+
+    var script = Script(id: -1, code: "", name: "", description: "");
+    pageLauncher(context, UploadScriptPage(script: script, services: _data.services));
   }
 
-  void loadScripts() async {
-    var bytes = Serialization.serializeMessage(createGetAllScriptsPacket());
-    _data.socket.send(bytes);
-
-    var packet = await _data.socket.recvPacket();
-    print(packet.code);
-
-    setState(() {
-      scripts = [];
-      
-      if (packet.data['scripts'] != null) {
-        for (var packet in packet.data['scripts']) {
-          scripts!.add(Script(
-              code: packet['code'],
-              name: packet['name'],
-              id: packet['id'],
-              description: packet['description']));
-          print(packet);
-        }
-      }
-
-    });
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => loadScripts());
-  }
-
-  void navigateToEditScriptPage(Script script) {
+  void navigateToPopupPage(Widget page) {
     scriptsNavigatorKey.currentState!.push(
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) {
           // Your alert detail page content here
-          return EditScriptPage(script: script);
+          return page;
         },
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           const begin = Offset(0.0, 1.0);
@@ -89,7 +65,7 @@ class _ScriptsPageState extends State<ScriptsPage> {
             builder: (context) {
               // Your alert list content here
             return Scaffold(
-              bottomNavigationBar: scripts == null
+              bottomNavigationBar: _data.scripts == null
                ? LinearProgressIndicator(
                     minHeight: 3,
                     borderRadius: BorderRadius.circular(4),
@@ -110,31 +86,43 @@ class _ScriptsPageState extends State<ScriptsPage> {
                       addScript();
                     },
                   ),
+                  IconButton(
+                    tooltip: "Refresh",
+                    icon: Icon(Icons.refresh, size: getIconSize()),
+                    onPressed: () {
+                      // Handle the plus icon action here
+                      // You can navigate to a new screen or perform any other action
+                      // For example, you can show a dialog, navigate to a new screen, etc.
+                      _data.scripts = null;
+                      _data.loadScripts();
+                    },
+                  ),
                 ],
               ),
-              body: scripts != null 
-              ? (scripts!.isEmpty)
+              body: _data.scripts != null 
+              ? (_data.scripts!.isEmpty)
                 ? const Center(child: Text("You don't have any scripts!"),)
-                : SizedBox(
-                    height: 200, // Set a fixed height for the cards
-                    child: Padding(
+                : Padding(
                         padding: const EdgeInsets.all(10),
-                        child: ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: scripts!.length,
-                          itemBuilder: (context, index) {
-                            return Padding(padding: EdgeInsets.all(0), child: InkWell(
+                        child: ResponsiveGridList(
+                          desiredItemWidth: 240,
+                          //squareCells: true,
+                          minSpacing: 3,
+                          children: List.generate(_data.scripts!.length, (index) => index).map((index)
+                          {
+                            return Padding(padding: const EdgeInsets.all(4), child: InkWell(
                               borderRadius: BorderRadius.circular(15.0),
           
                               onTap: () {
-                                //navigateToEditScriptPage(scripts![index]);
-                                pageLauncher(context, EditScriptPage(script: scripts![index]));
+                                navigateToPopupPage(EditScriptPage(script: _data.scripts![index], services: _data.services));
+                                //pageLauncher(context, EditScriptPage(script: scripts![index]));
                               },
-                              child: ScriptPreview(script: scripts![index])));
-                          },
+                              child: ScriptPreview(script: _data.scripts![index])));
+                          }).toList(),
+                          
                         )
                       )
-                    )
+                    
               : Container(),
               );
             }

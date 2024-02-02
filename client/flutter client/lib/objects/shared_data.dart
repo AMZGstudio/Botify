@@ -1,3 +1,6 @@
+import 'package:client/objects/script.dart';
+import 'package:client/objects/service.dart';
+import 'package:client/server_communication/serialization.dart';
 import 'package:client/server_communication/socket_connector.dart';
 import 'package:flutter/material.dart';
 
@@ -6,6 +9,11 @@ enum Pages { signInPage, signUpPage, scriptsPage, servicesPage }
 class SharedData extends ChangeNotifier {
   String? username;
   String? password;
+  
+  List<Script>? _scripts;
+  List<MyService>? _services;
+
+  bool fetch = true;
   SocketConnector socket = SocketConnector();
 
   Pages _currentPage = Pages.signInPage;
@@ -18,10 +26,61 @@ class SharedData extends ChangeNotifier {
 
   bool _isAuthenticated = false;
 
+  List<Script>? get scripts => _scripts;
+  List<MyService>? get services => _services;
   bool get isAuthenticated => _isAuthenticated;
 
-  set isAuthenticated(bool value) {
-    _isAuthenticated = value;
-    notifyListeners();
+  set scripts(List<Script>? scripts) {_scripts = scripts; notifyListeners();}
+  set services(List<MyService>? services) {_services = services; notifyListeners();}
+  set isAuthenticated(bool value) {_isAuthenticated = value;notifyListeners();}
+
+  forceNotifyListeners() => notifyListeners();
+
+  void loadScripts() async {
+    var bytes = Serialization.serializeMessage(createGetAllScriptsPacket());
+    socket.send(bytes);
+
+    var packet = await socket.recvPacket();
+    print(packet.code);
+
+    scripts = [];
+
+    if (packet.data['scripts'] != null) {
+      for (var packet in packet.data['scripts']) {
+        scripts!.add(Script(
+            code: packet['code'],
+            name: packet['name'],
+            id: packet['id'],
+            description: packet['description']));
+        print(packet);
+      }
+    }
+  }
+
+  void loadServices() async {
+    var bytes = Serialization.serializeMessage(createGetAllServicesPacket());
+    socket.send(bytes);
+
+    var packet = await socket.recvPacket();
+    print(packet.code);
+    print(packet.data);
+
+    services = [];
+    if (packet.data['services'] != null) {
+      for (var packet in packet.data['services']) {
+        services!.add(MyService(
+          id: packet['id'],
+          ip: packet['ip'],
+          port: packet['port'],
+          name: packet['name'],
+          userId: packet['uid'],
+          connectionCode: packet['connectionCode'],
+        ));
+      print(packet);
+      }
+    }
   }
 }
+
+showError() {}
+
