@@ -1,8 +1,8 @@
 import 'package:client/home_pages/scripts_page.dart';
 import 'package:client/home_pages/services_page.dart';
 import 'package:client/objects/script.dart';
-import 'package:client/server_communication/serialization.dart';
 import 'package:client/objects/shared_data.dart';
+import 'package:client/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -46,12 +46,10 @@ class _MyHomePageState extends State<MyHomePage> {
     _data = Provider.of<SharedData>(context);
 
     Widget getCurrentBody() {
-      if (_data.currentPage == Pages.scriptsPage) {
-        return const ScriptsPage();
-      }
-      if (_data.currentPage == Pages.servicesPage) {
-        return const ServicesPage();
-      }
+      
+      if (_data.currentPage == Pages.scriptsPage) return const ScriptsPage();
+      if (_data.currentPage == Pages.servicesPage) return const ServicesPage();
+  
       return const Placeholder();
     }
 
@@ -93,7 +91,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 },
                 icon: Icon(
                   Icons.settings_outlined,
-                  color: Theme.of(context).textTheme.bodyMedium!.color,
+                  color: Theme.of(context).textTheme.bodyMedium!.color, size: getIconSize()
                 ),
                 label: Text(
                   'Settings',
@@ -138,11 +136,11 @@ class _MyHomePageState extends State<MyHomePage> {
             hoverColor: unselectedColor,
             itemTextPadding: const EdgeInsets.only(left: 8),
             selectedItemTextPadding: const EdgeInsets.only(left: 8),
-            iconTheme: const IconThemeData(
-              size: 22,
+            iconTheme: IconThemeData(
+              size: getIconSize(),
             ),
-            selectedIconTheme: const IconThemeData(
-              size: 22,
+            selectedIconTheme: IconThemeData(
+              size: getIconSize(),
             ),
             itemDecoration: BoxDecoration(
               borderRadius: BorderRadius.circular(9),

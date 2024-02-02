@@ -65,8 +65,9 @@ public:
     int getBattaryLevel() const override {
         // use the BatteryLifePercent function to get the battery status
         SYSTEM_POWER_STATUS status;
-        int result = static_cast<int>(status.BatteryLifePercent);
-        return result;
+        return -1;
+        //int result = static_cast<int>(status.BatteryLifePercent);
+        //return result;
     }
 
     int getCpuUsage() const override {
@@ -75,7 +76,7 @@ public:
         PDH_FMT_COUNTERVALUE counterVal;
 
         PdhOpenQuery(NULL, NULL, &cpuQuery);
-        PdhAddCounter(cpuQuery, "\\Processor(_Total)\\% Processor Time", NULL, &cpuTotal);
+        PdhAddCounter(cpuQuery, (LPCWSTR)"\\Processor(_Total)\\% Processor Time", NULL, &cpuTotal);
         PdhCollectQueryData(cpuQuery);
 
         Sleep(1000);

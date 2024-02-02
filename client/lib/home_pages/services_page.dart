@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'package:client/objects/service.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/server_communication/serialization.dart';
+import 'package:client/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -16,7 +17,7 @@ class ServicesPage extends StatefulWidget {
 class _ServicesPageState extends State<ServicesPage> {
   
   SharedData _data = SharedData();
-  List<MyService> scripts = [];
+  List<MyService> services = [];
 
   void addService() {}
 
@@ -31,7 +32,7 @@ class _ServicesPageState extends State<ServicesPage> {
     setState(() {
       if (packet.data['scripts'] != null) {
         for (var packet in packet.data['services']) {
-          scripts.add(MyService(
+          services.add(MyService(
             id: packet['id'],
             userId: packet['uid'],
             connectionCode: packet['connectionCode'],
@@ -62,17 +63,19 @@ Widget build(BuildContext context) {
       actions: [
         IconButton(
           tooltip: "Add service",
-          icon: Icon(Icons.add_outlined),
+          icon: Icon(Icons.add_outlined, size: getIconSize()),
           onPressed: () {
             addService();
           },
         ),
       ],
     ),
-    body: ListView.builder(
-      itemCount: scripts.length,
+    body: (services.isEmpty)
+     ? const Center(child: Text("You don't have any connected services!"),)
+     : ListView.builder(
+      itemCount: services.length,
       itemBuilder: (context, index) {
-        MyService service = scripts[index];
+        MyService service = services[index];
         return ListTile(
           title: Text(service.name),
           subtitle: Text("ID: ${service.id}, Connection Code: ${service.connectionCode}"),
