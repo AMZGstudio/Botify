@@ -447,7 +447,7 @@ func SendQueryToService(query obj.Query, parameters map[string]string, serviceCo
 	}
 	ServiceMutex.Unlock()
 
-	packet, err := receiveFromIncomingPackets(serviceConnectionCode, QUERY, "")
+	packet, err := receiveFromIncomingPackets(serviceConnectionCode, QUERY, query.Name)
 	if err != nil {
 		logger.Error(err)
 		return "NULL"
@@ -455,17 +455,30 @@ func SendQueryToService(query obj.Query, parameters map[string]string, serviceCo
 	return packet.Data["query_data"].(string)
 }
 
-func WaitForTriggerFromService(trigger obj.Trigger, serviceConnectionCode string) {
+func WaitForTriggerFromService(trigger obj.Trigger, serviceConnectionCode string) ([]string, error) {
 
 	for {
 		packet, err := receiveFromIncomingPackets(serviceConnectionCode, TRIGGER, trigger.Name)
 		if err != nil {
-			//logger.Error(err)
+			return make([]string, 0), err
 		} else {
 			logger.ServiceLog("Found packet: " + packet.ToString())
-			//print(packet.Data["values"])
-			return
-			//return packet.Data["values"].([]string)
+
+			// Use type assertion to get the values as []string
+			if values, ok := packet.Data["values"].([]interface{}); ok {
+				result := make([]string, len(values))
+				for i, v := range values {
+					if str, isString := v.(string); isString {
+						result[i] = str
+					} else {
+						return make([]string, 0), errors.New("invalid value type in 'values' slice")
+					}
+				}
+				return result, nil
+			} else {
+				return make([]string, 0), errors.New("unable to type assert 'values' to []interface{}")
+			}
+
 		}
 	}
 }
