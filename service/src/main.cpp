@@ -50,13 +50,14 @@ int main()
     ConfigController::get_server_addr(ip, port);
     Server server(ip, port, service_id, username, password);
     server.start_server_thread();
+    sleep(1);
 
     //Log::message("Listening on device for events...");
 
     // if the server is not connected, then don't listen for triggers and wait 1 second
     while (!server.is_connected()) {
         Log::message("Waiting for server to connect...");
-        sleep(1);
+        
     }
     Log::message("Server connected.");
 

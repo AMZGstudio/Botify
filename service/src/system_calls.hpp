@@ -14,22 +14,13 @@
     #include <X11/Xlib.h>
     #include <X11/Xutil.h>
     #include <unistd.h>
+    #include <fstream>
 #endif
 
-
-class ExternalCalls {
-public:
-    virtual std::string getCurrentSong() const = 0; // Pure virtual function
-    virtual void autoClicker(int x, int y, int clicks) const = 0; // Pure virtual function
-    virtual int getBattaryLevel() const = 0; // Pure virtual function
-    virtual int getCpuUsage() const = 0; // Pure virtual function
-    virtual int getRamUsage() const = 0; // Pure virtual function
-};
-
-class WindowsCalls : public ExternalCalls {
+class SystemCalls {
 public:
 #ifdef _WIN32
-    std::string getCurrentSong() const override {
+    std::string getCurrentSong() const {
 
         HWND hwnd = FindWindowA("SpotifyMainWindow", NULL);
         if (hwnd == NULL) {
@@ -49,7 +40,7 @@ public:
         return song;
     }
 
-    void autoClicker(int x, int y, int clicks) const override {
+    void autoClicker(int x, int y, int clicks) const {
         for (int i = 0; i < clicks; i++) {
             SetCursorPos(x, y);
             mouse_event(MOUSEEVENTF_LEFTDOWN, x, y, 0, 0);
@@ -62,21 +53,22 @@ public:
         SetCursorPos(x, y);
     }
 
-    int getBattaryLevel() const override {
-        // use the BatteryLifePercent function to get the battery status
+    int getBattaryLevel() const {
         SYSTEM_POWER_STATUS status;
-        return -1;
-        //int result = static_cast<int>(status.BatteryLifePercent);
-        //return result;
+        if (GetSystemPowerStatus(&status)) {
+            return static_cast<int>(status.BatteryLifePercent);
+        } else {
+            return -1;
+        }
     }
 
-    int getCpuUsage() const override {
+    int getCpuUsage() const {
         PDH_HQUERY cpuQuery;
         PDH_HCOUNTER cpuTotal;
         PDH_FMT_COUNTERVALUE counterVal;
 
-        PdhOpenQuery(NULL, NULL, &cpuQuery);
-        PdhAddCounter(cpuQuery, (LPCWSTR)"\\Processor(_Total)\\% Processor Time", NULL, &cpuTotal);
+        PdhOpenQuery(NULL, 0, &cpuQuery);
+        PdhAddCounter(cpuQuery, "\\Processor(_Total)\\% Processor Time", 0, &cpuTotal);
         PdhCollectQueryData(cpuQuery);
 
         Sleep(1000);
@@ -89,7 +81,7 @@ public:
         return static_cast<int>(counterVal.doubleValue);
     }
 
-    int getRamUsage() const override {
+    int getRamUsage() const {
         MEMORYSTATUSEX statex;
         statex.dwLength = sizeof(statex);
         GlobalMemoryStatusEx(&statex);
@@ -100,76 +92,11 @@ public:
         return static_cast<int>((physMemUsed * 100) / totalPhysMem);
     }
 #else
-    std::string getCurrentSong() const override {
-		// Windows-specific implementation here
-		Log::message("Windows-specific implementation here");
-		return "Windows Song";
-	}
-
-    void autoClicker(int x, int y, int clicks) const override {
-		// Windows-specific implementation here
-		Log::message("Windows-specific implementation here");
-	}
-
-    int getBattaryLevel() const override {
-        // Windows-specific implementation here
-        Log::message("Windows-specific implementation here");
-        return 0;
-    }
-
-    int getCpuUsage() const override {
-        // Windows-specific implementation here
-        Log::message("Windows-specific implementation here");
-        return 0;
-    }
-
-    int getRamUsage() const override {
-        // Windows-specific implementation here
-        Log::message("Windows-specific implementation here");
-        return 0;
-    }
-#endif
-};
-
-class LinuxCalls : public ExternalCalls {
-public:
-#ifdef _WIN32
-    std::string getCurrentSong() const override {
-		// Linux-specific implementation here
-		Log::message("Linux-specific implementation here");
-		return "Linux Song";
-	}
-
-	void autoClicker(int x, int y, int clicks) const override {
-		// Linux-specific implementation here
-		Log::message("Linux-specific implementation here");
-	}
-
-    int getBattaryLevel() const override {
-        // Linux-specific implementation here
-        Log::message("Linux-specific implementation here");
-        return 0;
-    }
-
-    int getCpuUsage() const override {
-        // Linux-specific implementation here
-        Log::message("Linux-specific implementation here");
-        return 0;
-    }
-
-    int getRamUsage() const override {
-        // Linux-specific implementation here
-        Log::message("Linux-specific implementation here");
-        return 0;
-    }
-
-
-#else
-    std::string getCurrentSong() const override {
+    std::string getCurrentSong() const {
         return "Linux Simple Song";
     }
 
-    void autoClicker(int x, int y, int clicks) const override {
+    void autoClicker(int x, int y, int clicks) const {
         Display *display = XOpenDisplay(NULL);
 
         if(display == NULL) {
@@ -215,7 +142,7 @@ public:
         }
     }
 
-    int getBattaryLevel() const override {
+    int getBattaryLevel() const {
         // call this command line command to get the battery level
         // first we need to identify the directory is BAT0 or BAT1
         std::string command = "ls /sys/class/power_supply/";
@@ -236,23 +163,23 @@ public:
         return std::stoi(result);
     }
 
-    int getCpuUsage() const override {
+    int getCpuUsage() const {
         std::string line;
         std::ifstream statStream("/proc/stat");
         getline(statStream, line);
         size_t previdle, prevtotal, idle, total;
-        sscanf(line.c_str(), "cpu  %*d %*d %*d %lu %*d %*d %*d %*d %*d", &previdle, &prevtotal);
+        sscanf(line.c_str(), "cpu  %*d %*d %*d %lu %*d %*d %*d %*d %*d", &previdle); // Correct this line
 
         usleep(100000);
 
         statStream.seekg(0);
         getline(statStream, line);
-        sscanf(line.c_str(), "cpu  %*d %*d %*d %lu %*d %*d %*d %*d %*d", &idle, &total);
+        sscanf(line.c_str(), "cpu  %*d %*d %*d %lu %*d %*d %*d %*d %*d", &idle); // Correct this line
 
         return static_cast<int>(100 * ((total - prevtotal) - (idle - previdle)) / (total - prevtotal));
     }
 
-    int getRamUsage() const override {
+    int getRamUsage() const {
         std::string line;
         std::ifstream meminfoStream("/proc/meminfo");
         getline(meminfoStream, line);
@@ -279,13 +206,4 @@ private:
         return result;
     }
 #endif
-};
-
-class LinuxTerminalCalls : public ExternalCalls {
-public:
-    std::string getCurrentSong() const override {
-        // Linux Terminal-specific implementation here
-        Log::message("Linux Terminal-specific implementation here");
-        return "Linux Terminal Song";
-    }
 };

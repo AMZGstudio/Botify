@@ -10,7 +10,7 @@
 #include "logger.hpp"
 #include "device_control.hpp"
 #include "config_controller.hpp"
-#include "external_calls.hpp"
+#include "system_calls.hpp"
 
 
 void start_program(const std::string& path)
@@ -59,12 +59,7 @@ void DeviceControl::perform_action(const std::string& action_name, nlohmann::jso
 
 std::string DeviceControl::perform_query(const std::string& query_name, nlohmann::json parameters)
 {
-    ExternalCalls* external_calls;
-#ifdef _WIN32
-    external_calls = new WindowsCalls();
-#else
-    external_calls = new LinuxCalls();
-#endif
+    SystemCalls system_calls;
     Log::message("Performing query: "+query_name);
     std::cout << "Parameters: " << parameters << std::endl;
     
@@ -90,13 +85,13 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
 
     if (query_name == "autoClick")
     {
-        external_calls->autoClicker(parameters["x"], parameters["y"], parameters["clicks"]);
+        system_calls.autoClicker(parameters["x"], parameters["y"], parameters["clicks"]);
     }
 
     if (query_name == "getBattaryLevel")
     {
 
-        int result =  external_calls->getBattaryLevel();
+        int result =  system_calls.getBattaryLevel();
 
         // convert the int to a string
         std::string value = std::to_string(result);
@@ -105,7 +100,7 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
 
     if (query_name == "getCpuUsage")
     {
-        int result =  external_calls->getCpuUsage();
+        int result =  system_calls.getCpuUsage();
 
         // convert the int to a string
         std::string value = std::to_string(result);
@@ -114,7 +109,7 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
 
     if (query_name == "getRamUsage")
     {
-        int result =  external_calls->getRamUsage();
+        int result =  system_calls.getRamUsage();
 
         // convert the int to a string
         std::string value = std::to_string(result);
@@ -125,22 +120,16 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
 void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server& server)
 {
     Log::message("Listening for trigger: "+trigger_name);
-    ExternalCalls* external_calls;
+    SystemCalls system_calls;
     // values array
     std::vector<std::string> values;
-    // find out which system we are on
-    #ifdef _WIN32
-        external_calls = new WindowsCalls();
-    #else
-        external_calls = new LinuxCalls();
-    #endif
 
     std::vector<uint8_t> bytes;
     nlohmann::json json;
     
     if (trigger_name == "onSongChange")
     {
-        std::string current_song = external_calls->getCurrentSong();
+        std::string current_song = system_calls.getCurrentSong();
         if (current_song.length() > 0)
         {
             current_song.pop_back();
@@ -149,7 +138,7 @@ void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server&
         std::string last_song = current_song;
         while (true)
         {
-            current_song = external_calls->getCurrentSong();
+            current_song = system_calls.getCurrentSong();
             if (current_song.length() > 0)
             {
                 current_song.pop_back();
