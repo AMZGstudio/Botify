@@ -14,6 +14,7 @@ enum Commands {
   getServices,
   trigger,
   action,
+  isSignedIn,
 }
 
 class Packet {
@@ -39,6 +40,10 @@ Packet createGetAllScriptsPacket() {
 
 Packet createGetAllServicesPacket() {
   return Packet(Commands.getServices.index, {});
+}
+
+Packet createIsSignedPacket() {
+  return Packet(Commands.isSignedIn.index, {});
 }
 
 Packet createEditScriptPacket(String scriptName, String scriptCode) {

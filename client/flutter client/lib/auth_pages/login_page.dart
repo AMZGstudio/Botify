@@ -36,18 +36,24 @@ class _LoginPageState extends State<LoginPage> {
   }
   
   Future<void> login(SharedData data, String username, String password) async {
-    print('Logging in with username: $username and password: $password');
+    await data.connectToServer();
+    
+    if (data.isConnectedToServer) {
+      print('Logging in with username: $username and password: $password');
+      data.socket.send(
+          Serialization.serializeMessage(createLoginPacket(username, password)));
+      var message = await data.socket.recvPacket();
 
-    data.socket.send(
-        Serialization.serializeMessage(createLoginPacket(username, password)));
-    var message = await data.socket.recvPacket();
+      print(message.code);
+      print(message.data);
 
-    print(message.code);
-    print(message.data);
-
-    if (message.data["success"] as bool) {
-      data.isAuthenticated = true;
-      _data.currentPage = Pages.scriptsPage;
+      if (message.data["success"] as bool) {
+        data.isAuthenticated = true;
+        _data.currentPage = Pages.scriptsPage;
+      }
+    }
+    else {
+      print("Can't log in, not connected to server");
     }
   }
 

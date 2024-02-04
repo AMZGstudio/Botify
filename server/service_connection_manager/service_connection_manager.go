@@ -264,7 +264,7 @@ func handleSignIn(conn net.Conn, service *obj.Service, data *packer.Packet) {
 
 // either trigger or query being sent to the server
 func addIncomingData(conn net.Conn, packet packer.Packet, service *obj.Service) {
-	logger.Info("Received some packet (query/trigger)")
+	logger.LuaLog("Received some packet (query/trigger)")
 
 	ip, port := getIPandPORT(conn)
 	//print("2: got to lock...\n")
@@ -380,8 +380,6 @@ func receiveFromIncomingPackets(connectionCode string, TriggerOrQuery int, name 
 		for i := 0; i < len(service.queueIn); i++ {
 			packet := service.queueIn[i] // The first element is the one to be dequeued.
 
-			logger.Info(packet.ToString())
-
 			// in the case we only want to receive from the incoming packets if it is a trigger
 			// in the case that we want to receive an incoming only if it is a query response
 			if (TriggerOrQuery == TRIGGER && packet.Code == TRIGGER) || (TriggerOrQuery == QUERY && packet.Code == QUERY) {
@@ -391,7 +389,7 @@ func receiveFromIncomingPackets(connectionCode string, TriggerOrQuery int, name 
 					}
 				}
 
-				logger.ServiceLog("Removing found packet from queue")
+				logger.LuaLog("Removing found packet from queue")
 
 				// remove the packet from the queue, while keeping all other packets
 				service.queueIn = append(service.queueIn[:i], service.queueIn[i+1:]...)
@@ -462,7 +460,7 @@ func WaitForTriggerFromService(trigger obj.Trigger, serviceConnectionCode string
 		if err != nil {
 			return make([]string, 0), err
 		} else {
-			logger.ServiceLog("Found packet: " + packet.ToString())
+			logger.LuaLog("Found packet: " + packet.ToString())
 
 			// Use type assertion to get the values as []string
 			if values, ok := packet.Data["values"].([]interface{}); ok {

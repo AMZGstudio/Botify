@@ -6,21 +6,28 @@ import 'package:client/server_communication/serialization.dart';
 
 class SocketConnector {
   late Socket _socket;
+  bool isOpen = false;
   late StreamController<List<int>> _dataStreamController;
   final List<int> _buffer = [];
 
   SocketConnector() {
     _dataStreamController = StreamController<List<int>>.broadcast();
+    
   }
 
-  Future<void> connect() async {
+  Future<bool> connect() async {
     try {
+      
       _socket = await Socket.connect('127.0.0.1', 8080);
       print(
           'Connected to ${_socket.remoteAddress.address}:${_socket.remotePort}');
+      isOpen = true;
       _startListening();
+      return true;
+
     } catch (e) {
       print('Error connecting to socket: $e');
+      return false;
     }
   }
 
@@ -33,6 +40,7 @@ class SocketConnector {
       // Error handling for incoming data
       print('Error receiving data: $e');
     }, onDone: () {
+      isOpen = false;
       // Handling when the socket connection is closed
       print('Socket connection closed');
       _dataStreamController.close();
@@ -70,8 +78,13 @@ class SocketConnector {
     return message;
   }
 
-  void close() {
-    _socket.close();
+  Future<void> close() async {
+    try {
+      await _socket.close();
+
+    } catch (e) {
+      //print(e);
+    }
     print('Socket closed');
   }
 }

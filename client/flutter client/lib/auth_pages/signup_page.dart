@@ -36,19 +36,26 @@ class _SignupPageState extends State<SignupPage> {
   }
   
   Future<void> signup(SharedData data, String username, String password) async {
-    print('Signing up with username: $username and password: $password');
 
-    data.socket.send(
-        Serialization.serializeMessage(createSignupPacket(username, password)));
-    var message = await data.socket.recvPacket();
+    await data.connectToServer();
     
-    print(message.code);
-    print(message.data);
+    if (data.isConnectedToServer) {
+      print('Signing up with username: $username and password: $password');
 
-    if (message.data["success"] as bool) {
-      data.isAuthenticated = true;
-      _data.currentPage = Pages.scriptsPage;
-    
+      data.socket.send(
+          Serialization.serializeMessage(createSignupPacket(username, password)));
+      var message = await data.socket.recvPacket();
+      
+      print(message.code);
+      print(message.data);
+
+      if (message.data["success"] as bool) {
+        data.isAuthenticated = true;
+        _data.currentPage = Pages.scriptsPage;
+      
+      }
+    } else {
+      print("Can't sign up, not connected to server");
     }
   }
 

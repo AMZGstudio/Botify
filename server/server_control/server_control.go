@@ -95,7 +95,7 @@ func RunUserCommands() {
 
 			fmt.Println("Sent.")
 		case "toggle":
-			fmt.Printf("Enter \"userlog\", \"scriptlog\", or \"servicelog\": ")
+			fmt.Printf("Enter \"userlog\", \"scriptlog\", \"servicelog\", or \"luaLog\": ")
 			var whichLog string
 			fmt.Scanln(&whichLog)
 
@@ -108,6 +108,9 @@ func RunUserCommands() {
 			}
 			if whichLog == "servicelog" {
 				logger.ShowServiceLog = !logger.ShowServiceLog
+			}
+			if whichLog == "luaLog" {
+				logger.ShowLuaLog = !logger.ShowLuaLog
 			}
 
 		case "clear":

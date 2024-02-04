@@ -17,14 +17,14 @@ import (
 
 func LuaPerformAction(L *lua.LState) int {
 	// Call a Go function from Lua
-	logger.Info("Performing action")
+	logger.LuaLog("Performing action")
 
 	serviceCode := L.CheckString(1) // Retrieve the first argument as a string
-	logger.Info("serviceCode: " + serviceCode)
+	//logger.LuaLog("serviceCode: " + serviceCode)
 	actionName := L.CheckString(2) // Retrieve the second argument as a string
-	logger.Info("actionName: " + actionName)
+	//logger.LuaLog("actionName: " + actionName)
 	numParams := L.CheckInt(3)
-	logger.Info("numParams: " + strconv.Itoa(numParams))
+	//logger.LuaLog("numParams: " + strconv.Itoa(numParams))
 	action := db.SharedDatabase.GetServicesActions(serviceCode, actionName)[0]
 
 	if numParams != len(action.Params) {
@@ -54,7 +54,7 @@ func LuaPerformAction(L *lua.LState) int {
 
 func LuaPerformQuery(L *lua.LState) int {
 	// Call a Go function from Lua
-	logger.Info("Performing query")
+	logger.LuaLog("Performing query")
 
 	serviceCode := L.CheckString(1) // Retrieve the first argument as a string
 	//logger.Info("serviceCode: " + serviceCode)
@@ -63,7 +63,7 @@ func LuaPerformQuery(L *lua.LState) int {
 	numParams := L.CheckInt(3)
 	query := db.SharedDatabase.GetServicesQueries(serviceCode, queryName)[0]
 
-	logger.Info("Query attempting:" + query.ToString())
+	logger.LuaLog("Query attempting:" + query.ToString())
 	if numParams != len(query.Params) {
 		logger.Info("numParams: " + strconv.Itoa(numParams))
 		logger.Warn("The amount of inputted parameters is not correct for the query (" + queryName + "). ")
@@ -104,13 +104,13 @@ func LuaWaitForTrigger(L *lua.LState) int {
 	trigger := db.SharedDatabase.GetServicesTriggers(serviceCode, triggerName)[0]
 
 	success := true
-	print("Listening to this Trigger: " + trigger.ToString() + "\n")
+	logger.LuaLog("Listening to this Trigger: " + trigger.ToString())
 	values, err := service_connection_manager.WaitForTriggerFromService(trigger, serviceCode)
 
 	if err != nil {
 		logger.Error(err)
 		success = false
-		logger.Info("Failed to listen to this trigger.")
+		logger.LuaLog("Failed to listen to this trigger.")
 	}
 
 	L.Push(lua.LBool(success))
@@ -121,12 +121,12 @@ func LuaWaitForTrigger(L *lua.LState) int {
 		// such as, BOOL, INT, STRING, etc.
 		// to do this, call from the database to get the types
 		// of the trigger return values.
-		logger.Info("Returning: " + value)
+		logger.LuaLog("Returning: " + value)
 		L.Push(lua.LString(value))
 	}
 
 	if success {
-		logger.Info("Successfully listened for the trigger.")
+		logger.LuaLog("Successfully listened for the trigger.")
 	}
 	// Return the number of return values
 	return 1 + len(values) // the reason there is a 1, is because we also push the success value

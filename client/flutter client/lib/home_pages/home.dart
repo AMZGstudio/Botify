@@ -2,6 +2,7 @@ import 'package:client/home_pages/scripts_page.dart';
 import 'package:client/home_pages/services_page.dart';
 import 'package:client/objects/script.dart';
 import 'package:client/objects/shared_data.dart';
+import 'package:client/server_communication/serialization.dart';
 import 'package:client/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -18,6 +19,7 @@ class MyHomePage extends StatefulWidget {
 class _MyHomePageState extends State<MyHomePage> {
   SharedData _data = SharedData();
   List<Script> scripts = [];
+  
 
   void onTabTapped(int index) => setState(() {
         switch (index) {
@@ -41,7 +43,35 @@ class _MyHomePageState extends State<MyHomePage> {
     }
   }
 
-  
+  void queryConnectedStatus() async {
+    while (true) {
+      _data.isConnectedToServer = false;
+
+      if (_data.socket.isOpen) {
+        //var packet = Serialization.serializeMessage(createIsSignedPacket());
+        //_data.socket.send(packet);
+
+        //var response = await _data.socket.recvPacket();
+        //if (response.data['success'] = true) {
+          _data.isConnectedToServer = true;
+        //}
+      }
+
+      setState(() {});
+      
+      await Future.delayed(const Duration(seconds: 3));
+    }
+  }
+
+  @override
+  void initState() {
+    // TODO: implement initState
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      queryConnectedStatus();
+    });
+
+  }
   @override
   Widget build(BuildContext context) {
     _data = Provider.of<SharedData>(context);
@@ -82,16 +112,25 @@ class _MyHomePageState extends State<MyHomePage> {
               alignment: Alignment.bottomLeft,
               padding:
                   const EdgeInsets.only(left: 10, right: 10, top: 5, bottom: 5),
-              child: Text("Botify",
+              child: Row(
+                //mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Tooltip(child: CircleAvatar(backgroundColor: _data.isConnectedToServer ? Colors.green : Colors.red, radius: 3,), message: _data.isConnectedToServer ? "Status: Connected" : "Status: Disconnected",),
+                  SizedBox(width: 10,),
+                  Text("Botify",
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w900,
-                      fontFamily: GoogleFonts.kanit().fontFamily)),
+                      fontFamily: GoogleFonts.kanit().fontFamily)
+                    ),
+                      //SizedBox(width: 10,),
+                      //Text("Connected", style: Theme.of(context).textTheme.bodySmall,)
+              ]),
             );
           },
           footerBuilder: (context, extended) {
-            return Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [TextButton.icon(
                 onPressed: () {
                   onTabTapped(3);
                 },
@@ -111,6 +150,8 @@ class _MyHomePageState extends State<MyHomePage> {
                   ),
                 ),
               ),
+              IconButton(onPressed: () { _data.selfDestruct(); }, icon: Icon(Icons.logout), tooltip: "Logout",)
+              ],
             );
           },
           footerDivider: Divider(

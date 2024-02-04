@@ -11,6 +11,7 @@ var (
 	ShowUserLog    = true
 	ShowServiceLog = true
 	ShowScriptLog  = false
+	ShowLuaLog     = false
 )
 
 // create a logger for error, warning, and info
@@ -21,6 +22,7 @@ var infL = log.New(newLogWriter("[INFO]"), "", 0)
 var userL = log.New(newLogWriter("[USER]"), "", 0)
 var scriptL = log.New(newLogWriter("[SCRIPT]"), "", 0)
 var serviceL = log.New(newLogWriter("[SERVICE]"), "", 0)
+var luaL = log.New(newLogWriter("[LUA]"), "", 0)
 
 // a function that logs an error
 func Error(err error) {
@@ -52,6 +54,12 @@ func ServiceLog(info string) {
 func ScriptLog(info string) {
 	if ShowScriptLog {
 		scriptL.Println(info)
+	}
+}
+
+func LuaLog(info string) {
+	if ShowLuaLog {
+		luaL.Println(info)
 	}
 }
 

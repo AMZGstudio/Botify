@@ -12,17 +12,11 @@ class Authenticator extends StatefulWidget {
 }
 
 class _AuthenticatorState extends State<Authenticator> {
-  void connectToServer(SharedData data) async {
-    data.socket.connect();
-  }
-
+  
   @override
   Widget build(BuildContext context) {
     final data = Provider.of<SharedData>(context);
-    if (!data.isAuthenticated) {
-      connectToServer(data);
-    }
-
+    
     if (data.isAuthenticated) {
       return const MyHomePage();
     } else {

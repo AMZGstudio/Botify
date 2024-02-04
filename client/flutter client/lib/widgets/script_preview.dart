@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 class ScriptPreview extends StatelessWidget {
   final Script script;
+  final bool isOn = true;
 
   const ScriptPreview({super.key, required this.script});
 
@@ -47,6 +48,14 @@ class ScriptPreview extends StatelessWidget {
                 theme: getScriptTheme(context, transparent: true),
                 textStyle: GoogleFonts.robotoMono().copyWith(overflow: TextOverflow.clip, ),
               ),),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                //alignment: Alignment.bottomRight, 
+                children: [
+                  Icon(Icons.info_outline, color: Colors.white60, size: 18,),
+                  Text("This script is active", style: Theme.of(context).textTheme.bodySmall!.copyWith(color: Colors.white60)),
+                  Switch(onChanged: (value) {}, value: true, )]
+              ),
             ],
           ),
         ),

@@ -66,7 +66,7 @@ class _EditScriptPageState extends State<EditScriptPage> {
           autofocus: true,
           focusNode: FocusNode(),
           onKey: (RawKeyEvent event) { // Ctrl+S is pressed
-            if (event.isControlPressed && event.logicalKey == LogicalKeyboardKey.keyS) {save();}
+            if (event.isControlPressed && event.isKeyPressed(LogicalKeyboardKey.keyS)) {save();}
           },
           child: Column(children: [ScriptIDE(
             offset: const Offset(-220.0, 0),

@@ -12,11 +12,15 @@ class SharedData extends ChangeNotifier {
   
   List<Script>? _scripts;
   List<MyService>? _services;
-
+  
+  bool isConnectedToServer = false;
+  bool _isAuthenticated = false;
+  
   bool fetch = true;
   SocketConnector socket = SocketConnector();
 
   Pages _currentPage = Pages.signInPage;
+
 
   Pages get currentPage => _currentPage;
   set currentPage(Pages currentPage) {
@@ -24,17 +28,22 @@ class SharedData extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool _isAuthenticated = false;
-
-  List<Script>? get scripts => _scripts;
+  List<Script>?    get scripts => _scripts;
   List<MyService>? get services => _services;
-  bool get isAuthenticated => _isAuthenticated;
+  bool             get isAuthenticated => _isAuthenticated;
 
   set scripts(List<Script>? scripts) {_scripts = scripts; notifyListeners();}
   set services(List<MyService>? services) {_services = services; notifyListeners();}
   set isAuthenticated(bool value) {_isAuthenticated = value;notifyListeners();}
 
   forceNotifyListeners() => notifyListeners();
+
+  Future<void> connectToServer() async {
+
+    await socket.close();
+    socket = SocketConnector();
+    isConnectedToServer = await socket.connect();
+  }
 
   void loadScripts() async {
     var bytes = Serialization.serializeMessage(createGetAllScriptsPacket());
@@ -79,6 +88,22 @@ class SharedData extends ChangeNotifier {
       print(packet);
       }
     }
+  }
+
+  void selfDestruct() async {
+    // technically we don't need to close it, because when we use the socket again
+    // we will close it. Although I'm doing it here again just in case.
+    socket.close();
+    
+    username = null;
+    password = null;
+    _scripts = null;
+    _services = null;
+    isConnectedToServer = false;
+    _isAuthenticated = false;
+    fetch = true;
+    _currentPage = Pages.signInPage;
+    notifyListeners();
   }
 }
 
