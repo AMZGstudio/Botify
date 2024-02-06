@@ -115,15 +115,23 @@ class _EditScriptPageState extends State<EditScriptPage> {
                     padding: EdgeInsets.only(left: 10),
                     child: 
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    //mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text("Output:", style: Theme.of(context).textTheme.bodyMedium!.copyWith(fontWeight: FontWeight.bold)), 
+                      Spacer(),
+                      Material(
+                        color: Theme.of(context).cardColor,
+                        child: IconButton(onPressed: () async {
+                          
+                        await Clipboard.setData(ClipboardData(text: output ?? ""));
+                      }, icon: Icon(Icons.copy_rounded, size: getIconSize()), splashRadius: 20, )),
+                      
                       Material(
                         color: Theme.of(context).cardColor,
                         child: IconButton(onPressed: () async {
                           
                           await getScriptOutput();
-                      }, icon: Icon(Icons.refresh, size: getIconSize()), splashRadius: 20, ))
+                      }, icon: Icon(Icons.refresh, size: getIconSize()), splashRadius: 20, )),
                     ]
                   )),
 
