@@ -194,6 +194,17 @@ func (d *Database) AddUser(username string, password string, email string) int {
 	return int(id)
 }
 
+// get a user by id
+func (d *Database) GetUserById(id int) obj.User {
+	var u obj.User
+	u.Id = id
+	u.Username = d.GetFieldById(id, "name", "user")
+	u.Password = d.GetFieldById(id, "password", "user")
+	u.Email = d.GetFieldById(id, "email", "user")
+
+	return u
+}
+
 func (d *Database) IsValidUser(username string, password string) bool {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()

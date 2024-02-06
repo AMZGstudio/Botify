@@ -8,6 +8,7 @@ import 'package:client/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_code_editor/flutter_code_editor.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 class EditScriptPage extends StatefulWidget {
@@ -23,7 +24,7 @@ class EditScriptPage extends StatefulWidget {
 
 class _EditScriptPageState extends State<EditScriptPage> {
   final CodeController _controller = CodeController();
-  String output = "No output";
+  String? output;
   SharedData     _data = SharedData();
   bool           saved = true;
 
@@ -32,15 +33,23 @@ class _EditScriptPageState extends State<EditScriptPage> {
   void initState() {
     super.initState();
     _controller.addListener(() { if (_controller.text != widget.script.code) { setState(() {saved = false;}); } else { setState(() { saved = true; });}});
+    
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       
       _data.socket.send(Serialization.serializeMessage(createGetScriptOutputPacket(widget.script.id)));
       var packet = await _data.socket.recvPacket();
       print(packet.data);
+      output = packet.data["output"] ?? "No output";
     });
 
   }
 
+  String getOutputText() {
+    if (output == null) {
+      return "...";
+    }
+    return "> $output";
+  }
   
   @override
   Widget build(BuildContext context) {
@@ -94,11 +103,11 @@ class _EditScriptPageState extends State<EditScriptPage> {
                 padding: EdgeInsets.all(10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                 //mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text("Output"),
-                  
-                  Text("information")
+                  Text("Output:", style: Theme.of(context).textTheme.bodyMedium!.copyWith(fontWeight: FontWeight.bold)),
+                  SizedBox(height: 2,),
+                  Text(getOutputText(), style: GoogleFonts.robotoMono(),)
                 ],
               ))
             ),

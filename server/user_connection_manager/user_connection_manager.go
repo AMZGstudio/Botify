@@ -7,6 +7,7 @@ import (
 	"botify/main/db"
 	"botify/main/logger"
 	"botify/main/networking"
+	obj "botify/main/objects"
 	"botify/main/packer"
 	"fmt"
 	"net"
@@ -55,7 +56,7 @@ func HandleConnection(conn net.Conn) {
 	defer conn.Close()
 
 	// create a user
-	var user acc.User
+	var user obj.User
 
 	for {
 
@@ -79,7 +80,7 @@ func HandleConnection(conn net.Conn) {
 
 		case UPLOAD_SCRIPT:
 			account := acc.LoadAccount(user)
-			if account.GetUser().IsConfirmed() {
+			if account.GetUser().IsConfirmed {
 				HandleUploadScript(request, conn, &account)
 			} else {
 				logger.Warn("Client attempted to upload script while not signed in.")
@@ -88,7 +89,7 @@ func HandleConnection(conn net.Conn) {
 
 		case EDIT_SCRIPT:
 			account := acc.LoadAccount(user)
-			if account.GetUser().IsConfirmed() {
+			if account.GetUser().IsConfirmed {
 				HandleEditScript(request, conn, &account)
 			} else {
 				logger.Warn("Client attempted to edit script while not signed in.")
@@ -97,7 +98,7 @@ func HandleConnection(conn net.Conn) {
 
 		case REMOVE_SCRIPT:
 			account := acc.LoadAccount(user)
-			if account.GetUser().IsConfirmed() {
+			if account.GetUser().IsConfirmed {
 				HandleRemoveScript(request, conn, &account)
 			} else {
 				logger.Warn("Client attempted to remove a script while not signed in.")
@@ -106,7 +107,7 @@ func HandleConnection(conn net.Conn) {
 
 		case GET_ALL_SCRIPTS:
 			account := acc.LoadAccount(user)
-			if account.GetUser().IsConfirmed() {
+			if account.GetUser().IsConfirmed {
 				HandleGetAllScripts(conn, &account)
 			} else {
 				logger.Warn("Client attempted to view scripts while not signed in.")
@@ -115,12 +116,12 @@ func HandleConnection(conn net.Conn) {
 
 		case GET_SCRIPT_OUTPUT:
 			account := acc.LoadAccount(user)
-			if account.GetUser().IsConfirmed() {
+			if account.GetUser().IsConfirmed {
 				HandleGetScriptOutput(request, conn, &account)
 			}
 		case GET_SERVICES:
 			account := acc.LoadAccount(user)
-			if account.GetUser().IsConfirmed() {
+			if account.GetUser().IsConfirmed {
 				HandleGetAllServices(conn, &account)
 			} else {
 				logger.Warn("Client attempted to view services while not signed in.")
@@ -131,7 +132,7 @@ func HandleConnection(conn net.Conn) {
 	}
 }
 
-func HandleLogin(request packer.Packet, conn net.Conn, user *acc.User) {
+func HandleLogin(request packer.Packet, conn net.Conn, user *obj.User) {
 	// get the username and the password
 	var username = request.Data["username"]
 	var password = request.Data["password"]
@@ -152,10 +153,10 @@ func HandleLogin(request packer.Packet, conn net.Conn, user *acc.User) {
 	var response packer.Packet
 	response.Code = LOGIN
 	response.Data = make(map[string]interface{})
-	response.Data["success"] = user.IsConfirmed()
-	response.Data["id"] = account.GetUser().GetId()
+	response.Data["id"] = user.Id
+	response.Data["username"] = user.Username
+	response.Data["success"] = user.IsConfirmed
 	response.Data["scripts"] = account.GetScriptNames()
-	response.Data["username"] = user.GetUsername()
 
 	// if login was successful, start chrome
 	// if user.IsConfirmed() {
@@ -169,7 +170,7 @@ func HandleLogin(request packer.Packet, conn net.Conn, user *acc.User) {
 	conn.Write(data)
 }
 
-func HandleSignup(request packer.Packet, conn net.Conn, user *acc.User) {
+func HandleSignup(request packer.Packet, conn net.Conn, user *obj.User) {
 	// get the username and the password
 	var username = request.Data["username"]
 	var password = request.Data["password"]
@@ -194,10 +195,10 @@ func HandleSignup(request packer.Packet, conn net.Conn, user *acc.User) {
 	var response packer.Packet
 	response.Code = SIGNUP
 	response.Data = make(map[string]interface{})
-	response.Data["success"] = user.IsConfirmed()
-	response.Data["id"] = account.GetUser().GetId()
+	response.Data["success"] = user.IsConfirmed
+	response.Data["id"] = user.Id
 	response.Data["scripts"] = account.GetScriptNames()
-	response.Data["username"] = user.GetUsername()
+	response.Data["username"] = user.Username
 
 	// serialize the response
 	data, _ := packer.Serialize(response)
@@ -223,10 +224,10 @@ func HandleUploadScript(request packer.Packet, conn net.Conn, account *acc.Accou
 
 		scriptID := db.SharedDatabase.GetNextAvailableScriptID()
 
-		logger.UserLog(fmt.Sprintf("handling upload of script with ID: %d, by user: %s", scriptID, account.GetUser().GetUsername()))
+		logger.UserLog(fmt.Sprintf("handling upload of script with ID: %d, by user: %s", scriptID, account.GetUser().Username))
 
-		account.GetUser().CreateFolders()
-		var path = fmt.Sprintf("userdata/%d/scripts/%d.lua", account.GetUser().GetId(), scriptID)
+		acc.CreateFolders(account.GetUser())
+		var path = fmt.Sprintf("userdata/%d/scripts/%d.lua", account.GetUser().Id, scriptID)
 
 		// open file and write the script
 		file, err := os.Create(path)
@@ -264,9 +265,9 @@ func HandleEditScript(request packer.Packet, conn net.Conn, account *acc.Account
 	strScriptID := fmt.Sprint(scriptID)
 	strScriptCode := fmt.Sprint(scriptCode)
 
-	logger.UserLog("handling editing of script: " + strScriptID + " by user: " + account.GetUser().GetUsername())
+	logger.UserLog("handling editing of script: " + strScriptID + " by user: " + account.GetUser().Username)
 
-	var path = fmt.Sprintf("userdata/%d/scripts/%s.lua", account.GetUser().GetId(), strScriptID)
+	var path = fmt.Sprintf("userdata/%d/scripts/%s.lua", account.GetUser().Id, strScriptID)
 
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_TRUNC, 0644)
 	if err != nil {
@@ -332,7 +333,7 @@ func HandleRemoveScript(request packer.Packet, conn net.Conn, account *acc.Accou
 		return
 	}
 
-	logger.UserLog("handling remove of script: " + fmt.Sprint(scriptID) + " by user: " + account.GetUser().GetUsername())
+	logger.UserLog("handling remove of script: " + fmt.Sprint(scriptID) + " by user: " + account.GetUser().Username)
 
 	// remove the script from the database
 	account.DeleteScript(intScriptID)
@@ -373,7 +374,7 @@ func HandleGetScriptOutput(request packer.Packet, conn net.Conn, account *acc.Ac
 		return
 	}
 
-	logger.UserLog("Getting script output of script with ID: " + fmt.Sprint(scriptID) + " by user: " + account.GetUser().GetUsername())
+	logger.UserLog("Getting script output of script with ID: " + fmt.Sprint(scriptID) + " by user: " + account.GetUser().Username)
 
 	// remove the script from the database
 	output := db.SharedDatabase.GetScriptOutput(intScriptID)

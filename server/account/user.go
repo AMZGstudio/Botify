@@ -3,19 +3,12 @@ package account
 import (
 	"botify/main/db"
 	"botify/main/logger"
+	obj "botify/main/objects"
 	"crypto/sha256"
 	"encoding/hex"
-	"fmt"
+
 	"os"
 )
-
-type User struct {
-	id        int
-	username  string // unique
-	password  string // hash
-	email     string // if null, no email
-	confirmed bool
-}
 
 func CheckUserCredentials(username string, password string, log bool) bool {
 	hasher := sha256.New()
@@ -41,33 +34,33 @@ func CheckUserCredentials(username string, password string, log bool) bool {
 	return true
 }
 
-func Login(username string, password string) User {
+func Login(username string, password string) obj.User {
 	hasher := sha256.New()
 	hasher.Write([]byte(password))
 	hashedPassword := hex.EncodeToString(hasher.Sum(nil))
 
-	var u User
+	var u obj.User
 
-	u.username = username
-	u.password = hashedPassword
-	u.confirmed = CheckUserCredentials(username, password, true)
+	u.Username = username
+	u.Password = hashedPassword
+	u.IsConfirmed = CheckUserCredentials(username, password, true)
 
-	if !u.confirmed {
+	if !u.IsConfirmed {
 		logger.Warn("Sign in of " + username + " with " + password + " failed!")
 	}
 
-	u.id = db.SharedDatabase.GetIdFromName(username, "user")
+	u.Id = db.SharedDatabase.GetIdFromName(username, "user")
 	return u
 }
 
 // create a user
-func Signup(username string, password string, email string, phone string, connectionType string) User {
+func Signup(username string, password string, email string, phone string, connectionType string) obj.User {
 
-	var u User
+	var u obj.User
 
 	// check if the username is available
 	if !db.SharedDatabase.IsUsernameAvailable(username) {
-		u.confirmed = false
+		u.IsConfirmed = false
 		return u
 	}
 
@@ -76,30 +69,30 @@ func Signup(username string, password string, email string, phone string, connec
 	hasher.Write([]byte(password))
 	hashedPassword := hex.EncodeToString(hasher.Sum(nil))
 
-	u.username = username
-	u.password = hashedPassword
-	u.email = email
-	u.confirmed = true
-	u.id = db.SharedDatabase.AddUser(u.username, u.password, u.email)
+	u.Username = username
+	u.Password = hashedPassword
+	u.Email = email
+	u.IsConfirmed = true
+	u.Id = db.SharedDatabase.AddUser(u.Username, u.Password, u.Email)
 
 	// if id is -1, the user was not added
-	if u.id == -1 {
-		u.confirmed = false
+	if u.Id == -1 {
+		u.IsConfirmed = false
 	}
 
 	return u
 }
 
-func (u *User) Logout() {
+func Logout(u *obj.User) {
 	// reset everything
-	u.username = ""
-	u.password = ""
-	u.confirmed = false
-	u.id = -1
+	u.Username = ""
+	u.Password = ""
+	u.IsConfirmed = false
+	u.Id = -1
 }
 
 // create folders for the user
-func (u *User) CreateFolders() {
+func CreateFolders(u *obj.User) {
 	// check if userdata exists
 	if _, err := os.Stat("userdata"); os.IsNotExist(err) {
 		os.Mkdir("userdata", 0777)
@@ -117,51 +110,12 @@ func (u *User) CreateFolders() {
 }
 
 // delete a user
-func (u *User) Delete(db *db.Database) {
+func Delete(db *db.Database, u *obj.User) {
 	// use the database
-	db.DeleteUser(u.id)
+	db.DeleteUser(u.Id)
 
-	u.username = ""
-	u.password = ""
-	u.confirmed = false
-	u.id = -1
-}
-
-// create getters for the user
-func (u *User) GetId() int {
-	return u.id
-}
-
-func (u *User) GetIdStr() string {
-	return fmt.Sprint(u.id)
-}
-
-func (u *User) GetUsername() string {
-	return u.username
-}
-
-func (u *User) GetPassword() string {
-	return u.password
-}
-
-func (u *User) GetEmail() string {
-	return u.email
-}
-
-func (u *User) IsConfirmed() bool {
-	return u.confirmed
-}
-
-// get a user by id
-func GetUserById(id int) User {
-	var u User
-	u.id = id
-	u.username = db.SharedDatabase.GetFieldById(id, "name", "user")
-	u.password = db.SharedDatabase.GetFieldById(id, "password", "user")
-	u.email = db.SharedDatabase.GetFieldById(id, "email", "user")
-
-	// try to login the user
-	// u.Login(u.username, u.password, db)
-
-	return u
+	u.Username = ""
+	u.Password = ""
+	u.IsConfirmed = false
+	u.Id = -1
 }

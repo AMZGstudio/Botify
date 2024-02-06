@@ -1,7 +1,7 @@
 package account
 
 import (
-	"botify/main/db"
+	db "botify/main/db"
 	"botify/main/logger"
 	obj "botify/main/objects"
 	"fmt"
@@ -10,7 +10,7 @@ import (
 )
 
 type Account struct {
-	user User
+	user obj.User
 
 	scripts  []obj.Script
 	services []obj.Service
@@ -18,7 +18,7 @@ type Account struct {
 
 // ------ Account functions ------
 
-func (a *Account) GetUser() *User {
+func (a *Account) GetUser() *obj.User {
 	return &a.user
 }
 
@@ -34,19 +34,19 @@ func (a *Account) GetScriptNames() []string {
 	return names
 }
 
-func LoadAccount(user User) Account {
+func LoadAccount(user obj.User) Account {
 	var a Account
 	a.user = user
-	a.user.id = user.GetId()
+	a.user.Id = user.Id
 
-	ids := db.SharedDatabase.GetScriptIdsFromUid(a.user.id)
+	ids := db.SharedDatabase.GetScriptIdsFromUid(a.user.Id)
 
 	for _, id := range ids {
 		script := db.SharedDatabase.GetScript(id)
 		a.scripts = append(a.scripts, script)
 	}
 
-	serviceCodes := db.SharedDatabase.GetServicesConnectionCodesFromUID(a.user.id)
+	serviceCodes := db.SharedDatabase.GetServicesConnectionCodesFromUID(a.user.Id)
 	for _, code := range serviceCodes {
 		service, _ := db.SharedDatabase.GetServiceFromConnectionID(code)
 		a.services = append(a.services, service)
@@ -58,7 +58,7 @@ func LoadAccount(user User) Account {
 // ------ Script functions ------
 
 func (a *Account) AddScript(name string, description string, path string) {
-	script := db.SharedDatabase.CreateScript(a.user.id, name, description, path)
+	script := db.SharedDatabase.CreateScript(a.user.Id, name, description, path)
 	a.scripts = append(a.scripts, script)
 }
 
@@ -66,10 +66,10 @@ func (a *Account) DeleteScript(id int) {
 	name := db.SharedDatabase.GetFieldById(id, "scripts", "name")
 	strId := strconv.FormatInt(int64(id), 10)
 
-	logger.Info("deleting script: " + name + " with id: " + strId + " from user: " + a.user.GetUsername())
-	var scriptPath = fmt.Sprintf("userdata/%d/scripts/%d.lua", a.user.id, id)
+	logger.Info("deleting script: " + name + " with id: " + strId + " from user: " + a.user.Username)
+	var scriptPath = fmt.Sprintf("userdata/%d/scripts/%d.lua", a.user.Id, id)
 	os.Remove(scriptPath)
-	var logPath = fmt.Sprintf("userdata/%d/logs/%d.log", a.user.id, id)
+	var logPath = fmt.Sprintf("userdata/%d/logs/%d.log", a.user.Id, id)
 	os.Remove(logPath)
 
 	db.SharedDatabase.DeleteScript(id)
