@@ -1,0 +1,70 @@
+Date : 2024-02-06 12:19:20
+Directory : c:\dev\Botify\server
+Total : 26 files,  3496 codes, 335 comments, 635 blanks, all 4466 lines
+
+Languages
++------------------+------------+------------+------------+------------+------------+
+| language         | files      | code       | comment    | blank      | total      |
++------------------+------------+------------+------------+------------+------------+
+| Go               |         16 |      2,009 |        304 |        594 |      2,907 |
+| Log              |          3 |      1,342 |          0 |          3 |      1,345 |
+| Python           |          2 |        130 |         31 |         34 |        195 |
+| Go Module File   |          1 |          6 |          0 |          3 |          9 |
+| Go Checksum File |          1 |          6 |          0 |          1 |          7 |
+| Lua              |          3 |          3 |          0 |          0 |          3 |
++------------------+------------+------------+------------+------------+------------+
+
+Directories
++-------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| path                                                                          | files      | code       | comment    | blank      | total      |
++-------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| .                                                                             |         26 |      3,496 |        335 |        635 |      4,466 |
+| . (Files)                                                                     |          5 |        160 |         40 |         46 |        246 |
+| account                                                                       |          2 |        154 |         15 |         47 |        216 |
+| db                                                                            |          1 |        599 |         34 |        173 |        806 |
+| logger                                                                        |          1 |         74 |          7 |         18 |         99 |
+| networking                                                                    |          1 |         29 |          3 |          7 |         39 |
+| objects                                                                       |          3 |         83 |          3 |         29 |        115 |
+| packer                                                                        |          2 |         89 |         14 |         29 |        132 |
+| scripts_manager                                                               |          2 |        208 |         90 |         67 |        365 |
+| server_control                                                                |          1 |        112 |          0 |         23 |        135 |
+| service_connection_manager                                                    |          1 |        336 |         57 |         90 |        483 |
+| user_connection_manager                                                       |          1 |        307 |         72 |        103 |        482 |
+| userdata                                                                      |          6 |      1,345 |          0 |          3 |      1,348 |
+| userdata\1                                                                    |          6 |      1,345 |          0 |          3 |      1,348 |
+| userdata\1\logs                                                               |          3 |      1,342 |          0 |          3 |      1,345 |
+| userdata\1\scripts                                                            |          3 |          3 |          0 |          0 |          3 |
++-------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+
+Files
++-------------------------------------------------------------------------------+------------------+------------+------------+------------+------------+
+| filename                                                                      | language         | code       | comment    | blank      | total      |
++-------------------------------------------------------------------------------+------------------+------------+------------+------------+------------+
+| c:\dev\Botify\server\account\account.go                                       | Go               |         70 |          2 |         22 |         94 |
+| c:\dev\Botify\server\account\user.go                                          | Go               |         84 |         13 |         25 |        122 |
+| c:\dev\Botify\server\add_user.py                                              | Python           |         39 |          7 |          9 |         55 |
+| c:\dev\Botify\server\client.py                                                | Python           |         91 |         24 |         25 |        140 |
+| c:\dev\Botify\server\db\database.go                                           | Go               |        599 |         34 |        173 |        806 |
+| c:\dev\Botify\server\go.mod                                                   | Go Module File   |          6 |          0 |          3 |          9 |
+| c:\dev\Botify\server\go.sum                                                   | Go Checksum File |          6 |          0 |          1 |          7 |
+| c:\dev\Botify\server\logger\logger.go                                         | Go               |         74 |          7 |         18 |         99 |
+| c:\dev\Botify\server\main.go                                                  | Go               |         18 |          9 |          8 |         35 |
+| c:\dev\Botify\server\networking\networking.go                                 | Go               |         29 |          3 |          7 |         39 |
+| c:\dev\Botify\server\objects\script.go                                        | Go               |         12 |          3 |          5 |         20 |
+| c:\dev\Botify\server\objects\service.go                                       | Go               |         59 |          0 |         20 |         79 |
+| c:\dev\Botify\server\objects\user.go                                          | Go               |         12 |          0 |          4 |         16 |
+| c:\dev\Botify\server\packer\package.go                                        | Go               |         29 |          4 |         11 |         44 |
+| c:\dev\Botify\server\packer\serialization.go                                  | Go               |         60 |         10 |         18 |         88 |
+| c:\dev\Botify\server\scripts_manager\script_externals_funcs.go                | Go               |         92 |         37 |         33 |        162 |
+| c:\dev\Botify\server\scripts_manager\scripts_manager.go                       | Go               |        116 |         53 |         34 |        203 |
+| c:\dev\Botify\server\server_control\server_control.go                         | Go               |        112 |          0 |         23 |        135 |
+| c:\dev\Botify\server\service_connection_manager\service_connection_manager.go | Go               |        336 |         57 |         90 |        483 |
+| c:\dev\Botify\server\user_connection_manager\user_connection_manager.go       | Go               |        307 |         72 |        103 |        482 |
+| c:\dev\Botify\server\userdata\1\logs\2.log                                    | Log              |        566 |          0 |          1 |        567 |
+| c:\dev\Botify\server\userdata\1\logs\3.log                                    | Log              |        566 |          0 |          1 |        567 |
+| c:\dev\Botify\server\userdata\1\logs\4.log                                    | Log              |        210 |          0 |          1 |        211 |
+| c:\dev\Botify\server\userdata\1\scripts\2.lua                                 | Lua              |          1 |          0 |          0 |          1 |
+| c:\dev\Botify\server\userdata\1\scripts\3.lua                                 | Lua              |          1 |          0 |          0 |          1 |
+| c:\dev\Botify\server\userdata\1\scripts\4.lua                                 | Lua              |          1 |          0 |          0 |          1 |
+| Total                                                                         |                  |      3,496 |        335 |        635 |      4,466 |
++-------------------------------------------------------------------------------+------------------+------------+------------+------------+------------+

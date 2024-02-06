@@ -28,18 +28,22 @@ class _EditScriptPageState extends State<EditScriptPage> {
   SharedData     _data = SharedData();
   bool           saved = true;
 
-  
+  void getScriptOutput() async {
+    _data.socket.send(Serialization.serializeMessage(createGetScriptOutputPacket(widget.script.id)));
+    var packet = await _data.socket.recvPacket();
+    print(packet.data);
+    setState(() {
+      output = packet.data["output"] ?? "No output";  
+    });
+  }
+
   @override
   void initState() {
     super.initState();
     _controller.addListener(() { if (_controller.text != widget.script.code) { setState(() {saved = false;}); } else { setState(() { saved = true; });}});
     
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      
-      _data.socket.send(Serialization.serializeMessage(createGetScriptOutputPacket(widget.script.id)));
-      var packet = await _data.socket.recvPacket();
-      print(packet.data);
-      output = packet.data["output"] ?? "No output";
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      getScriptOutput();
     });
 
   }
@@ -100,12 +104,22 @@ class _EditScriptPageState extends State<EditScriptPage> {
               margin: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
 
               child: Padding(
-                padding: EdgeInsets.all(10),
+                padding: EdgeInsets.only(left: 10, right: 4, top: 4, bottom: 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                  //mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text("Output:", style: Theme.of(context).textTheme.bodyMedium!.copyWith(fontWeight: FontWeight.bold)),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text("Output:", style: Theme.of(context).textTheme.bodyMedium!.copyWith(fontWeight: FontWeight.bold)), 
+                      Material(
+                        color: Theme.of(context).cardColor,
+                        child: IconButton(onPressed: () {
+                        getScriptOutput();
+                      }, icon: Icon(Icons.refresh, size: getIconSize()), splashRadius: 20, ))
+                    ]
+                  ),
                   SizedBox(height: 2,),
                   Text(getOutputText(), style: GoogleFonts.robotoMono(),)
                 ],
