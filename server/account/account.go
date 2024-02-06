@@ -4,6 +4,7 @@ import (
 	"botify/main/db"
 	"botify/main/logger"
 	obj "botify/main/objects"
+	"fmt"
 	"os"
 	"strconv"
 )
@@ -66,8 +67,10 @@ func (a *Account) DeleteScript(id int) {
 	strId := strconv.FormatInt(int64(id), 10)
 
 	logger.Info("deleting script: " + name + " with id: " + strId + " from user: " + a.user.GetUsername())
-	var path string = a.user.GetUsername() + "/scripts/" + name + ".lua"
-	os.Remove("userdata/" + path)
+	var scriptPath = fmt.Sprintf("userdata/%d/scripts/%d.lua", a.user.id, id)
+	os.Remove(scriptPath)
+	var logPath = fmt.Sprintf("userdata/%d/logs/%d.log", a.user.id, id)
+	os.Remove(logPath)
 
 	db.SharedDatabase.DeleteScript(id)
 

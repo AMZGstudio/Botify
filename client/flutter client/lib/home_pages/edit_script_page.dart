@@ -23,15 +23,25 @@ class EditScriptPage extends StatefulWidget {
 
 class _EditScriptPageState extends State<EditScriptPage> {
   final CodeController _controller = CodeController();
+  String output = "No output";
   SharedData     _data = SharedData();
   bool           saved = true;
 
+  
   @override
   void initState() {
     super.initState();
     _controller.addListener(() { if (_controller.text != widget.script.code) { setState(() {saved = false;}); } else { setState(() { saved = true; });}});
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      
+      _data.socket.send(Serialization.serializeMessage(createGetScriptOutputPacket(widget.script.id)));
+      var packet = await _data.socket.recvPacket();
+      print(packet.data);
+    });
+
   }
 
+  
   @override
   Widget build(BuildContext context) {
     _data = Provider.of<SharedData>(context);
@@ -59,7 +69,7 @@ class _EditScriptPageState extends State<EditScriptPage> {
           ),
           actions: [
             IconButton(onPressed: () { save(); }, icon: Icon(Icons.save_rounded, size: getIconSize(),), splashRadius: 20,),
-            IconButton(onPressed: () {}, icon: Icon(Icons.delete_rounded, size: getIconSize(),), splashRadius: 20,)
+            IconButton(onPressed: () { delete(); }, icon: Icon(Icons.delete_rounded, size: getIconSize(),), splashRadius: 20,)
           ],
         ),
         body: RawKeyboardListener(
@@ -68,12 +78,31 @@ class _EditScriptPageState extends State<EditScriptPage> {
           onKey: (RawKeyEvent event) { // Ctrl+S is pressed
             if (event.isControlPressed && event.isKeyPressed(LogicalKeyboardKey.keyS)) {save();}
           },
-          child: Column(children: [ScriptIDE(
+          child: Column(children: [
+            ScriptIDE(
             offset: const Offset(-220.0, 0),
             extraCustomWords: [...widget.services?.map((service) => service.connectionCode) ?? [],],
             controller: _controller,
             initialCode: widget.script.code,
             ),
+            Container(
+              constraints: BoxConstraints.expand(height: 100),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: Theme.of(context).cardColor),
+              margin: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
+
+              child: Padding(
+                padding: EdgeInsets.all(10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text("Output"),
+                  
+                  Text("information")
+                ],
+              ))
+            ),
+            //SizedBox(height: 10,)
           ]),
         )
       )
@@ -83,7 +112,7 @@ class _EditScriptPageState extends State<EditScriptPage> {
   // Function to be called when Ctrl+S is pressed
   void save() async {
 
-    var bytes = Serialization.serializeMessage(createEditScriptPacket(widget.script.name, _controller.fullText));
+    var bytes = Serialization.serializeMessage(createEditScriptPacket(widget.script.id, _controller.fullText));
     _data.socket.send(bytes);
     _data.socket.recvPacket();
 
@@ -94,5 +123,18 @@ class _EditScriptPageState extends State<EditScriptPage> {
 
     _data.forceNotifyListeners();
     print("Saving");
+  }
+
+  void delete() async {
+    var bytes = Serialization.serializeMessage(createDeleteScriptPacket(widget.script.id));
+    _data.socket.send(bytes);
+    await _data.socket.recvPacket();
+
+    if (_data.scripts != null) {
+      _data.scripts!.remove(widget.script);
+    }
+    _data.forceNotifyListeners();
+    Navigator.of(context).pop();
+    print("Deleting");
   }
 }

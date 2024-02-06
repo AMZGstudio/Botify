@@ -5,6 +5,7 @@ import (
 	"botify/main/logger"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"os"
 )
 
@@ -105,18 +106,18 @@ func (u *User) CreateFolders() {
 	}
 
 	// check if userdata/<username> exists
-	if _, err := os.Stat("userdata/" + u.username); os.IsNotExist(err) {
-		os.Mkdir("userdata/"+u.username, 0777)
+	if _, err := os.Stat("userdata/" + u.GetIdStr()); os.IsNotExist(err) {
+		os.Mkdir("userdata/"+u.GetIdStr(), 0777)
 	}
 
 	// check if userdata/<username>/scripts exists
-	if _, err := os.Stat("userdata/" + u.username + "/scripts"); os.IsNotExist(err) {
-		os.Mkdir("userdata/"+u.username+"/scripts", 0777)
+	if _, err := os.Stat("userdata/" + u.GetIdStr() + "/scripts"); os.IsNotExist(err) {
+		os.Mkdir("userdata/"+u.GetIdStr()+"/scripts", 0777)
 	}
 }
 
 // delete a user
-func (u *User) Delete(db db.Database) {
+func (u *User) Delete(db *db.Database) {
 	// use the database
 	db.DeleteUser(u.id)
 
@@ -129,6 +130,10 @@ func (u *User) Delete(db db.Database) {
 // create getters for the user
 func (u *User) GetId() int {
 	return u.id
+}
+
+func (u *User) GetIdStr() string {
+	return fmt.Sprint(u.id)
 }
 
 func (u *User) GetUsername() string {

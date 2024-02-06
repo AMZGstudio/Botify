@@ -18,7 +18,7 @@ func CleanLogFiles() {
 
 	for _, a := range acc {
 		// remove the log from the path
-		os.RemoveAll("userdata/" + a.GetUser().GetUsername() + "/logs")
+		os.RemoveAll("userdata/" + a.GetUser().GetIdStr() + "/logs")
 	}
 }
 
@@ -109,10 +109,10 @@ func runScript(sc obj.Script, acc account.Account, running *[]obj.Script) {
 
 	// open or create the log file
 	// if this file does not exist, create it
-	if _, err := os.Stat("userdata/" + acc.GetUser().GetUsername() + "/logs"); os.IsNotExist(err) {
-		os.Mkdir("userdata/"+acc.GetUser().GetUsername()+"/logs", 0755)
+	if _, err := os.Stat("userdata/" + acc.GetUser().GetIdStr() + "/logs"); os.IsNotExist(err) {
+		os.Mkdir("userdata/"+acc.GetUser().GetIdStr()+"/logs", 0755)
 	}
-	logFile, err := os.OpenFile("userdata/"+acc.GetUser().GetUsername()+"/logs/"+sc.Name+".log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+	logFile, err := os.OpenFile("userdata/"+acc.GetUser().GetIdStr()+"/logs/"+sc.GetIDStr()+".log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
 		logger.Error(err)
 		return
@@ -132,14 +132,18 @@ func runScript(sc obj.Script, acc account.Account, running *[]obj.Script) {
 		L.SetGlobal("username", lua.LString(username))
 		L.SetGlobal("script_name", lua.LString(sc.Name))
 
-		L.SetGlobal("print", L.NewFunction(func(L *lua.LState) int { io.WriteString(logFile, L.ToString(1)+"\n"); return 0 }))
+		L.SetGlobal("print", L.NewFunction(func(L *lua.LState) int {
+			io.WriteString(logFile, L.ToString(1)+"\n")
+			db.SharedDatabase.SetScriptOutput(sc.Id, L.ToString(1))
+			return 0
+		}))
 		L.SetGlobal("file_create", L.NewFunction(LuaFileCreate))
 		L.SetGlobal("query_send", L.NewFunction(LuaPerformQuery))
 		L.SetGlobal("action_perform", L.NewFunction(LuaPerformAction))
 		L.SetGlobal("trigger_wait", L.NewFunction(LuaWaitForTrigger))
 		// TODO: run only 100ms of the script
 
-		if err := L.DoFile("userdata/" + username + "/scripts/" + sc.Name + ".lua"); err != nil {
+		if err := L.DoFile("userdata/" + acc.GetUser().GetIdStr() + "/scripts/" + sc.GetIDStr() + ".lua"); err != nil {
 			logger.ScriptLog(err.Error())
 		}
 
@@ -180,8 +184,8 @@ func removeScriptFiles(sc obj.Script, acc account.Account) {
 
 	if remove {
 		// remove the script from the path
-		os.Remove("userdata/" + acc.GetUser().GetUsername() + "/scripts/" + sc.Name + ".lua")
+		os.Remove("userdata/" + acc.GetUser().GetIdStr() + "/scripts/" + sc.GetIDStr() + ".lua")
 		// remove the log from the path
-		os.Remove("userdata/" + acc.GetUser().GetUsername() + "/logs/" + sc.Name + ".log")
+		os.Remove("userdata/" + acc.GetUser().GetIdStr() + "/logs/" + sc.GetIDStr() + ".log")
 	}
 }
