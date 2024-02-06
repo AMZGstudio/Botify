@@ -27,7 +27,7 @@ class _ScriptsPageState extends State<ScriptsPage> {
       showError();
     }
 
-    var script = Script(id: -1, code: "", name: "", description: "");
+    var script = Script(id: -1, code: "", name: "", description: "", isRunning: true);
     pageLauncher(context, UploadScriptPage(script: script, services: _data.services));
   }
 

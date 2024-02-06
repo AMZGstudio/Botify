@@ -28,7 +28,10 @@ class _EditScriptPageState extends State<EditScriptPage> {
   SharedData     _data = SharedData();
   bool           saved = true;
 
-  void getScriptOutput() async {
+  Future<void> getScriptOutput() async {
+    setState(() {
+      output = null;
+    });
     _data.socket.send(Serialization.serializeMessage(createGetScriptOutputPacket(widget.script.id)));
     var packet = await _data.socket.recvPacket();
     print(packet.data);
@@ -99,31 +102,42 @@ class _EditScriptPageState extends State<EditScriptPage> {
             initialCode: widget.script.code,
             ),
             Container(
+              clipBehavior: Clip.antiAlias,
               constraints: BoxConstraints.expand(height: 100),
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: Theme.of(context).cardColor),
               margin: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
 
-              child: Padding(
-                padding: EdgeInsets.only(left: 10, right: 4, top: 4, bottom: 8),
-                child: Column(
+              child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                 //mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                 mainAxisAlignment: MainAxisAlignment.start,
                 children: [
+                  Padding(
+                    padding: EdgeInsets.only(left: 10),
+                    child: 
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text("Output:", style: Theme.of(context).textTheme.bodyMedium!.copyWith(fontWeight: FontWeight.bold)), 
                       Material(
                         color: Theme.of(context).cardColor,
-                        child: IconButton(onPressed: () {
-                        getScriptOutput();
+                        child: IconButton(onPressed: () async {
+                          
+                          await getScriptOutput();
                       }, icon: Icon(Icons.refresh, size: getIconSize()), splashRadius: 20, ))
                     ]
-                  ),
-                  SizedBox(height: 2,),
-                  Text(getOutputText(), style: GoogleFonts.robotoMono(),)
+                  )),
+
+                  Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: SelectableText(getOutputText(), style: GoogleFonts.robotoMono(),)),
+                  Spacer(),
+
+                  if (output == null)
+                  LinearProgressIndicator(
+                    minHeight: 3,
+                    color: Theme.of(context).colorScheme.primary,
+                    borderRadius: BorderRadius.circular(4),
+                    backgroundColor: Colors.transparent)
                 ],
-              ))
+              )
             ),
             //SizedBox(height: 10,)
           ]),
@@ -137,7 +151,7 @@ class _EditScriptPageState extends State<EditScriptPage> {
 
     var bytes = Serialization.serializeMessage(createEditScriptPacket(widget.script.id, _controller.fullText));
     _data.socket.send(bytes);
-    _data.socket.recvPacket();
+    await _data.socket.recvPacket();
 
     widget.script.code = _controller.fullText;
     setState(() {
@@ -146,6 +160,10 @@ class _EditScriptPageState extends State<EditScriptPage> {
 
     _data.forceNotifyListeners();
     print("Saving");
+    
+    await Future.delayed(const Duration(milliseconds: 300));
+    await getScriptOutput();
+
   }
 
   void delete() async {
