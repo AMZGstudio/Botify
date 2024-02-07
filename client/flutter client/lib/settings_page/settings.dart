@@ -24,7 +24,7 @@ class _SettingsPageState extends State<SettingsPage> {
       body: ListView(
         children: settings.entries.map((entry) {
           return Padding(
-            padding: const EdgeInsets.all(8.0),
+            padding: const EdgeInsets.all(30),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
