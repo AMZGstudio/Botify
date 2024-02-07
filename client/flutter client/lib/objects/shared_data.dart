@@ -29,7 +29,8 @@ class SharedData extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<Script>? get scripts => _scripts;
+  bool             isLoading = false;
+  List<Script>?    get scripts => _scripts;
   List<MyService>? get services => _services;
   bool get isAuthenticated => _isAuthenticated;
 
@@ -57,6 +58,8 @@ class SharedData extends ChangeNotifier {
   }
 
   void loadScripts() async {
+    isLoading = true; notifyListeners();
+
     var bytes = Serialization.serializeMessage(createGetAllScriptsPacket());
     socket.send(bytes);
 
@@ -76,6 +79,7 @@ class SharedData extends ChangeNotifier {
         print(packet);
       }
     }
+    isLoading = false; notifyListeners();
   }
 
   void loadServices() async {

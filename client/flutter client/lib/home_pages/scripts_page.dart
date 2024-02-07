@@ -6,12 +6,14 @@ import 'package:client/server_communication/serialization.dart';
 import 'package:client/theme.dart';
 import 'package:client/utils/page_launcher.dart';
 import 'package:client/widgets/script_preview.dart';
+import 'package:fading_widget_animation/core/fading_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:responsive_grid/responsive_grid.dart';
 
 class ScriptsPage extends StatefulWidget {
-  const ScriptsPage({super.key});
+  final bool showFadeIn;
+  const ScriptsPage({super.key, required this.showFadeIn});
 
   @override
   State<ScriptsPage> createState() => _ScriptsPageState();
@@ -19,8 +21,22 @@ class ScriptsPage extends StatefulWidget {
 
 class _ScriptsPageState extends State<ScriptsPage> {
   final GlobalKey<NavigatorState> scriptsNavigatorKey = GlobalKey<NavigatorState>();
+  bool isScriptsEmptyOnStart = false;
 
   SharedData _data = SharedData();
+  
+  @override
+  void initState() {
+    // TODO: implement initState
+    super.initState();
+    
+  }
+
+  Duration getDuration() {
+    return widget.showFadeIn
+    ? Duration(milliseconds: 300)
+    : Duration();
+  }
 
   void addScript() {
     if (_data.scripts == null) {
@@ -99,8 +115,13 @@ class _ScriptsPageState extends State<ScriptsPage> {
                   ),
                 ],
               ),
-              body: _data.scripts != null 
+              body: FadingWidgetAnimator(
+                curve: Curves.bounceInOut,
+              duration: getDuration(),
+              child: 
+            _data.scripts != null 
               ? (_data.scripts!.isEmpty)
+              
                 ? const Center(child: Text("You don't have any scripts!"),)
                 : Padding(
                         padding: const EdgeInsets.all(10),
@@ -124,7 +145,8 @@ class _ScriptsPageState extends State<ScriptsPage> {
                       )
                     
               : Container(),
-              );
+              )
+            );
             }
           );
         });

@@ -76,13 +76,18 @@ class _MyHomePageState extends State<MyHomePage> {
   Widget build(BuildContext context) {
     _data = Provider.of<SharedData>(context);
 
+    bool showFadeIn = false;
+
     if (_data.fetch) {
+      showFadeIn = true;
+
       _data.fetch = false;
       _data.loadScripts();
       _data.loadServices();
     }
     Widget getCurrentBody() {
-      if (_data.currentPage == Pages.scriptsPage) return const ScriptsPage();
+      
+      if (_data.currentPage == Pages.scriptsPage) return ScriptsPage(showFadeIn: showFadeIn);
       if (_data.currentPage == Pages.servicesPage) return const ServicesPage();
 
       return const Placeholder();
