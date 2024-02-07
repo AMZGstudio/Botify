@@ -4,23 +4,24 @@ import 'package:client/server_communication/serialization.dart';
 import 'package:client/server_communication/socket_connector.dart';
 import 'package:flutter/material.dart';
 
-enum Pages { signInPage, signUpPage, scriptsPage, servicesPage }
+enum Pages { signInPage, signUpPage, scriptsPage, servicesPage, settingsPage }
 
 class SharedData extends ChangeNotifier {
   String? username;
   String? password;
-  
+
   List<Script>? _scripts;
   List<MyService>? _services;
-  
+
   bool isConnectedToServer = false;
   bool _isAuthenticated = false;
-  
+  bool systemTheme = true;
+  bool darkTheme = false;
+
   bool fetch = true;
   SocketConnector socket = SocketConnector();
 
   Pages _currentPage = Pages.signInPage;
-
 
   Pages get currentPage => _currentPage;
   set currentPage(Pages currentPage) {
@@ -28,18 +29,28 @@ class SharedData extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<Script>?    get scripts => _scripts;
+  List<Script>? get scripts => _scripts;
   List<MyService>? get services => _services;
-  bool             get isAuthenticated => _isAuthenticated;
+  bool get isAuthenticated => _isAuthenticated;
 
-  set scripts(List<Script>? scripts) {_scripts = scripts; notifyListeners();}
-  set services(List<MyService>? services) {_services = services; notifyListeners();}
-  set isAuthenticated(bool value) {_isAuthenticated = value;notifyListeners();}
+  set scripts(List<Script>? scripts) {
+    _scripts = scripts;
+    notifyListeners();
+  }
+
+  set services(List<MyService>? services) {
+    _services = services;
+    notifyListeners();
+  }
+
+  set isAuthenticated(bool value) {
+    _isAuthenticated = value;
+    notifyListeners();
+  }
 
   forceNotifyListeners() => notifyListeners();
 
   Future<void> connectToServer() async {
-
     await socket.close();
     socket = SocketConnector();
     isConnectedToServer = await socket.connect();
@@ -85,7 +96,7 @@ class SharedData extends ChangeNotifier {
           userId: packet['uid'],
           connectionCode: packet['connectionCode'],
         ));
-      print(packet);
+        print(packet);
       }
     }
   }
@@ -94,7 +105,7 @@ class SharedData extends ChangeNotifier {
     // technically we don't need to close it, because when we use the socket again
     // we will close it. Although I'm doing it here again just in case.
     socket.close();
-    
+
     username = null;
     password = null;
     _scripts = null;
@@ -108,4 +119,3 @@ class SharedData extends ChangeNotifier {
 }
 
 showError() {}
-
