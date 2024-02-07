@@ -13,20 +13,17 @@ import (
 )
 
 func CleanLogFiles() {
-	var acc []account.Account
-	updateAccounts(&acc)
+	var acc []account.Account = getAccounts()
 
 	for _, a := range acc {
 		// remove the log from the path
-		os.RemoveAll("userdata/" + a.GetUser().GetUsername() + "/logs")
+		os.RemoveAll("userdata/" + a.GetUser().GetIdStr() + "/logs")
 	}
 }
 
 func RunScripts() {
 
 	CleanLogFiles()
-
-	var acc []account.Account
 	var running []obj.Script
 
 	// every half second, check if any scripts need to be run
@@ -35,9 +32,10 @@ func RunScripts() {
 		logger.ScriptLog("Updating list of accounts")
 
 		// before trying to run any scripts, first update the accounts
-		updateAccounts(&acc)
 
-		for _, a := range acc {
+		accounts := getAccounts()
+
+		for _, a := range accounts {
 			// print the username for debugging
 			for _, s := range a.GetScripts() {
 				var found bool
@@ -61,12 +59,23 @@ func RunScripts() {
 }
 
 // this function will add and remove accounts from a given list
-func updateAccounts(accPtr *[]account.Account) {
-	acc := *accPtr
+func getAccounts() []account.Account {
+	//acc := *accPtr
+
 	ids := db.SharedDatabase.GetAllIds("user")
+	accounts := make([]account.Account, 0)
+
+	for _, id := range ids {
+		user := db.SharedDatabase.GetUserById(id)
+		acc := account.LoadAccount(user)
+		accounts = append(accounts, acc)
+	}
+
+	return accounts
 
 	// check if any accounts need to be removed
-	var reAdd []account.Account
+	/*var reAdd []account.Account
+
 	for _, a := range acc {
 		for _, id := range ids {
 			if a.GetUser().GetId() == id {
@@ -91,28 +100,30 @@ func updateAccounts(accPtr *[]account.Account) {
 			a := account.LoadAccount(user)
 			acc = append(acc, a)
 		}
-	}
+	}*/
 
+	//account.GetUserById()
 	// now remake all the accounts to make sure they are up to date
-	for i, a := range acc {
-		acc[i] = account.LoadAccount(*a.GetUser())
-	}
+	//for id, a := range ids {
 
-	*accPtr = acc
+	//	accounts[i] = account.LoadAccount(*a.GetUser())
+	//}
+
+	//*accPtr = acc
 }
 
 func runScript(sc obj.Script, acc account.Account, running *[]obj.Script) {
 	// print for debugging
-	logger.ScriptLog("Running script: " + sc.Name + " by " + acc.GetUser().GetUsername())
+	logger.ScriptLog("Running script: " + sc.Name + " by " + acc.GetUser().Username)
 	defer removeScriptFiles(sc, acc)
 	defer removeScript(sc, running)
 
 	// open or create the log file
 	// if this file does not exist, create it
-	if _, err := os.Stat("userdata/" + acc.GetUser().GetUsername() + "/logs"); os.IsNotExist(err) {
-		os.Mkdir("userdata/"+acc.GetUser().GetUsername()+"/logs", 0755)
+	if _, err := os.Stat("userdata/" + acc.GetUser().GetIdStr() + "/logs"); os.IsNotExist(err) {
+		os.Mkdir("userdata/"+acc.GetUser().GetIdStr()+"/logs", 0755)
 	}
-	logFile, err := os.OpenFile("userdata/"+acc.GetUser().GetUsername()+"/logs/"+sc.Name+".log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+	logFile, err := os.OpenFile("userdata/"+acc.GetUser().GetIdStr()+"/logs/"+sc.GetIDStr()+".log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
 		logger.Error(err)
 		return
@@ -121,7 +132,7 @@ func runScript(sc obj.Script, acc account.Account, running *[]obj.Script) {
 	now := time.Now()
 	for {
 		//print("running again\n")
-		username := acc.GetUser().GetUsername()
+		username := acc.GetUser().Username
 
 		logger.ScriptLog("executing script: " + sc.Name + " by " + username)
 		logger.InfoFile("executing script: "+sc.Name+" by "+username, logFile)
@@ -132,14 +143,18 @@ func runScript(sc obj.Script, acc account.Account, running *[]obj.Script) {
 		L.SetGlobal("username", lua.LString(username))
 		L.SetGlobal("script_name", lua.LString(sc.Name))
 
-		L.SetGlobal("print", L.NewFunction(func(L *lua.LState) int { io.WriteString(logFile, L.ToString(1)+"\n"); return 0 }))
+		L.SetGlobal("print", L.NewFunction(func(L *lua.LState) int {
+			io.WriteString(logFile, L.ToString(1)+"\n")
+			db.SharedDatabase.SetScriptOutput(sc.Id, L.ToString(1))
+			return 0
+		}))
 		L.SetGlobal("file_create", L.NewFunction(LuaFileCreate))
 		L.SetGlobal("query_send", L.NewFunction(LuaPerformQuery))
 		L.SetGlobal("action_perform", L.NewFunction(LuaPerformAction))
 		L.SetGlobal("trigger_wait", L.NewFunction(LuaWaitForTrigger))
 		// TODO: run only 100ms of the script
 
-		if err := L.DoFile("userdata/" + username + "/scripts/" + sc.Name + ".lua"); err != nil {
+		if err := L.DoFile("userdata/" + acc.GetUser().GetIdStr() + "/scripts/" + sc.GetIDStr() + ".lua"); err != nil {
 			logger.ScriptLog(err.Error())
 		}
 
@@ -168,7 +183,7 @@ func removeScript(sc obj.Script, running *[]obj.Script) {
 // remove script from path and log from path
 func removeScriptFiles(sc obj.Script, acc account.Account) {
 	// get a list of all script ids
-	ids := db.SharedDatabase.GetScriptIdsFromUid(acc.GetUser().GetId())
+	ids := db.SharedDatabase.GetScriptIdsFromUid(acc.GetUser().Id)
 	var remove bool = true
 
 	for _, id := range ids {
@@ -180,8 +195,8 @@ func removeScriptFiles(sc obj.Script, acc account.Account) {
 
 	if remove {
 		// remove the script from the path
-		os.Remove("userdata/" + acc.GetUser().GetUsername() + "/scripts/" + sc.Name + ".lua")
+		os.Remove("userdata/" + acc.GetUser().GetIdStr() + "/scripts/" + sc.GetIDStr() + ".lua")
 		// remove the log from the path
-		os.Remove("userdata/" + acc.GetUser().GetUsername() + "/logs/" + sc.Name + ".log")
+		os.Remove("userdata/" + acc.GetUser().GetIdStr() + "/logs/" + sc.GetIDStr() + ".log")
 	}
 }

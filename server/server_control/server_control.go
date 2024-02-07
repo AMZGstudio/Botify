@@ -95,7 +95,7 @@ func RunUserCommands() {
 
 			fmt.Println("Sent.")
 		case "toggle":
-			fmt.Printf("Enter \"userlog\", \"scriptlog\", \"servicelog\", or \"luaLog\": ")
+			fmt.Printf("Enter \"userlog\", \"scriptlog\", \"servicelog\", or \"lualog\": ")
 			var whichLog string
 			fmt.Scanln(&whichLog)
 

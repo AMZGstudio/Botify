@@ -7,10 +7,12 @@ import (
 	"botify/main/db"
 	"botify/main/logger"
 	"botify/main/networking"
+	obj "botify/main/objects"
 	"botify/main/packer"
 	"fmt"
 	"net"
 	"os"
+	"strconv"
 )
 
 const (
@@ -26,6 +28,7 @@ const (
 	GET_SERVICES
 	TRIGGER
 	ACTION
+	GET_SCRIPT_OUTPUT
 )
 
 func ManageConnections() {
@@ -53,7 +56,7 @@ func HandleConnection(conn net.Conn) {
 	defer conn.Close()
 
 	// create a user
-	var user acc.User
+	var user obj.User
 
 	for {
 
@@ -77,17 +80,16 @@ func HandleConnection(conn net.Conn) {
 
 		case UPLOAD_SCRIPT:
 			account := acc.LoadAccount(user)
-			if account.GetUser().IsConfirmed() {
+			if account.GetUser().IsConfirmed {
 				HandleUploadScript(request, conn, &account)
 			} else {
 				logger.Warn("Client attempted to upload script while not signed in.")
 				unauthorizedAccess(conn)
 			}
 
-		// edit a script
 		case EDIT_SCRIPT:
 			account := acc.LoadAccount(user)
-			if account.GetUser().IsConfirmed() {
+			if account.GetUser().IsConfirmed {
 				HandleEditScript(request, conn, &account)
 			} else {
 				logger.Warn("Client attempted to edit script while not signed in.")
@@ -96,7 +98,7 @@ func HandleConnection(conn net.Conn) {
 
 		case REMOVE_SCRIPT:
 			account := acc.LoadAccount(user)
-			if account.GetUser().IsConfirmed() {
+			if account.GetUser().IsConfirmed {
 				HandleRemoveScript(request, conn, &account)
 			} else {
 				logger.Warn("Client attempted to remove a script while not signed in.")
@@ -105,26 +107,32 @@ func HandleConnection(conn net.Conn) {
 
 		case GET_ALL_SCRIPTS:
 			account := acc.LoadAccount(user)
-			if account.GetUser().IsConfirmed() {
+			if account.GetUser().IsConfirmed {
 				HandleGetAllScripts(conn, &account)
 			} else {
 				logger.Warn("Client attempted to view scripts while not signed in.")
 				unauthorizedAccess(conn)
 			}
 
+		case GET_SCRIPT_OUTPUT:
+			account := acc.LoadAccount(user)
+			if account.GetUser().IsConfirmed {
+				HandleGetScriptOutput(request, conn, &account)
+			}
 		case GET_SERVICES:
 			account := acc.LoadAccount(user)
-			if account.GetUser().IsConfirmed() {
+			if account.GetUser().IsConfirmed {
 				HandleGetAllServices(conn, &account)
 			} else {
 				logger.Warn("Client attempted to view services while not signed in.")
 				unauthorizedAccess(conn)
 			}
+
 		}
 	}
 }
 
-func HandleLogin(request packer.Packet, conn net.Conn, user *acc.User) {
+func HandleLogin(request packer.Packet, conn net.Conn, user *obj.User) {
 	// get the username and the password
 	var username = request.Data["username"]
 	var password = request.Data["password"]
@@ -145,10 +153,10 @@ func HandleLogin(request packer.Packet, conn net.Conn, user *acc.User) {
 	var response packer.Packet
 	response.Code = LOGIN
 	response.Data = make(map[string]interface{})
-	response.Data["success"] = user.IsConfirmed()
-	response.Data["id"] = account.GetUser().GetId()
+	response.Data["id"] = user.Id
+	response.Data["username"] = user.Username
+	response.Data["success"] = user.IsConfirmed
 	response.Data["scripts"] = account.GetScriptNames()
-	response.Data["username"] = user.GetUsername()
 
 	// if login was successful, start chrome
 	// if user.IsConfirmed() {
@@ -160,10 +168,9 @@ func HandleLogin(request packer.Packet, conn net.Conn, user *acc.User) {
 
 	// send the response
 	conn.Write(data)
-
 }
 
-func HandleSignup(request packer.Packet, conn net.Conn, user *acc.User) {
+func HandleSignup(request packer.Packet, conn net.Conn, user *obj.User) {
 	// get the username and the password
 	var username = request.Data["username"]
 	var password = request.Data["password"]
@@ -188,71 +195,79 @@ func HandleSignup(request packer.Packet, conn net.Conn, user *acc.User) {
 	var response packer.Packet
 	response.Code = SIGNUP
 	response.Data = make(map[string]interface{})
-	response.Data["success"] = user.IsConfirmed()
-	response.Data["id"] = account.GetUser().GetId()
+	response.Data["success"] = user.IsConfirmed
+	response.Data["id"] = user.Id
 	response.Data["scripts"] = account.GetScriptNames()
-	response.Data["username"] = user.GetUsername()
+	response.Data["username"] = user.Username
 
 	// serialize the response
 	data, _ := packer.Serialize(response)
 
 	// send the response
 	conn.Write(data)
-
 }
 
 func HandleUploadScript(request packer.Packet, conn net.Conn, account *acc.Account) {
 	// get the script name and the script
 	var scriptName = request.Data["scriptName"]
-	var script = request.Data["script"]
-
-	strScriptName := fmt.Sprint(scriptName)
-	strScript := fmt.Sprint(script)
-
-	logger.UserLog("handling upload of script: " + strScriptName + " by user: " + account.GetUser().GetUsername())
-
-	account.GetUser().CreateFolders()
-	var path = "userdata/" + account.GetUser().GetUsername() + "/scripts/" + strScriptName + ".lua"
-
-	// open file and write the script
-	file, err := os.Create(path)
-	if err != nil {
-		logger.Error(err)
-		return
-	}
-	// write the script to the file
-	file.WriteString(strScript)
-
-	defer file.Close()
-
-	// now add the script to the database
-	account.AddScript(strScriptName, "", path)
+	var scriptCode = request.Data["scriptCode"]
 
 	// serialize the response
 	var response packer.Packet
 	response.Code = UPLOAD_SCRIPT
 	response.Data = make(map[string]interface{})
-	response.Data["success"] = true
+
+	if scriptName != nil && scriptCode != nil {
+
+		strScriptName := fmt.Sprint(scriptName)
+		strScriptCode := fmt.Sprint(scriptCode)
+
+		scriptID := db.SharedDatabase.GetNextAvailableScriptID()
+
+		logger.UserLog(fmt.Sprintf("handling upload of script with ID: %d, by user: %s", scriptID, account.GetUser().Username))
+
+		acc.CreateFolders(account.GetUser())
+		var path = fmt.Sprintf("userdata/%d/scripts/%d.lua", account.GetUser().Id, scriptID)
+
+		// open file and write the script
+		file, err := os.Create(path)
+		if err != nil {
+			logger.Error(err)
+			return
+		}
+		// write the script to the file
+		file.WriteString(strScriptCode)
+
+		defer file.Close()
+
+		// now add the script to the database
+		account.AddScript(strScriptName, "", path)
+
+		response.Data["success"] = true
+
+	} else {
+		logger.Warn("Can't upload a script without a name or code")
+		response.Data["success"] = false
+	}
 
 	// serialize the response
 	data, _ := packer.Serialize(response)
 
 	// send the response
 	conn.Write(data)
-
 }
 
 func HandleEditScript(request packer.Packet, conn net.Conn, account *acc.Account) {
 	// get the script name and the script
-	var scriptName = request.Data["scriptName"]
-	var script = request.Data["script"]
+	var scriptID = request.Data["scriptId"]
+	var scriptCode = request.Data["scriptCode"]
 
-	strScriptName := fmt.Sprint(scriptName)
-	strScript := fmt.Sprint(script)
+	strScriptID := fmt.Sprint(scriptID)
+	strScriptCode := fmt.Sprint(scriptCode)
 
-	logger.UserLog("handling editing of script: " + strScriptName + " by user: " + account.GetUser().GetUsername())
+	logger.UserLog("handling editing of script: " + strScriptID + " by user: " + account.GetUser().Username)
 
-	var path = "userdata/" + account.GetUser().GetUsername() + "/scripts/" + strScriptName + ".lua"
+	var path = fmt.Sprintf("userdata/%d/scripts/%s.lua", account.GetUser().Id, strScriptID)
 
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_TRUNC, 0644)
 	if err != nil {
@@ -262,7 +277,7 @@ func HandleEditScript(request packer.Packet, conn net.Conn, account *acc.Account
 	defer file.Close()
 
 	// write the script to the file
-	_, err = file.WriteString(strScript)
+	_, err = file.WriteString(strScriptCode)
 	if err != nil {
 		logger.Error(err)
 		return
@@ -280,7 +295,6 @@ func HandleEditScript(request packer.Packet, conn net.Conn, account *acc.Account
 
 	// send the response
 	conn.Write(data)
-
 }
 
 func unauthorizedAccess(conn net.Conn) {
@@ -298,15 +312,15 @@ func unauthorizedAccess(conn net.Conn) {
 	conn.Write(data)
 }
 
-// remove a script
 func HandleRemoveScript(request packer.Packet, conn net.Conn, account *acc.Account) {
 	// get the script id
-	var scriptName = request.Data["scriptName"]
-	strScriptName := fmt.Sprint(scriptName)
-	scriptId := db.SharedDatabase.GetIdFromName(strScriptName, "scripts")
+	var scriptID = request.Data["scriptId"]
+	var strScriptID = fmt.Sprint(scriptID)
+	var intScriptID, _ = strconv.Atoi(strScriptID)
 
-	if scriptId == -1 {
-		logger.Warn("script: " + strScriptName + " was not found")
+	// TODO: Remove
+	if scriptID == -1 {
+		logger.Warn("script with ID: " + strScriptID + " was not found")
 
 		var response packer.Packet
 		response.Code = 0
@@ -319,10 +333,10 @@ func HandleRemoveScript(request packer.Packet, conn net.Conn, account *acc.Accou
 		return
 	}
 
-	logger.UserLog("handling remove of script: " + strScriptName + " by user: " + account.GetUser().GetUsername())
+	logger.UserLog("handling remove of script: " + fmt.Sprint(scriptID) + " by user: " + account.GetUser().Username)
 
 	// remove the script from the database
-	account.DeleteScript(scriptId)
+	account.DeleteScript(intScriptID)
 
 	// serialize the response
 	var response packer.Packet
@@ -335,6 +349,49 @@ func HandleRemoveScript(request packer.Packet, conn net.Conn, account *acc.Accou
 
 	// send the response
 	conn.Write(data)
+}
+
+func HandleGetScriptOutput(request packer.Packet, conn net.Conn, account *acc.Account) {
+	// get the script id
+	var scriptID = request.Data["scriptId"]
+	var strScriptID = fmt.Sprint(scriptID)
+	var intScriptID, _ = strconv.Atoi(strScriptID)
+
+	//strScriptName := fmt.Sprint(scriptName)
+	//scriptId := db.SharedDatabase.GetIdFromName(strScriptName, "scripts")
+
+	if scriptID == -1 {
+		logger.Warn("script with ID: " + fmt.Sprint(scriptID) + " was not found")
+
+		var response packer.Packet
+		response.Code = 0
+		response.Data = make(map[string]interface{})
+		response.Data["error"] = "script not found"
+
+		data, _ := packer.Serialize(response)
+		conn.Write(data)
+
+		return
+	}
+
+	logger.UserLog("Getting script output of script with ID: " + fmt.Sprint(scriptID) + " by user: " + account.GetUser().Username)
+
+	// remove the script from the database
+	output := db.SharedDatabase.GetScriptOutput(intScriptID)
+
+	// serialize the response
+	var response packer.Packet
+	response.Code = GET_SCRIPT_OUTPUT
+	response.Data = make(map[string]interface{})
+	response.Data["success"] = true
+	response.Data["output"] = output
+
+	// serialize the response
+	data, _ := packer.Serialize(response)
+
+	// send the response
+	conn.Write(data)
+
 }
 
 func getCodeFromFile(filePath string) string {

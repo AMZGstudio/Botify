@@ -46,6 +46,10 @@ func (d *Database) CreateDatabase(path string) {
 	if err != nil {
 		logger.Error(err)
 	}
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS script_output (id INTEGER PRIMARY KEY, script_id INTEGER, output TEXT, FOREIGN KEY(script_id) REFERENCES scripts(id))")
+	if err != nil {
+		logger.Error(err)
+	}
 
 	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS services (id INTEGER PRIMARY KEY, uid INTEGER, name TEXT, connection_code TEXT UNIQUE, ip TEXT, port INTEGER, FOREIGN KEY(uid) REFERENCES user(id))")
 	if err != nil {
@@ -188,6 +192,17 @@ func (d *Database) AddUser(username string, password string, email string) int {
 	id, _ := result.LastInsertId()
 
 	return int(id)
+}
+
+// get a user by id
+func (d *Database) GetUserById(id int) obj.User {
+	var u obj.User
+	u.Id = id
+	u.Username = d.GetFieldById(id, "name", "user")
+	u.Password = d.GetFieldById(id, "password", "user")
+	u.Email = d.GetFieldById(id, "email", "user")
+
+	return u
 }
 
 func (d *Database) IsValidUser(username string, password string) bool {
@@ -361,7 +376,70 @@ func (d *Database) DeleteScript(id int) {
 
 	_, err := d.db.Exec("DELETE FROM scripts WHERE id = ?", id)
 	if err != nil {
-		panic(err)
+		logger.Error(err)
+	}
+
+	_, err2 := d.db.Exec("DELETE FROM script_output WHERE script_id = ?", id)
+	if err2 != nil {
+		logger.Error(err)
+	}
+}
+
+func (d *Database) GetNextAvailableScriptID() int {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	// Get the maximum ID from the scripts table
+	var maxID int
+	err := d.db.QueryRow("SELECT COALESCE(MAX(id), 0) FROM scripts").Scan(&maxID)
+	if err != nil && err != sql.ErrNoRows {
+		logger.Error(err)
+		return -1
+	}
+
+	// Increment the maximum ID to get the next available ID
+	nextID := maxID + 1
+
+	return nextID
+}
+
+func (d *Database) GetScriptOutput(scriptId int) string {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	rows, err := d.db.Query("SELECT output FROM script_output WHERE script_id = ?", scriptId)
+	if err != nil {
+		logger.Error(err)
+	}
+
+	var output string = "No output"
+	for rows.Next() {
+		rows.Scan(&output)
+	}
+
+	rows.Close()
+	return output
+}
+
+func (d *Database) SetScriptOutput(scriptId int, output string) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	_, err := d.db.Exec("INSERT INTO script_output (script_id, output) VALUES (?, ?)", scriptId, output)
+	if err != nil {
+		logger.Error(err)
 	}
 }
 
@@ -378,8 +456,6 @@ func generateRandomString(length int) string {
 	}
 	return string(b)
 }
-
-// TODO: add available queries
 
 // returns: id in database, and connection code
 func (d *Database) AddService(ip string, port int, username string, password string, serviceName string) (int, string) {

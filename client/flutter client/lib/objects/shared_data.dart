@@ -71,6 +71,7 @@ class SharedData extends ChangeNotifier {
             code: packet['code'],
             name: packet['name'],
             id: packet['id'],
+            isRunning: true, // TODO
             description: packet['description']));
         print(packet);
       }

@@ -8,6 +8,7 @@ import 'package:client/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_code_editor/flutter_code_editor.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 class EditScriptPage extends StatefulWidget {
@@ -23,15 +24,40 @@ class EditScriptPage extends StatefulWidget {
 
 class _EditScriptPageState extends State<EditScriptPage> {
   final CodeController _controller = CodeController();
+  String? output;
   SharedData     _data = SharedData();
   bool           saved = true;
+
+  Future<void> getScriptOutput() async {
+    setState(() {
+      output = null;
+    });
+    _data.socket.send(Serialization.serializeMessage(createGetScriptOutputPacket(widget.script.id)));
+    var packet = await _data.socket.recvPacket();
+    print(packet.data);
+    setState(() {
+      output = packet.data["output"] ?? "No output";  
+    });
+  }
 
   @override
   void initState() {
     super.initState();
     _controller.addListener(() { if (_controller.text != widget.script.code) { setState(() {saved = false;}); } else { setState(() { saved = true; });}});
+    
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      getScriptOutput();
+    });
+
   }
 
+  String getOutputText() {
+    if (output == null) {
+      return "...";
+    }
+    return "> $output";
+  }
+  
   @override
   Widget build(BuildContext context) {
     _data = Provider.of<SharedData>(context);
@@ -59,7 +85,7 @@ class _EditScriptPageState extends State<EditScriptPage> {
           ),
           actions: [
             IconButton(onPressed: () { save(); }, icon: Icon(Icons.save_rounded, size: getIconSize(),), splashRadius: 20,),
-            IconButton(onPressed: () {}, icon: Icon(Icons.delete_rounded, size: getIconSize(),), splashRadius: 20,)
+            IconButton(onPressed: () { delete(); }, icon: Icon(Icons.delete_rounded, size: getIconSize(),), splashRadius: 20,)
           ],
         ),
         body: RawKeyboardListener(
@@ -68,12 +94,60 @@ class _EditScriptPageState extends State<EditScriptPage> {
           onKey: (RawKeyEvent event) { // Ctrl+S is pressed
             if (event.isControlPressed && event.isKeyPressed(LogicalKeyboardKey.keyS)) {save();}
           },
-          child: Column(children: [ScriptIDE(
+          child: Column(children: [
+            ScriptIDE(
             offset: const Offset(-220.0, 0),
             extraCustomWords: [...widget.services?.map((service) => service.connectionCode) ?? [],],
             controller: _controller,
             initialCode: widget.script.code,
             ),
+            Container(
+              clipBehavior: Clip.antiAlias,
+              constraints: BoxConstraints.expand(height: 100),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: Theme.of(context).cardColor),
+              margin: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
+
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                 mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(left: 10),
+                    child: 
+                  Row(
+                    //mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text("Output:", style: Theme.of(context).textTheme.bodyMedium!.copyWith(fontWeight: FontWeight.bold)), 
+                      Spacer(),
+                      Material(
+                        color: Theme.of(context).cardColor,
+                        child: IconButton(onPressed: () async {
+                          
+                        await Clipboard.setData(ClipboardData(text: output ?? ""));
+                      }, icon: Icon(Icons.copy_rounded, size: getIconSize()), splashRadius: 20, )),
+                      
+                      Material(
+                        color: Theme.of(context).cardColor,
+                        child: IconButton(onPressed: () async {
+                          
+                          await getScriptOutput();
+                      }, icon: Icon(Icons.refresh, size: getIconSize()), splashRadius: 20, )),
+                    ]
+                  )),
+
+                  Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: SelectableText(getOutputText(), style: GoogleFonts.robotoMono(),)),
+                  Spacer(),
+
+                  if (output == null)
+                  LinearProgressIndicator(
+                    minHeight: 3,
+                    color: Theme.of(context).colorScheme.primary,
+                    borderRadius: BorderRadius.circular(4),
+                    backgroundColor: Colors.transparent)
+                ],
+              )
+            ),
+            //SizedBox(height: 10,)
           ]),
         )
       )
@@ -83,9 +157,9 @@ class _EditScriptPageState extends State<EditScriptPage> {
   // Function to be called when Ctrl+S is pressed
   void save() async {
 
-    var bytes = Serialization.serializeMessage(createEditScriptPacket(widget.script.name, _controller.fullText));
+    var bytes = Serialization.serializeMessage(createEditScriptPacket(widget.script.id, _controller.fullText));
     _data.socket.send(bytes);
-    _data.socket.recvPacket();
+    await _data.socket.recvPacket();
 
     widget.script.code = _controller.fullText;
     setState(() {
@@ -94,5 +168,22 @@ class _EditScriptPageState extends State<EditScriptPage> {
 
     _data.forceNotifyListeners();
     print("Saving");
+    
+    await Future.delayed(const Duration(milliseconds: 300));
+    await getScriptOutput();
+
+  }
+
+  void delete() async {
+    var bytes = Serialization.serializeMessage(createDeleteScriptPacket(widget.script.id));
+    _data.socket.send(bytes);
+    await _data.socket.recvPacket();
+
+    if (_data.scripts != null) {
+      _data.scripts!.remove(widget.script);
+    }
+    _data.forceNotifyListeners();
+    Navigator.of(context).pop();
+    print("Deleting");
   }
 }

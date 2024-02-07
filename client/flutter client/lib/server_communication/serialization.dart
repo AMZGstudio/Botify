@@ -14,7 +14,7 @@ enum Commands {
   getServices,
   trigger,
   action,
-  isSignedIn,
+  getScriptOutput,
 }
 
 class Packet {
@@ -42,17 +42,25 @@ Packet createGetAllServicesPacket() {
   return Packet(Commands.getServices.index, {});
 }
 
-Packet createIsSignedPacket() {
-  return Packet(Commands.isSignedIn.index, {});
-}
-
-Packet createEditScriptPacket(String scriptName, String scriptCode) {
-  return Packet(Commands.editScript.index, {"scriptName": scriptName, "script": scriptCode});
-}
-
 Packet createUploadScriptPacket(String scriptName, String scriptCode) {
-  return Packet(Commands.uploadScript.index, {"scriptName": scriptName, "script": scriptCode});
+  return Packet(Commands.uploadScript.index, {"scriptName": scriptName, "scriptCode": scriptCode});
 }
+
+Packet createEditScriptPacket(int scriptId, String scriptCode) {
+  return Packet(Commands.editScript.index, {"scriptId": scriptId.toString(), "scriptCode": scriptCode});
+}
+
+Packet createDeleteScriptPacket(int scriptId) {
+  return Packet(Commands.removeScript.index, {"scriptId": scriptId.toString()});
+}
+
+Packet createGetScriptOutputPacket(int scriptId) {
+    return Packet(Commands.getScriptOutput.index, {"scriptId": scriptId.toString()});
+}
+
+//Packet createIsSignedPacket() {
+//  return Packet(Commands.isSignedIn.index, {});
+//}
 
 
 class Serialization {
