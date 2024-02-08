@@ -1,5 +1,5 @@
 
-import 'package:client/home_pages/script_ide.dart';
+import 'package:client/home_pages/pages/script_ide.dart';
 import 'package:client/objects/script.dart';
 import 'package:client/objects/service.dart';
 import 'package:client/objects/shared_data.dart';
