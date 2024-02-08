@@ -22,6 +22,11 @@ type RequestQuery struct {
 	Parameters map[string]string
 }
 
+func CreateEmptyPacket() Packet {
+	var pack Packet
+	pack.Data = make(map[string]interface{})
+	return pack
+}
 func (packet *Packet) ToString() string {
 	var sb strings.Builder
 

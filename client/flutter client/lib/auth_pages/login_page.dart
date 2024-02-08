@@ -16,7 +16,8 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   SharedData _data = SharedData();
-  
+  String? _error;
+
   Widget textOptions()
   {
     return Container(
@@ -47,9 +48,14 @@ class _LoginPageState extends State<LoginPage> {
       print(message.code);
       print(message.data);
 
-      if (message.data["success"] as bool) {
+      if (message.code == Code.success.index) {
         data.isAuthenticated = true;
         _data.currentPage = Pages.scriptsPage;
+      }
+      else {
+        setState(() {
+          _error = message.data["message"];
+        });
       }
     }
     else {
@@ -80,6 +86,7 @@ class _LoginPageState extends State<LoginPage> {
                       fontWeight: FontWeight.w900,
                       fontFamily: GoogleFonts.kanit().fontFamily))),
 
+
             const SizedBox(height: 50.0),
 
             TextFormField(
@@ -105,8 +112,13 @@ class _LoginPageState extends State<LoginPage> {
                 border: const OutlineInputBorder(),
               ),
             ),
+
+            const SizedBox(height: 15.0),
             
-            const SizedBox(height: 30.0),
+            if (_error != null) 
+            Center(child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error),)),
+
+            const SizedBox(height: 15.0),
 
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -123,6 +135,7 @@ class _LoginPageState extends State<LoginPage> {
               },
               child: const Text('Login'),
             ),
+
             const SizedBox(height: 16.0),
 
             Center(child: Text.rich(

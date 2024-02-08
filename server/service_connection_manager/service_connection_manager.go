@@ -18,7 +18,9 @@ import (
 )
 
 const (
-	ERROR         = 0
+	SUCCESS = 0
+	ERROR   = 1
+
 	ACTION        = 0
 	QUERY         = 1
 	TRIGGER       = 2
@@ -109,8 +111,9 @@ func handleRegistration(conn net.Conn, service *obj.Service, data *packer.Packet
 	logger.ServiceLog("Service name: " + service.Name)
 
 	var response packer.Packet
+	success, _ := account.CheckUserCredentials(username, password, false)
 
-	if !account.CheckUserCredentials(username, password, false) {
+	if !success {
 		logger.ServiceLog("Incorrect username and password! Not registering service.")
 
 		response.Data = make(map[string]interface{})

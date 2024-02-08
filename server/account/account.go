@@ -42,8 +42,13 @@ func LoadAccount(user obj.User) Account {
 	ids := db.SharedDatabase.GetScriptIdsFromUid(a.user.Id)
 
 	for _, id := range ids {
-		script := db.SharedDatabase.GetScript(id)
-		a.scripts = append(a.scripts, script)
+		script, err := db.SharedDatabase.GetScript(id)
+
+		if err != nil {
+			logger.Error(err)
+		} else {
+			a.scripts = append(a.scripts, script)
+		}
 	}
 
 	serviceCodes := db.SharedDatabase.GetServicesConnectionCodesFromUID(a.user.Id)
