@@ -16,7 +16,24 @@ class ScriptPreview extends StatefulWidget {
 
 class _ScriptPreviewState extends State<ScriptPreview> {
   bool isOn = true;
-  
+  String getSubtitle() {
+    if (isOn) {
+      return "This script is on";
+    }
+    else {
+      return "This script is off";
+    }
+  }
+
+  String getTooltip() {
+    if (isOn) {
+      return "This script is currently running";
+    }
+    else {
+      return "This script is not running";
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
@@ -59,9 +76,9 @@ class _ScriptPreviewState extends State<ScriptPreview> {
                 //mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 //alignment: Alignment.bottomRight, 
                 children: [
-                  Tooltip(child: Icon(Icons.info_outline, color: Colors.white60, size: 18), message: "This script is currently running",),
-                  SizedBox(width: 5,),
-                  Text("This script is active", style: Theme.of(context).textTheme.bodySmall!.copyWith(color: Colors.white60)),
+                  Tooltip(message: getTooltip(), child: const Icon(Icons.info_outline, color: Colors.white60, size: 18)),
+                  const SizedBox(width: 5,),
+                  Text(getSubtitle(), style: Theme.of(context).textTheme.bodySmall!.copyWith(color: Colors.white60)),
                   Spacer(),
                   FlutterSwitch(
                     activeColor: Theme.of(context).colorScheme.primary,

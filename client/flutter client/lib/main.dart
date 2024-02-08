@@ -59,7 +59,7 @@ class MyApp extends StatelessWidget {
               theme: getTheme(false, context),
               darkTheme: getTheme(true, context),
               themeMode: ThemeMode.system,
-              home: const SettingsPage(),
+              home: const Authenticator(),
             );
           }),
     );

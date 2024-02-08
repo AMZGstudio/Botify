@@ -3,6 +3,7 @@ import 'package:client/home_pages/services_page.dart';
 import 'package:client/objects/script.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/server_communication/serialization.dart';
+import 'package:client/settings_page/settings.dart';
 import 'package:client/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -28,6 +29,8 @@ class _MyHomePageState extends State<MyHomePage> {
           case 1:
             _data.currentPage = Pages.servicesPage;
             break;
+          case 2:
+            _data.currentPage = Pages.settingsPage;
         }
       });
 
@@ -37,7 +40,8 @@ class _MyHomePageState extends State<MyHomePage> {
         return 0;
       case Pages.servicesPage:
         return 1;
-
+      case Pages.settingsPage:
+        return 2;
       default:
         return -1;
     }
@@ -89,7 +93,7 @@ class _MyHomePageState extends State<MyHomePage> {
       
       if (_data.currentPage == Pages.scriptsPage) return ScriptsPage(showFadeIn: showFadeIn);
       if (_data.currentPage == Pages.servicesPage) return const ServicesPage();
-
+      if (_data.currentPage == Pages.settingsPage) return const SettingsPage();
       return const Placeholder();
     }
 
@@ -152,7 +156,7 @@ class _MyHomePageState extends State<MyHomePage> {
               children: [
                 TextButton.icon(
                   onPressed: () {
-                    onTabTapped(3);
+                    onTabTapped(2);
                   },
                   icon: Icon(Icons.settings_outlined,
                       color: Theme.of(context).textTheme.bodyMedium!.color,
