@@ -106,6 +106,7 @@ class _MyHomePageState extends State<MyHomePage> {
     return Scaffold(
       body: Row(children: [
         SidebarX(
+          
           headerBuilder: (context, val) {
             return Container(
               alignment: Alignment.bottomLeft,
