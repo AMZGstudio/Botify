@@ -3,6 +3,7 @@ import 'package:client/objects/service.dart';
 import 'package:client/server_communication/serialization.dart';
 import 'package:client/server_communication/socket_connector.dart';
 import 'package:flutter/material.dart';
+import 'dart:async';
 
 enum Pages { signInPage, signUpPage, scriptsPage, servicesPage, settingsPage }
 
@@ -15,13 +16,25 @@ class SharedData extends ChangeNotifier {
 
   bool isConnectedToServer = false;
   bool _isAuthenticated = false;
-  bool systemTheme = true;
-  bool darkTheme = false;
 
   bool fetch = true;
   SocketConnector socket = SocketConnector();
 
   Pages _currentPage = Pages.signInPage;
+
+  StreamController<bool> _isSystemTheme = StreamController();
+
+  StreamController<bool> get isSystemTheme => _isSystemTheme;
+
+  set isSystemTheme(StreamController<bool> value) {
+    _isSystemTheme = value;
+    notifyListeners();
+  }
+
+  Map<String, bool> settings = {
+    'system theme': true,
+    // Add more settings if needed
+  };
 
   Pages get currentPage => _currentPage;
   set currentPage(Pages currentPage) {

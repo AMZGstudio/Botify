@@ -3,16 +3,19 @@ import 'package:client/objects/shared_data.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:provider/provider.dart';
-import 'package:client/settings_page/settings.dart';
 
-StreamController<bool> isLightTheme = StreamController();
+StreamController<bool> isSystemTheme = StreamController();
 
 void main() {
-  runApp(const MyApp());
+  final sharedData = SharedData();
+  sharedData.isSystemTheme = isSystemTheme;
+  runApp(MyApp(sharedData: sharedData));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final SharedData sharedData;
+
+  const MyApp({Key? key, required this.sharedData}) : super(key: key);
 
   ThemeData getTheme(bool dark, context) {
     const textThemes = TextTheme(
@@ -48,10 +51,10 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (context) => SharedData(),
+      create: (context) => sharedData,
       child: StreamBuilder<bool>(
           initialData: true,
-          stream: isLightTheme.stream,
+          stream: isSystemTheme.stream,
           builder: (context, snapshot) {
             return MaterialApp(
               debugShowCheckedModeBanner: false,
@@ -59,7 +62,7 @@ class MyApp extends StatelessWidget {
               theme: getTheme(false, context),
               darkTheme: getTheme(true, context),
               themeMode: ThemeMode.system,
-              home: const SettingsPage(),
+              home: const Authenticator(),
             );
           }),
     );

@@ -11,6 +11,7 @@
 #include "config_controller.hpp"
 #include "logger.hpp"
 #include "device_control.hpp"
+#include "system_calls.hpp"
 
 /*
 Programs:
@@ -20,6 +21,9 @@ Programs:
 
 int main() 
 {
+    // for testing create a new SystemCalls
+    SystemCalls system_calls;
+    
     std::cout << "Botify Service running...\n\n";
     
     // read config file
