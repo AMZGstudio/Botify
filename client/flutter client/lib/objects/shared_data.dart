@@ -5,7 +5,7 @@ import 'package:client/server_communication/socket_connector.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
 
-enum Pages { signInPage, signUpPage, scriptsPage, servicesPage, settingsPage }
+enum Pages { signInPage, signUpPage, scriptsPage, servicesPage, guidePage, settingsPage }
 
 class SharedData extends ChangeNotifier {
   String? username;
@@ -42,7 +42,8 @@ class SharedData extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<Script>? get scripts => _scripts;
+  bool             isLoading = false;
+  List<Script>?    get scripts => _scripts;
   List<MyService>? get services => _services;
   bool get isAuthenticated => _isAuthenticated;
 
@@ -70,6 +71,8 @@ class SharedData extends ChangeNotifier {
   }
 
   void loadScripts() async {
+    isLoading = true; notifyListeners();
+
     var bytes = Serialization.serializeMessage(createGetAllScriptsPacket());
     socket.send(bytes);
 
@@ -89,6 +92,7 @@ class SharedData extends ChangeNotifier {
         print(packet);
       }
     }
+    isLoading = false; notifyListeners();
   }
 
   void loadServices() async {

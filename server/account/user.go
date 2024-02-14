@@ -10,7 +10,7 @@ import (
 	"os"
 )
 
-func CheckUserCredentials(username string, password string, log bool) bool {
+func CheckUserCredentials(username string, password string, log bool) (bool, string) {
 	hasher := sha256.New()
 	hasher.Write([]byte(password))
 	hashedPassword := hex.EncodeToString(hasher.Sum(nil))
@@ -20,7 +20,7 @@ func CheckUserCredentials(username string, password string, log bool) bool {
 		if log {
 			logger.Warn("User: " + username + " does not exist!")
 		}
-		return false
+		return false, "User with that name does not exist!"
 	}
 
 	// check if password is correct
@@ -28,40 +28,43 @@ func CheckUserCredentials(username string, password string, log bool) bool {
 		if log {
 			logger.Warn("Incorrect password for user: " + username)
 		}
-		return false
+		return false, "Incorrect password!"
 	}
 
-	return true
+	return true, ""
 }
 
-func Login(username string, password string) obj.User {
+func Login(username string, password string) (obj.User, string) {
 	hasher := sha256.New()
 	hasher.Write([]byte(password))
 	hashedPassword := hex.EncodeToString(hasher.Sum(nil))
 
 	var u obj.User
 
+	success, msg := CheckUserCredentials(username, password, true)
 	u.Username = username
 	u.Password = hashedPassword
-	u.IsConfirmed = CheckUserCredentials(username, password, true)
+	u.IsConfirmed = success
+	u.Id = db.SharedDatabase.GetIdFromName(username, "user")
 
 	if !u.IsConfirmed {
 		logger.Warn("Sign in of " + username + " with " + password + " failed!")
+		return u, msg
 	}
 
 	u.Id = db.SharedDatabase.GetIdFromName(username, "user")
-	return u
+	return u, ""
 }
 
 // create a user
-func Signup(username string, password string, email string, phone string, connectionType string) obj.User {
+func Signup(username string, password string, email string, phone string, connectionType string) (obj.User, string) {
 
 	var u obj.User
 
 	// check if the username is available
 	if !db.SharedDatabase.IsUsernameAvailable(username) {
 		u.IsConfirmed = false
-		return u
+		return u, "That username is not available"
 	}
 
 	// hash the password
@@ -78,9 +81,10 @@ func Signup(username string, password string, email string, phone string, connec
 	// if id is -1, the user was not added
 	if u.Id == -1 {
 		u.IsConfirmed = false
+		return u, "Failed to create account"
 	}
 
-	return u
+	return u, ""
 }
 
 func Logout(u *obj.User) {

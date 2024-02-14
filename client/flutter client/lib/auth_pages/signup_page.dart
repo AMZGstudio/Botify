@@ -49,7 +49,7 @@ class _SignupPageState extends State<SignupPage> {
       print(message.code);
       print(message.data);
 
-      if (message.data["success"] as bool) {
+      if (message.code == Code.success.index) {
         data.isAuthenticated = true;
         _data.currentPage = Pages.scriptsPage;
       

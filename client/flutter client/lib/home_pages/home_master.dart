@@ -1,9 +1,10 @@
-import 'package:client/home_pages/scripts_page.dart';
-import 'package:client/home_pages/services_page.dart';
-import 'package:client/settings_page/settings.dart';
+import 'package:client/home_pages/pages/guide_page.dart';
+import 'package:client/home_pages/pages/scripts_page.dart';
+import 'package:client/home_pages/pages/services_page.dart';
 import 'package:client/objects/script.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/server_communication/serialization.dart';
+import 'package:client/settings_page/settings.dart';
 import 'package:client/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -21,17 +22,8 @@ class _MyHomePageState extends State<MyHomePage> {
   SharedData _data = SharedData();
   List<Script> scripts = [];
 
-  void onTabTapped(int index) => setState(() {
-        switch (index) {
-          case 0:
-            _data.currentPage = Pages.scriptsPage;
-            break;
-          case 1:
-            _data.currentPage = Pages.servicesPage;
-          case 2:
-            _data.currentPage = Pages.settingsPage;
-            break;
-        }
+  void onTabTapped(Pages page) => setState(() {
+        _data.currentPage = page;
       });
 
   int getIndexFromPage(Pages page) {
@@ -40,8 +32,10 @@ class _MyHomePageState extends State<MyHomePage> {
         return 0;
       case Pages.servicesPage:
         return 1;
-      case Pages.settingsPage:
+      case Pages.guidePage:
         return 2;
+      case Pages.settingsPage:
+        return 3;
 
       default:
         return -1;
@@ -53,13 +47,7 @@ class _MyHomePageState extends State<MyHomePage> {
       _data.isConnectedToServer = false;
 
       if (_data.socket.isOpen) {
-        //var packet = Serialization.serializeMessage(createIsSignedPacket());
-        //_data.socket.send(packet);
-
-        //var response = await _data.socket.recvPacket();
-        //if (response.data['success'] = true) {
         _data.isConnectedToServer = true;
-        //}
       }
 
       setState(() {});
@@ -70,7 +58,6 @@ class _MyHomePageState extends State<MyHomePage> {
 
   @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       queryConnectedStatus();
@@ -81,15 +68,21 @@ class _MyHomePageState extends State<MyHomePage> {
   Widget build(BuildContext context) {
     _data = Provider.of<SharedData>(context);
 
+    bool showFadeIn = false;
+
     if (_data.fetch) {
+      showFadeIn = true;
+
       _data.fetch = false;
       _data.loadScripts();
       _data.loadServices();
     }
     Widget getCurrentBody() {
-      if (_data.currentPage == Pages.scriptsPage) return const ScriptsPage();
+      if (_data.currentPage == Pages.scriptsPage)
+        return ScriptsPage(showFadeIn: showFadeIn);
       if (_data.currentPage == Pages.servicesPage) return const ServicesPage();
       if (_data.currentPage == Pages.settingsPage) return const SettingsPage();
+      if (_data.currentPage == Pages.guidePage) return const GuidePage();
 
       return const Placeholder();
     }
@@ -122,19 +115,17 @@ class _MyHomePageState extends State<MyHomePage> {
                   //mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Tooltip(
+                      message: _data.isConnectedToServer
+                          ? "Status: Connected"
+                          : "Status: Disconnected",
                       child: CircleAvatar(
                         backgroundColor: _data.isConnectedToServer
                             ? Colors.green
                             : Colors.red,
                         radius: 3,
                       ),
-                      message: _data.isConnectedToServer
-                          ? "Status: Connected"
-                          : "Status: Disconnected",
                     ),
-                    SizedBox(
-                      width: 10,
-                    ),
+                    const SizedBox(width: 10),
                     Text("Botify",
                         style: Theme.of(context)
                             .textTheme
@@ -153,7 +144,7 @@ class _MyHomePageState extends State<MyHomePage> {
               children: [
                 TextButton.icon(
                   onPressed: () {
-                    onTabTapped(2);
+                    onTabTapped(Pages.settingsPage);
                   },
                   icon: Icon(Icons.settings_outlined,
                       color: Theme.of(context).textTheme.bodyMedium!.color,
@@ -174,7 +165,7 @@ class _MyHomePageState extends State<MyHomePage> {
                   onPressed: () {
                     _data.selfDestruct();
                   },
-                  icon: Icon(Icons.logout),
+                  icon: const Icon(Icons.logout),
                   tooltip: "Logout",
                 )
               ],
@@ -234,11 +225,15 @@ class _MyHomePageState extends State<MyHomePage> {
             SidebarXItem(
                 icon: Icons.description_outlined,
                 label: 'Scripts',
-                onTap: () => onTabTapped(0)),
+                onTap: () => onTabTapped(Pages.scriptsPage)),
             SidebarXItem(
                 icon: Icons.rss_feed,
                 label: 'Services',
-                onTap: () => onTabTapped(1)),
+                onTap: () => onTabTapped(Pages.servicesPage)),
+            SidebarXItem(
+                icon: Icons.help_center_outlined,
+                label: 'Guide',
+                onTap: () => onTabTapped(Pages.guidePage)),
           ],
         ),
         Expanded(child: getCurrentBody()),

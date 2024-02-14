@@ -1,5 +1,5 @@
 import 'package:client/auth_pages/auth_page.dart';
-import 'package:client/home_pages/home.dart';
+import 'package:client/home_pages/home_master.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';

@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-enum Commands {
+enum Code {
+  success,
+  fail,
   login,
   signup,
   authenticate,
@@ -26,36 +28,36 @@ class Packet {
 
 Packet createLoginPacket(String username, String password) {
   return Packet(
-      Commands.login.index, {"username": username, "password": password});
+      Code.login.index, {"username": username, "password": password});
 }
 
 Packet createSignupPacket(String username, String password) {
   return Packet(
-      Commands.signup.index, {"username": username, "password": password});
+      Code.signup.index, {"username": username, "password": password});
 }
 
 Packet createGetAllScriptsPacket() {
-  return Packet(Commands.getAllScript.index, {});
+  return Packet(Code.getAllScript.index, {});
 }
 
 Packet createGetAllServicesPacket() {
-  return Packet(Commands.getServices.index, {});
+  return Packet(Code.getServices.index, {});
 }
 
 Packet createUploadScriptPacket(String scriptName, String scriptCode) {
-  return Packet(Commands.uploadScript.index, {"scriptName": scriptName, "scriptCode": scriptCode});
+  return Packet(Code.uploadScript.index, {"scriptName": scriptName, "scriptCode": scriptCode});
 }
 
 Packet createEditScriptPacket(int scriptId, String scriptCode) {
-  return Packet(Commands.editScript.index, {"scriptId": scriptId.toString(), "scriptCode": scriptCode});
+  return Packet(Code.editScript.index, {"scriptId": scriptId.toString(), "scriptCode": scriptCode});
 }
 
 Packet createDeleteScriptPacket(int scriptId) {
-  return Packet(Commands.removeScript.index, {"scriptId": scriptId.toString()});
+  return Packet(Code.removeScript.index, {"scriptId": scriptId.toString()});
 }
 
 Packet createGetScriptOutputPacket(int scriptId) {
-    return Packet(Commands.getScriptOutput.index, {"scriptId": scriptId.toString()});
+  return Packet(Code.getScriptOutput.index, {"scriptId": scriptId.toString()});
 }
 
 //Packet createIsSignedPacket() {

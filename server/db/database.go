@@ -331,17 +331,21 @@ func (d *Database) GetServicesConnectionCodesFromUID(uid int) []string {
 	return codes
 }
 
-func (d *Database) GetScript(id int) obj.Script {
+func (d *Database) GetScript(id int) (obj.Script, error) {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 
+	var script obj.Script
+
 	if !d.open {
-		panic("Database wasn't created!")
+		return script, errors.New("Failed to get script: Database hasn't opened")
 	}
 
 	rows, err := d.db.Query("SELECT * FROM scripts WHERE id = ?", id)
+
 	if err != nil {
 		logger.Error(err)
+		return script, errors.New("Failed to get script: ID doesn't exist")
 	}
 
 	var scriptID int
@@ -354,7 +358,7 @@ func (d *Database) GetScript(id int) obj.Script {
 		rows.Scan(&scriptID, &uid, &name, &description, &path)
 	}
 
-	script := obj.Script{
+	script = obj.Script{
 		Id:          id,
 		Uid:         uid,
 		Name:        name,
@@ -363,7 +367,7 @@ func (d *Database) GetScript(id int) obj.Script {
 	}
 
 	rows.Close()
-	return script
+	return script, nil
 }
 
 func (d *Database) DeleteScript(id int) {
