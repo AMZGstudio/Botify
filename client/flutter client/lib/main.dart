@@ -1,14 +1,11 @@
 import 'package:client/authenticator.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:flutter/material.dart';
-import 'dart:async';
 import 'package:provider/provider.dart';
-
-StreamController<bool> isSystemTheme = StreamController();
+import 'package:client/utils/theme_provider.dart';
 
 void main() {
   final sharedData = SharedData();
-  sharedData.isSystemTheme = isSystemTheme;
   runApp(MyApp(sharedData: sharedData));
 }
 
@@ -50,21 +47,21 @@ class MyApp extends StatelessWidget {
   // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (context) => sharedData,
-      child: StreamBuilder<bool>(
-          initialData: true,
-          stream: isSystemTheme.stream,
-          builder: (context, snapshot) {
-            return MaterialApp(
-              debugShowCheckedModeBanner: false,
-              title: 'Botify Client',
-              theme: getTheme(false, context),
-              darkTheme: getTheme(true, context),
-              themeMode: ThemeMode.system,
-              home: const Authenticator(),
-            );
-          }),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (context) => sharedData),
+        ChangeNotifierProvider(create: (context) => ThemeProvider()),
+      ],
+      child: Consumer2<SharedData, ThemeProvider>(
+        builder: (context, sharedData, themeProvider, child) {
+          return MaterialApp(
+            debugShowCheckedModeBanner: false,
+            title: 'Botify Client',
+            theme: Provider.of<ThemeProvider>(context).themeData,
+            home: const Authenticator(),
+          );
+        },
+      ),
     );
   }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:client/objects/shared_data.dart';
+import 'package:provider/provider.dart';
+import 'package:client/utils/theme_provider.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -15,7 +17,6 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     settings = _data.settings;
-    var isSystemTheme = _data.isSystemTheme;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
@@ -41,7 +42,13 @@ class _SettingsPageState extends State<SettingsPage> {
                       setState(() {
                         settings[entry.key] = value;
                         if (entry.key == "system theme") {
-                          isSystemTheme.add(value);
+                          bool dark =
+                              Provider.of<ThemeProvider>(context, listen: false)
+                                      .themeData
+                                      .brightness ==
+                                  Brightness.light;
+                          Provider.of<ThemeProvider>(context, listen: false)
+                              .toggleTheme(dark);
                         }
                       });
                     },
