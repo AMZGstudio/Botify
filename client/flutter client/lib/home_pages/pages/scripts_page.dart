@@ -21,7 +21,6 @@ class ScriptsPage extends StatefulWidget {
 
 class _ScriptsPageState extends State<ScriptsPage> {
   final GlobalKey<NavigatorState> scriptsNavigatorKey = GlobalKey<NavigatorState>();
-  bool isScriptsEmptyOnStart = false;
 
   SharedData _data = SharedData();
   

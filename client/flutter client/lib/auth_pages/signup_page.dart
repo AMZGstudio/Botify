@@ -55,6 +55,9 @@ class _SignupPageState extends State<SignupPage> {
       
       }
     } else {
+      setState(() {
+        //_error = "Failed to connect to server!";
+      });
       print("Can't sign up, not connected to server");
     }
   }

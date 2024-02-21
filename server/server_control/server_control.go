@@ -55,8 +55,9 @@ func RunUserCommands() {
 				logger.Error(err)
 				break
 			}
-			actions := db.SharedDatabase.GetServicesActions(connectionCode, "")
 			fmt.Println(service.ToString())
+
+			actions := db.SharedDatabase.GetServicesActions(connectionCode, "")
 			fmt.Println("Actions: ")
 
 			if len(actions) == 0 {
@@ -65,6 +66,27 @@ func RunUserCommands() {
 			for _, action := range actions {
 				fmt.Println(" - " + action.ToString())
 			}
+
+			queries := db.SharedDatabase.GetServicesActions(connectionCode, "")
+			fmt.Println("Queries: ")
+
+			if len(queries) == 0 {
+				fmt.Println("This service has no queries.")
+			}
+			for _, query := range queries {
+				fmt.Println(" - " + query.ToString())
+			}
+
+			triggers := db.SharedDatabase.GetServicesTriggers(connectionCode, "")
+			fmt.Println("Triggers: ")
+
+			if len(triggers) == 0 {
+				fmt.Println("This service has no triggers.")
+			}
+			for _, trigger := range triggers {
+				fmt.Println(" - " + trigger.ToString())
+			}
+
 		case "send":
 			fmt.Printf("Enter the connection code of the service to send an action to: ")
 			var connectionCode string

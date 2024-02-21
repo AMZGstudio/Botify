@@ -29,7 +29,13 @@
             "params": [],
             "return": "bool"
         },
-        "getBattaryLevel": {
+        "isRunning": {
+            "params": [
+                "programName"
+            ],
+            "return": "bool"
+        },
+        "getBatteryLevel": {
             "params": [],
             "return": "int"
         },
@@ -40,12 +46,6 @@
         "getRamUsage": {
             "params": [],
             "return": "int"
-        },
-        "isRunning": {
-            "params": [
-                "programName"
-            ],
-            "return": "bool"
         }
     },
     "server": {

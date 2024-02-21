@@ -53,7 +53,7 @@ class _EditScriptPageState extends State<EditScriptPage> {
 
   String getOutputText() {
     if (output == null) {
-      return "...";
+      return "";
     }
     return "> $output";
   }

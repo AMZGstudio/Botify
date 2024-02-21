@@ -17,6 +17,7 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _passwordController = TextEditingController();
   SharedData _data = SharedData();
   String? _error;
+  bool _isLoading = false;
 
   Widget textOptions()
   {
@@ -37,6 +38,9 @@ class _LoginPageState extends State<LoginPage> {
   }
   
   Future<void> login(SharedData data, String username, String password) async {
+    setState(() {
+      _isLoading = true;
+    });
     await data.connectToServer();
     
     if (data.isConnectedToServer) {
@@ -59,8 +63,14 @@ class _LoginPageState extends State<LoginPage> {
       }
     }
     else {
+      setState(() {
+        _error = "Failed to connect to server!";
+      });
       print("Can't log in, not connected to server");
     }
+    setState(() {
+      _isLoading = false;
+    });
   }
 
   @override
@@ -133,7 +143,14 @@ class _LoginPageState extends State<LoginPage> {
                 String password = _passwordController.text;
                 await login(_data, username, password);
               },
-              child: const Text('Login'),
+              
+              child: SizedBox(
+                    child: Center(
+                      child: _isLoading ? CircularProgressIndicator() : const Text('Login')
+                    ),
+                    height: 30.0,
+                    //width: 30.0,
+                  ),
             ),
 
             const SizedBox(height: 16.0),
