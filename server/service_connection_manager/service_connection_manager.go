@@ -324,15 +324,20 @@ func sendOutgoingPacketsToService(connectedService *ConnectedService) {
 
 	for {
 		var existsInList bool
+
+		ServiceMutex.Lock()
 		for _, service := range SignedInServices {
 			if service.Service.ConnectionCode == connectedService.Service.ConnectionCode {
 				existsInList = true
 			}
 		}
+		ServiceMutex.Unlock()
+
 		if !existsInList {
 			logger.ServiceLog("Outgoing packets sender stopped.")
 			break
 		}
+		ServiceMutex.Lock()
 		if len(connectedService.queueOut) > 0 {
 
 			// dequeue
@@ -348,6 +353,7 @@ func sendOutgoingPacketsToService(connectedService *ConnectedService) {
 			// since we will listen for all incoming packets in the handleConnection() function,
 			// including incoming query responses.
 		}
+		ServiceMutex.Unlock()
 	}
 }
 
@@ -401,6 +407,7 @@ func receiveFromIncomingPackets(connectionCode string, TriggerOrQuery int, name 
 				//print("1: got to unlocked...\n")
 
 				ServiceMutex.Unlock()
+				logger.Info(packet.ToString())
 				return packet, nil
 			}
 		}
@@ -451,9 +458,10 @@ func SendQueryToService(query obj.Query, parameters map[string]string, serviceCo
 	packet, err := receiveFromIncomingPackets(serviceConnectionCode, QUERY, query.Name)
 	if err != nil {
 		logger.Error(err)
-		return "NULL"
 	}
-	return packet.Data["query_data"].(string)
+	packet.ToString()
+	return "NULL"
+	//return packet.Data["query_data"].(string)
 }
 
 func WaitForTriggerFromService(trigger obj.Trigger, serviceConnectionCode string) ([]string, error) {
