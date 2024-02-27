@@ -6,7 +6,6 @@ double getIconSize() {
   return 20;
 }
 
-
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
 //import 'package:flutter_code_editor/src/mode.dart';
@@ -14,7 +13,10 @@ double getIconSize() {
 
 Map<String, TextStyle> getScriptTheme(context, {bool transparent = false}) {
   var scriptTheme = {
-    'root': TextStyle(color: const Color(0xffd6deeb), backgroundColor: transparent ? Colors.transparent : Theme.of(context).cardColor),
+    'root': TextStyle(
+        color: const Color(0xffd6deeb),
+        backgroundColor:
+            transparent ? Colors.transparent : Theme.of(context).cardColor),
     'keyword': const TextStyle(color: Color(0xffc792ea)),
     'built_in': const TextStyle(color: Color(0xffaddb67)),
     'type': const TextStyle(color: Color(0xff82aaff)),
@@ -43,24 +45,20 @@ Map<String, TextStyle> getScriptTheme(context, {bool transparent = false}) {
     'bullet': const TextStyle(color: Color(0xffd9f5dd)),
     'code': const TextStyle(color: Color(0xff80CBC4)),
     'emphasis': const TextStyle(color: Color(0xffc792ea)),
-    'strong': const TextStyle(color: Color(0xffaddb67), fontWeight: FontWeight.bold),
+    'strong':
+        const TextStyle(color: Color(0xffaddb67), fontWeight: FontWeight.bold),
     'formula': const TextStyle(color: Color(0xffc792ea)),
     'link': const TextStyle(color: Color(0xffff869a)),
     'quote': const TextStyle(color: Color(0xff697098)),
     'selector-tag': const TextStyle(color: Color(0xffff6363)),
     'selector-id': const TextStyle(color: Color(0xfffad430)),
-    'selector-class':
-        const TextStyle(color: Color(0xffaddb67)),
-    'selector-attr':
-        const TextStyle(color: Color(0xffc792ea)),
-    'selector-pseudo':
-        const TextStyle(color: Color(0xffc792ea)),
+    'selector-class': const TextStyle(color: Color(0xffaddb67)),
+    'selector-attr': const TextStyle(color: Color(0xffc792ea)),
+    'selector-pseudo': const TextStyle(color: Color(0xffc792ea)),
     'template-tag': const TextStyle(color: Color(0xffc792ea)),
     'template-variable': const TextStyle(color: Color(0xffaddb67)),
-    'addition':
-        const TextStyle(color: Color(0xffaddb67ff)),
-    'deletion':
-        const TextStyle(color: Color(0xffef535090)),
+    'addition': const TextStyle(color: Color(0xffaddb67ff)),
+    'deletion': const TextStyle(color: Color(0xffef535090)),
   };
 
   return scriptTheme;
