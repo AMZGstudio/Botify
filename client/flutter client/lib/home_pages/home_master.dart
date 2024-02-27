@@ -77,7 +77,7 @@ class _MyHomePageState extends State<MyHomePage> {
       _data.fetch = false;
       _data.loadScripts();
       _data.loadServices();
-    }
+    } 
     Widget getCurrentBody() {
       if (_data.currentPage == Pages.scriptsPage)
         return ScriptsPage(showFadeIn: showFadeIn);

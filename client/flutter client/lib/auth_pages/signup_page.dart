@@ -58,6 +58,9 @@ class _SignupPageState extends State<SignupPage> {
         await prefs.setString('password', password);
       }
     } else {
+      setState(() {
+        //_error = "Failed to connect to server!";
+      });
       print("Can't sign up, not connected to server");
     }
   }
