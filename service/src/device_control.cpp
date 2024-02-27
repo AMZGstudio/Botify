@@ -39,7 +39,6 @@ std::string execute_with_output(const char* cmd) {
 
 void DeviceControl::perform_action(const std::string& action_name, nlohmann::json parameters)
 {
-    Log::message("Performing action: "+action_name);
     
     if (action_name == "start")
     {
@@ -61,17 +60,14 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
 {
     SystemCalls system_calls;
     Log::message("Performing query: "+query_name);
-    std::cout << "Parameters: " << parameters << std::endl;
     
     if (query_name == "isRunning")
     {
         std::string search_item = parameters["programName"];
         std::string search_string = "if pgrep -i \""+search_item+"\" >/dev/null; then echo \"true\"; else echo \"false\"; fi";
-        Log::message("Running this command: "+search_string);
         std::string value = execute_with_output(search_string.c_str());
         
         value.pop_back();
-        Log::message("The response is: "+value);
         return value;
     }
 
@@ -81,16 +77,15 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
         value.pop_back();
         return value;
     }
-    return "";
 
     if (query_name == "autoClick")
     {
         system_calls.autoClicker(parameters["x"], parameters["y"], parameters["clicks"]);
     }
 
-    if (query_name == "getBattaryLevel")
+    if (query_name == "getBatteryLevel")
     {
-
+        Log::message("Getting battery level");
         int result =  system_calls.getBattaryLevel();
 
         // convert the int to a string
@@ -115,11 +110,13 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
         std::string value = std::to_string(result);
         return value;
     }
+
+    // TODO: if computer is on light mode or dark mode
+
 }
 
 void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server& server)
 {
-    Log::message("Listening for trigger: "+trigger_name);
     SystemCalls system_calls;
     // values array
     std::vector<std::string> values;
@@ -164,6 +161,7 @@ void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server&
     // a testing trigger that just every 5 seconds sends a trigger
     else if (trigger_name == "testingTrigger")
     {
+        /*
         while (true)
         {
             // the json looks like this: {"triggerName": "testingTrigger", "values":["test"]}
@@ -178,5 +176,6 @@ void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server&
             sleep(5);
 
         }
+        */
     }
 }

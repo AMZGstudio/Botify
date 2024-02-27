@@ -29,7 +29,7 @@
             "params": [],
             "return": "bool"
         },
-        "getBattaryLevel": {
+        "getBatteryLevel": {
             "params": [],
             "return": "int"
         },
@@ -49,10 +49,10 @@
         }
     },
     "server": {
-        "ip": "127.0.0.1",
+        "ip": "192.168.132.65",
         "port": 9090
     },
-    "service_communication_id": "5dSi1AHk3bl2i4X",
+    "service_communication_id": "qkZyyVapUClqaJe",
     "triggers": {
         "onGPSLocationUpdated": {
             "values": [
@@ -72,7 +72,7 @@
         }
     },
     "user": {
-        "password": "boas",
-        "username": "matan"
+        "password": "pass",
+        "username": "amzg"
     }
 }

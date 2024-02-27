@@ -12,11 +12,10 @@ class Authenticator extends StatefulWidget {
 }
 
 class _AuthenticatorState extends State<Authenticator> {
-  
   @override
   Widget build(BuildContext context) {
     final data = Provider.of<SharedData>(context);
-    
+
     if (data.isAuthenticated) {
       return const MyHomePage();
     } else {

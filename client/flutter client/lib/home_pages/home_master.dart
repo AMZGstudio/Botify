@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:sidebarx/sidebarx.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class MyHomePage extends StatefulWidget {
   const MyHomePage({super.key});
@@ -106,7 +107,6 @@ class _MyHomePageState extends State<MyHomePage> {
     return Scaffold(
       body: Row(children: [
         SidebarX(
-          
           headerBuilder: (context, val) {
             return Container(
               alignment: Alignment.bottomLeft,
@@ -164,6 +164,10 @@ class _MyHomePageState extends State<MyHomePage> {
                 ),
                 IconButton(
                   onPressed: () {
+                    // remove all saved preferences
+                    SharedPreferences.getInstance().then((prefs) {
+                      prefs.clear();
+                    });
                     _data.selfDestruct();
                   },
                   icon: const Icon(Icons.logout),

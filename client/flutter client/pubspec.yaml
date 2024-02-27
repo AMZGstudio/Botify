@@ -47,6 +47,7 @@ dependencies:
   responsive_grid: ^2.4.4
   flutter_switch: ^0.3.2
   fading_widget_animation: ^0.0.1
+  shared_preferences: ^2.2.2
 
 
 

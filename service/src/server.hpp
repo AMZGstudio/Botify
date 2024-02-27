@@ -57,6 +57,9 @@ public:
 	// A function that sends a trigger to the server
 	void send_trigger(const nlohmann::json& params);
 
+	// A function that sends a query to the server
+	void send_query(const nlohmann::json& params);
+
 	// is connected to the server
 	bool is_connected();
 };

@@ -100,12 +100,14 @@ void Server::thread_actions()
 			}
 			if (request["code"] == Query)
 			{
+				// log for debugging
+				Log::message("Received query: " + request.dump());
 				nlohmann::json params = request["data"]["params"];
 				std::string query = request["data"]["query"];
 				std::string response = DeviceControl::perform_query(query, params);
-				nlohmann::json json;
-				json["response"] = response;
-				send_json(json);
+				// print what we got 
+				Log::message("Sending response: " + response);
+				send_query(response);
 			}
 		}
 	}
@@ -212,6 +214,18 @@ void Server::send_trigger(const nlohmann::json& params)
 	// Create a JSON message
 	nlohmann::json message;
 	message["code"] = Trigger;
+	message["data"] = params;
+
+	// Send the message to the server
+	send_json(message); 
+}
+
+// Function that sends a query to the server
+void Server::send_query(const nlohmann::json& params)
+{
+	// Create a JSON message
+	nlohmann::json message;
+	message["code"] = Query;
 	message["data"] = params;
 
 	// Send the message to the server
