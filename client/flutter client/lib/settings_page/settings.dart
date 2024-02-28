@@ -1,3 +1,5 @@
+import 'package:client/widgets/settings_card.dart';
+import 'package:client/widgets/settings_card_expanded.dart';
 import 'package:flutter/material.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:provider/provider.dart';
@@ -11,53 +13,53 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  final SharedData _data = SharedData();
-  Map<String, bool> settings = {};
+  SharedData _data = SharedData();
 
   @override
   Widget build(BuildContext context) {
-    settings = _data.settings;
+    _data = Provider.of<SharedData>(context);
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
       ),
       body: Padding(
         padding: const EdgeInsets.all(8.0),
-        child: ListView.separated(
-          itemCount: settings.entries.length,
-          separatorBuilder: (BuildContext context, int index) {
-            return const Divider(color: Colors.grey);
-          },
-          itemBuilder: (BuildContext context, int index) {
-            var entry = settings.entries.elementAt(index);
-            return Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[
-                  Text(entry.key),
-                  Switch(
-                    value: entry.value,
-                    onChanged: (bool value) {
-                      setState(() {
-                        settings[entry.key] = value;
-                        if (entry.key == "system theme") {
-                          bool dark =
-                              Provider.of<ThemeProvider>(context, listen: false)
-                                      .themeData
-                                      .brightness ==
-                                  Brightness.light;
-                          Provider.of<ThemeProvider>(context, listen: false)
-                              .toggleTheme(dark);
-                        }
-                      });
-                    },
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
+        child: ListView(
+          children: [
+            SettingsCard(
+              initialValue: _data.getSetting("darkTheme", null),
+              title: "Theme",
+              description: "Light mode or dark mode",
+              icon: Icons.dark_mode_outlined,
+              onChanged: (value) {
+
+                setState(() {
+                  _data.changeSettings("darkTheme", value);
+                  Provider.of<ThemeProvider>(context, listen: false).toggleTheme(value);
+                });
+              },
+            ),
+            SizedBox(height: 10,),
+            
+            ExpandedCard(
+              title: "IP address & Port",
+              description: "Change the IP address and Port of the server",
+              icon: Icons.tune_outlined, 
+              onPressed: () {},
+            ),
+
+            SizedBox(height: 10,),
+
+            ExpandedCard(
+              title: "Logout",
+              icon: Icons.logout_outlined, 
+              onPressed: () => _data.selfDestruct()
+            ),
+          ],
+          )
+
+          
       ),
     );
   }

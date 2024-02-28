@@ -34,22 +34,23 @@ class _SignupPageState extends State<SignupPage> {
           ),
         ));
   }
+  
+  Future<void> signup(String username, String password) async {
 
-  Future<void> signup(SharedData data, String username, String password) async {
-    await data.connectToServer();
-
-    if (data.isConnectedToServer) {
+    await _data.connectToServer();
+    
+    if (_data.isConnectedToServer) {
       print('Signing up with username: $username and password: $password');
 
-      data.socket.send(Serialization.serializeMessage(
-          createSignupPacket(username, password)));
-      var message = await data.socket.recvPacket();
-
+      _data.socket.send(
+          Serialization.serializeMessage(createSignupPacket(username, password)));
+      var message = await _data.socket.recvPacket();
+      
       print(message.code);
       print(message.data);
 
       if (message.code == Code.success.index) {
-        data.isAuthenticated = true;
+        _data.isAuthenticated = true;
         _data.currentPage = Pages.scriptsPage;
 
         final SharedPreferences prefs = await _prefs;
@@ -70,77 +71,73 @@ class _SignupPageState extends State<SignupPage> {
     _data = Provider.of<SharedData>(context);
 
     return Scaffold(
-        bottomNavigationBar: textOptions(),
-        body: SingleChildScrollView(
-            child: Center(
-                child: Container(
-                    constraints: const BoxConstraints(maxWidth: 600),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Padding(
-                        padding: const EdgeInsets.all(20.0),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const SizedBox(height: 50.0),
-                            Center(
-                                child: Text("Botify Register",
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .displayLarge
-                                        ?.copyWith(
-                                            fontWeight: FontWeight.w900,
-                                            fontFamily: GoogleFonts.kanit()
-                                                .fontFamily))),
-                            const SizedBox(height: 50.0),
-                            TextFormField(
-                              style: Theme.of(context).textTheme.bodySmall,
-                              controller: _usernameController,
-                              decoration: InputDecoration(
-                                labelText: 'Username',
-                                labelStyle:
-                                    Theme.of(context).textTheme.bodySmall,
-                                border: const OutlineInputBorder(),
-                              ),
-                            ),
-                            const SizedBox(height: 20.0),
-                            TextFormField(
-                              style: Theme.of(context).textTheme.bodySmall,
-                              controller: _passwordController,
-                              obscureText: true,
-                              decoration: InputDecoration(
-                                labelStyle:
-                                    Theme.of(context).textTheme.bodySmall,
-                                labelText: 'Password',
-                                border: const OutlineInputBorder(),
-                              ),
-                            ),
-                            const SizedBox(height: 30.0),
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor:
-                                    const Color.fromARGB(255, 36, 62, 35),
-                                foregroundColor: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium!
-                                    .color,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                      10.0), // Adjust border radius
-                                ),
-                              ),
-                              onPressed: () async {
-                                String username = _usernameController.text;
-                                String password = _passwordController.text;
-                                await signup(_data, username, password);
-                              },
-                              child: const Text('Register'),
-                            ),
-                            const SizedBox(height: 16.0),
-                          ],
-                        ),
-                      ),
-                    )))));
+      
+      bottomNavigationBar: textOptions(),
+      body: SingleChildScrollView(child: 
+        Center(child: Container(constraints: const BoxConstraints(maxWidth: 600), child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Padding(
+        padding: const EdgeInsets.all(20.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 50.0),
+
+            Center(child: Text("Botify Register",
+                  style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      fontFamily: GoogleFonts.kanit().fontFamily))),
+
+            const SizedBox(height: 50.0),
+
+            TextFormField(
+              style: Theme.of(context).textTheme.bodySmall,
+              controller: _usernameController,
+              decoration: InputDecoration(
+                labelText: 'Username',
+                labelStyle: Theme.of(context).textTheme.bodySmall,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+
+            const SizedBox(height: 20.0),
+
+            TextFormField(
+              
+              style: Theme.of(context).textTheme.bodySmall,
+              controller: _passwordController,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelStyle: Theme.of(context).textTheme.bodySmall,
+                labelText: 'Password',
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            
+            const SizedBox(height: 30.0),
+
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color.fromARGB(255, 36, 62, 35),
+                foregroundColor: Theme.of(context).textTheme.bodyMedium!.color,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10.0), // Adjust border radius
+                ),
+              ),
+              onPressed: () async {
+                String username = _usernameController.text;
+                String password = _passwordController.text;
+                await signup(username, password);
+              },
+              child: const Text('Register'),
+            ),
+            const SizedBox(height: 16.0),
+            
+          ],
+        ),
+      ),
+        )
+    ))));
   }
 }

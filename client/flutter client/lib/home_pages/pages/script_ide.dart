@@ -1,6 +1,7 @@
 
 
 import 'package:client/theme.dart';
+import 'package:client/utils/theme_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_code_editor/flutter_code_editor.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -53,7 +54,7 @@ class _ScriptIDEState extends State<ScriptIDE> {
             margin: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
             child: SingleChildScrollView(
               child: CodeTheme(
-                data: CodeThemeData(styles: getScriptTheme(context)),
+                data: CodeThemeData(styles: getScriptTheme(context, Theme.of(context).brightness == Brightness.dark)),
                 child: CodeField(
                   controller: widget.controller,
                   popupOffset: widget.offset,

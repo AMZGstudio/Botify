@@ -2,6 +2,8 @@
 import 'package:client/objects/service.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/theme.dart';
+import 'package:client/utils/fetches.dart';
+import 'package:client/widgets/settings_card_expanded.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -29,21 +31,13 @@ Widget build(BuildContext context) {
         IconButton(
           tooltip: "Add service",
           icon: Icon(Icons.add_outlined, size: getIconSize()),
-          onPressed: () {
-            addService();
-          },
+          onPressed: () => addService()
         ),
         IconButton(
-                    tooltip: "Refresh",
-                    icon: Icon(Icons.refresh, size: getIconSize()),
-                    onPressed: () {
-                      // Handle the plus icon action here
-                      // You can navigate to a new screen or perform any other action
-                      // For example, you can show a dialog, navigate to a new screen, etc.
-                      _data.services = null;
-                      _data.loadServices();
-                    },
-                  ),
+          tooltip: "Refresh",
+          icon: Icon(Icons.refresh, size: getIconSize()),
+          onPressed: () => Fetch.services(_data)
+        ),
       ],
     ),
     bottomNavigationBar: _data.services == null
@@ -57,15 +51,20 @@ Widget build(BuildContext context) {
      ? (_data.services!.isEmpty)
       ? const Center(child: Text("You don't have any connected services!"),)
       : ListView.builder(
+        padding: EdgeInsets.only(left: 8, right: 8, top: 8),
         itemCount: _data.services!.length,
         itemBuilder: (context, index) {
           MyService service = _data.services![index];
-          return ListTile(
-            title: Text(service.name),
-            subtitle: Text("ID: ${service.id}, Connection Code: ${service.connectionCode}, IP: ${service.ip}, Port: ${service.port}"),
-            onTap: () {
+          return Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: ExpandedCard(
+
+            title: service.name,
+            description: "ID: ${service.id}, Connection Code: ${service.connectionCode}, IP: ${service.ip}, Port: ${service.port}",
+            onPressed: () {
               // Handle tile tap if needed
             },
+            ),
           );
         },
       )

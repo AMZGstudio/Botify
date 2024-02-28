@@ -5,6 +5,7 @@ import 'package:client/objects/service.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/server_communication/serialization.dart';
 import 'package:client/theme.dart';
+import 'package:client/utils/fetches.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_code_editor/flutter_code_editor.dart';
@@ -134,7 +135,7 @@ class _UploadScriptPageState extends State<UploadScriptPage> {
     Navigator.of(context).pop();
 
     await _data.socket.recvPacket();
-    _data.fetch = true;
+    Fetch.scripts(_data);
 
     _data.forceNotifyListeners();
     print("uploading script");

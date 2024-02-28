@@ -34,6 +34,10 @@ class _ScriptPreviewState extends State<ScriptPreview> {
     }
   }
 
+  Color bottomColor() {
+    return Theme.of(context).brightness == Brightness.dark ? Colors.white60 : Colors.black87;
+  }
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
@@ -69,16 +73,16 @@ class _ScriptPreviewState extends State<ScriptPreview> {
               Expanded(child: HighlightView(
                 widget.script.code,
                 language: 'lua',
-                theme: getScriptTheme(context, transparent: true),
+                theme: getScriptTheme(context, Theme.of(context).brightness == Brightness.dark, transparent: true),
                 textStyle: GoogleFonts.robotoMono().copyWith(overflow: TextOverflow.clip, ),
               ),),
               Row(
                 //mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 //alignment: Alignment.bottomRight, 
                 children: [
-                  Tooltip(message: getTooltip(), child: const Icon(Icons.info_outline, color: Colors.white60, size: 18)),
+                  Tooltip(message: getTooltip(), child: Icon(Icons.info_outline, color: bottomColor(), size: 18)),
                   const SizedBox(width: 5,),
-                  Text(getSubtitle(), style: Theme.of(context).textTheme.bodySmall!.copyWith(color: Colors.white60)),
+                  Text(getSubtitle(), style: Theme.of(context).textTheme.bodySmall!.copyWith(color: bottomColor())),
                   Spacer(),
                   FlutterSwitch(
                     activeColor: Theme.of(context).colorScheme.primary,

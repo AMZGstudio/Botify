@@ -5,6 +5,7 @@ import 'package:client/objects/service.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/server_communication/serialization.dart';
 import 'package:client/theme.dart';
+import 'package:client/utils/theme_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_code_editor/flutter_code_editor.dart';
@@ -58,6 +59,10 @@ class _EditScriptPageState extends State<EditScriptPage> {
     return "> $output";
   }
   
+  Color getElementColors() {
+    return Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black;
+  }
+
   @override
   Widget build(BuildContext context) {
     _data = Provider.of<SharedData>(context);
@@ -75,17 +80,17 @@ class _EditScriptPageState extends State<EditScriptPage> {
       child: Scaffold(
         appBar: AppBar(
           title: Row(children: [
-            Text("${(saved ? '' : '* ')}${widget.script.name}:",), 
+            Text("${(saved ? '' : '* ')}${widget.script.name}:", style: TextStyle(color: getElementColors())), 
             //IconButton(icon: Icon(Icons.edit_outlined, size: getIconSize(),), splashRadius: 20, onPressed: () {},)
           ]),
 
           leading: IconButton(
             splashRadius: 20, onPressed: () {Navigator.of(context).pop();},
-            icon: Icon(Icons.arrow_back_ios, size: getIconSize()),
+            icon: Icon(Icons.arrow_back_ios, size: getIconSize(), color: getElementColors(),),
           ),
           actions: [
-            IconButton(onPressed: () { save(); }, icon: Icon(Icons.save_rounded, size: getIconSize(),), splashRadius: 20,),
-            IconButton(onPressed: () { delete(); }, icon: Icon(Icons.delete_rounded, size: getIconSize(),), splashRadius: 20,)
+            IconButton(onPressed: () { save(); }, color: getElementColors(), icon: Icon(Icons.save_rounded, size: getIconSize(),), splashRadius: 20,),
+            IconButton(onPressed: () { delete(); }, color: getElementColors(), icon: Icon(Icons.delete_rounded, size: getIconSize(),), splashRadius: 20,)
           ],
         ),
         body: RawKeyboardListener(
@@ -131,11 +136,11 @@ class _EditScriptPageState extends State<EditScriptPage> {
                         child: IconButton(onPressed: () async {
                           
                           await getScriptOutput();
-                      }, icon: Icon(Icons.refresh, size: getIconSize()), splashRadius: 20, )),
+                      }, icon: Icon(Icons.refresh, size: getIconSize()), splashRadius: 20)),
                     ]
                   )),
 
-                  Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: SelectableText(getOutputText(), style: GoogleFonts.robotoMono(),)),
+                  Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: SelectableText(getOutputText(), style: GoogleFonts.robotoMono())),
                   Spacer(),
 
                   if (output == null)

@@ -15,10 +15,10 @@ class SocketConnector {
     
   }
 
-  Future<bool> connect() async {
+  Future<bool> connect(String ip, int port) async {
     try {
       
-      _socket = await Socket.connect('127.0.0.1', 8080);
+      _socket = await Socket.connect(ip, port);
       print(
           'Connected to ${_socket.remoteAddress.address}:${_socket.remotePort}');
       isOpen = true;

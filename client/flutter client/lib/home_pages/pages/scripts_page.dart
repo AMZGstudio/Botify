@@ -4,6 +4,7 @@ import 'package:client/objects/script.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/server_communication/serialization.dart';
 import 'package:client/theme.dart';
+import 'package:client/utils/fetches.dart';
 import 'package:client/utils/page_launcher.dart';
 import 'package:client/widgets/script_preview.dart';
 import 'package:fading_widget_animation/core/fading_widget.dart';
@@ -12,8 +13,7 @@ import 'package:provider/provider.dart';
 import 'package:responsive_grid/responsive_grid.dart';
 
 class ScriptsPage extends StatefulWidget {
-  final bool showFadeIn;
-  const ScriptsPage({super.key, required this.showFadeIn});
+  const ScriptsPage({super.key});
 
   @override
   State<ScriptsPage> createState() => _ScriptsPageState();
@@ -23,18 +23,13 @@ class _ScriptsPageState extends State<ScriptsPage> {
   final GlobalKey<NavigatorState> scriptsNavigatorKey = GlobalKey<NavigatorState>();
 
   SharedData _data = SharedData();
-  
-  @override
-  void initState() {
-    // TODO: implement initState
-    super.initState();
-    
-  }
 
   Duration getDuration() {
-    return widget.showFadeIn
-    ? Duration(milliseconds: 300)
-    : Duration();
+    if (Fetch.scriptsStatus == FetchStatus.completed) {
+      Fetch.scriptsStatus = FetchStatus.none;
+      return const Duration(milliseconds: 300);
+    }
+    return const Duration();
   }
 
   void addScript() {
@@ -94,23 +89,13 @@ class _ScriptsPageState extends State<ScriptsPage> {
                   IconButton(
                     tooltip: "Add script",
                     icon: Icon(Icons.add_outlined, size: getIconSize()),
-                    onPressed: () {
-                      // Handle the plus icon action here
-                      // You can navigate to a new screen or perform any other action
-                      // For example, you can show a dialog, navigate to a new screen, etc.
-                      addScript();
-                    },
+                    onPressed: () => addScript(),
                   ),
+                  
                   IconButton(
                     tooltip: "Refresh",
                     icon: Icon(Icons.refresh, size: getIconSize()),
-                    onPressed: () {
-                      // Handle the plus icon action here
-                      // You can navigate to a new screen or perform any other action
-                      // For example, you can show a dialog, navigate to a new screen, etc.
-                      _data.scripts = null;
-                      _data.loadScripts();
-                    },
+                    onPressed: () => Fetch.scripts(_data),
                   ),
                 ],
               ),

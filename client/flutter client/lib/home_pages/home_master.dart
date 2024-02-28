@@ -6,6 +6,7 @@ import 'package:client/objects/shared_data.dart';
 import 'package:client/server_communication/serialization.dart';
 import 'package:client/settings_page/settings.dart';
 import 'package:client/theme.dart';
+import 'package:client/utils/constants.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -23,26 +24,6 @@ class _MyHomePageState extends State<MyHomePage> {
   SharedData _data = SharedData();
   List<Script> scripts = [];
 
-  void onTabTapped(Pages page) => setState(() {
-        _data.currentPage = page;
-      });
-
-  int getIndexFromPage(Pages page) {
-    switch (page) {
-      case Pages.scriptsPage:
-        return 0;
-      case Pages.servicesPage:
-        return 1;
-      case Pages.guidePage:
-        return 2;
-      case Pages.settingsPage:
-        return 3;
-
-      default:
-        return -1;
-    }
-  }
-
   void queryConnectedStatus() async {
     while (true) {
       _data.isConnectedToServer = false;
@@ -50,9 +31,7 @@ class _MyHomePageState extends State<MyHomePage> {
       if (_data.socket.isOpen) {
         _data.isConnectedToServer = true;
       }
-
       setState(() {});
-
       await Future.delayed(const Duration(seconds: 3));
     }
   }
@@ -65,55 +44,37 @@ class _MyHomePageState extends State<MyHomePage> {
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
-    _data = Provider.of<SharedData>(context);
+  Widget getCurrentBody() {
+    if (_data.currentPage == Pages.scriptsPage) return const ScriptsPage();
+    if (_data.currentPage == Pages.servicesPage) return const ServicesPage();
+    if (_data.currentPage == Pages.settingsPage) return const SettingsPage();
+    if (_data.currentPage == Pages.guidePage) return const GuidePage();
 
-    bool showFadeIn = false;
+    return const Placeholder();
+  }
 
-    if (_data.fetch) {
-      showFadeIn = true;
+  dynamic getDesktopBody() {
 
-      _data.fetch = false;
-      _data.loadScripts();
-      _data.loadServices();
-    } 
-    Widget getCurrentBody() {
-      if (_data.currentPage == Pages.scriptsPage)
-        return ScriptsPage(showFadeIn: showFadeIn);
-      if (_data.currentPage == Pages.servicesPage) return const ServicesPage();
-      if (_data.currentPage == Pages.settingsPage) return const SettingsPage();
-      if (_data.currentPage == Pages.guidePage) return const GuidePage();
-
-      return const Placeholder();
-    }
-
-    Color selectedColor, unselectedColor, backgroundColor;
+    Color selectedColor, unselectedColor;
 
     if (Theme.of(context).brightness == Brightness.light) {
       selectedColor = Theme.of(context).colorScheme.onSurface.withOpacity(0.2);
-      unselectedColor =
-          Theme.of(context).colorScheme.onSurface.withOpacity(0.1);
-      backgroundColor =
-          Theme.of(context).colorScheme.surfaceTint.withOpacity(0.1);
+      unselectedColor = Theme.of(context).colorScheme.onSurface.withOpacity(0.1);
     } else {
       selectedColor = Theme.of(context).colorScheme.onSurface.withOpacity(0.2);
-      unselectedColor =
-          Theme.of(context).colorScheme.onSurface.withOpacity(0.1);
-      backgroundColor =
-          Theme.of(context).colorScheme.surfaceTint.withOpacity(0.05);
+      unselectedColor = Theme.of(context).colorScheme.onSurface.withOpacity(0.1);
     }
 
     return Scaffold(
-      body: Row(children: [
-        SidebarX(
+      body: Row(
+        children: [
+          SidebarX(
           headerBuilder: (context, val) {
             return Container(
               alignment: Alignment.bottomLeft,
               padding:
                   const EdgeInsets.only(left: 10, right: 10, top: 5, bottom: 5),
               child: Row(
-                  //mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Tooltip(
                       message: _data.isConnectedToServer
@@ -134,8 +95,6 @@ class _MyHomePageState extends State<MyHomePage> {
                             ?.copyWith(
                                 fontWeight: FontWeight.w900,
                                 fontFamily: GoogleFonts.kanit().fontFamily)),
-                    //SizedBox(width: 10,),
-                    //Text("Connected", style: Theme.of(context).textTheme.bodySmall,)
                   ]),
             );
           },
@@ -145,7 +104,7 @@ class _MyHomePageState extends State<MyHomePage> {
               children: [
                 TextButton.icon(
                   onPressed: () {
-                    onTabTapped(Pages.settingsPage);
+                    _data.currentPage = Pages.settingsPage;
                   },
                   icon: Icon(Icons.settings_outlined,
                       color: Theme.of(context).textTheme.bodyMedium!.color,
@@ -224,25 +183,71 @@ class _MyHomePageState extends State<MyHomePage> {
             ),
           ),
           controller: SidebarXController(
-              selectedIndex: getIndexFromPage(_data.currentPage),
+              selectedIndex: _data.currentPage.index,
               extended: true),
           items: [
             SidebarXItem(
                 icon: Icons.description_outlined,
                 label: 'Scripts',
-                onTap: () => onTabTapped(Pages.scriptsPage)),
+                onTap: () => _data.currentPage = Pages.scriptsPage),
             SidebarXItem(
                 icon: Icons.rss_feed,
                 label: 'Services',
-                onTap: () => onTabTapped(Pages.servicesPage)),
+                onTap: () => _data.currentPage = Pages.servicesPage),
             SidebarXItem(
                 icon: Icons.help_center_outlined,
                 label: 'Guide',
-                onTap: () => onTabTapped(Pages.guidePage)),
+                onTap: () => _data.currentPage = Pages.guidePage),
           ],
         ),
         Expanded(child: getCurrentBody()),
       ]),
+    );
+  }
+
+  dynamic getMobileBody() {
+    return Scaffold(
+      body: getCurrentBody(),
+      
+      bottomNavigationBar: NavigationBar(
+        elevation: 0,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        selectedIndex: _data.currentPage.index,
+        onDestinationSelected: (index) { _data.currentPage = Pages.values[index]; },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.description_outlined),
+            label: 'Scripts',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.rss_feed),
+            label: 'Services',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.help_center_outlined), 
+            label: 'Guide',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.settings), 
+            label: 'Settings',
+          ),
+        ],
+      )
+    );
+  }
+  @override
+  Widget build(BuildContext context) {
+    _data = Provider.of<SharedData>(context);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < mobileWidth) {
+          return getMobileBody();
+        }
+        else {
+          return getDesktopBody();
+        }
+      }
     );
   }
 }

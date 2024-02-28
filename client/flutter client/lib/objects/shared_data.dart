@@ -2,10 +2,13 @@ import 'package:client/objects/script.dart';
 import 'package:client/objects/service.dart';
 import 'package:client/server_communication/serialization.dart';
 import 'package:client/server_communication/socket_connector.dart';
+import 'package:client/utils/fetches.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
 
-enum Pages { signInPage, signUpPage, scriptsPage, servicesPage, guidePage, settingsPage }
+import 'package:shared_preferences_wrapper/shared_preferences_wrapper.dart';
+
+enum Pages { scriptsPage, servicesPage, guidePage, settingsPage, signInPage, signUpPage }
 
 class SharedData extends ChangeNotifier {
   String? username;
@@ -17,35 +20,45 @@ class SharedData extends ChangeNotifier {
   bool isConnectedToServer = false;
   bool _isAuthenticated = false;
 
-  bool fetch = true;
   SocketConnector socket = SocketConnector();
 
   Pages _currentPage = Pages.signInPage;
 
   StreamController<bool> _isSystemTheme = StreamController();
-
   StreamController<bool> get isSystemTheme => _isSystemTheme;
+
+  void initalizeData() async {
+    print("loading settings");
+    if (await SharedPreferencesWrapper.keyExists("settings")) {
+      
+      var value = await SharedPreferencesWrapper.getMap("settings");
+    
+      _settings = {};
+      if (value != null) {
+        _settings = value;
+      }
+      
+      notifyListeners();
+    }
+  }
 
   set isSystemTheme(StreamController<bool> value) {
     _isSystemTheme = value;
     notifyListeners();
   }
 
-  Map<String, bool> settings = {
-    'system theme': true,
+  Map<String, dynamic> _settings = {
+    'darkTheme': true,
+    "ip": "127.0.0.1",
+    "port": "9090",
     // Add more settings if needed
   };
 
-  Pages get currentPage => _currentPage;
-  set currentPage(Pages currentPage) {
-    _currentPage = currentPage;
-    notifyListeners();
-  }
 
-  bool             isLoading = false;
-  List<Script>?    get scripts => _scripts;
-  List<MyService>? get services => _services;
+  Pages get currentPage => _currentPage;
   bool get isAuthenticated => _isAuthenticated;
+  List<Script>?     get scripts => _scripts;
+  List<MyService>?  get services => _services;
 
   set scripts(List<Script>? scripts) {
     _scripts = scripts;
@@ -57,8 +70,45 @@ class SharedData extends ChangeNotifier {
     notifyListeners();
   }
 
+  void changeSettings(String key, dynamic value) {
+    _settings[key] = value; 
+    SharedPreferencesWrapper.addMap("settings", _settings);
+    print("saving settings");
+    notifyListeners();
+  }
+
+  dynamic getSetting(String key, dynamic defValue) {
+    dynamic value = _settings[key];
+    if (value == null) {
+      return defValue;
+    }
+    return value;
+  }
+
+  (String?, int?) getSavedIPAddress() {
+    String? ip = getSetting("ip", null);
+    var port = getSetting("port", null);
+    int? portNew = null;
+
+    if (port != null) {
+      if (port.runtimeType == String) {
+        portNew = int.parse(port);
+      }
+      if (port.runtimeType == int) {
+        portNew = port;
+      }
+    }
+    
+    return (ip, portNew);
+  }
+  
   set isAuthenticated(bool value) {
     _isAuthenticated = value;
+    notifyListeners();
+  }
+
+  set currentPage(Pages currentPage) {
+    _currentPage = currentPage;
     notifyListeners();
   }
 
@@ -67,56 +117,8 @@ class SharedData extends ChangeNotifier {
   Future<void> connectToServer() async {
     await socket.close();
     socket = SocketConnector();
-    isConnectedToServer = await socket.connect();
-  }
-
-  void loadScripts() async {
-    isLoading = true; notifyListeners();
-
-    var bytes = Serialization.serializeMessage(createGetAllScriptsPacket());
-    socket.send(bytes);
-
-    var packet = await socket.recvPacket();
-    print(packet.code);
-
-    scripts = [];
-
-    if (packet.data['scripts'] != null) {
-      for (var packet in packet.data['scripts']) {
-        scripts!.add(Script(
-            code: packet['code'],
-            name: packet['name'],
-            id: packet['id'],
-            isRunning: true, // TODO
-            description: packet['description']));
-        print(packet);
-      }
-    }
-    isLoading = false; notifyListeners();
-  }
-
-  void loadServices() async {
-    var bytes = Serialization.serializeMessage(createGetAllServicesPacket());
-    socket.send(bytes);
-
-    var packet = await socket.recvPacket();
-    print(packet.code);
-    print(packet.data);
-
-    services = [];
-    if (packet.data['services'] != null) {
-      for (var packet in packet.data['services']) {
-        services!.add(MyService(
-          id: packet['id'],
-          ip: packet['ip'],
-          port: packet['port'],
-          name: packet['name'],
-          userId: packet['uid'],
-          connectionCode: packet['connectionCode'],
-        ));
-        print(packet);
-      }
-    }
+    var (ip, port) = getSavedIPAddress();
+    isConnectedToServer = await socket.connect(ip ?? "127.0.0.1", port ?? 8080);
   }
 
   void selfDestruct() async {
@@ -128,10 +130,10 @@ class SharedData extends ChangeNotifier {
     password = null;
     _scripts = null;
     _services = null;
-    isConnectedToServer = false;
     _isAuthenticated = false;
-    fetch = true;
+    isConnectedToServer = false;
     _currentPage = Pages.signInPage;
+    Fetch.reset();
     notifyListeners();
   }
 }

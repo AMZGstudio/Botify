@@ -1,8 +1,11 @@
 import 'package:client/server_communication/serialization.dart';
 import 'package:client/objects/shared_data.dart';
+import 'package:client/utils/fetches.dart';
+import 'package:client/widgets/ip_input.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:popover/popover.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,6 +19,8 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  final OverlayPortalController portalController = OverlayPortalController();
+
   SharedData _data = SharedData();
   String? _error;
   bool _isLoading = false;
@@ -37,25 +42,27 @@ class _LoginPageState extends State<LoginPage> {
           ),
         ));
   }
-
-  Future<void> login(SharedData data, String username, String password) async {
+  
+  Future<void> login(String username, String password) async {
     setState(() {
       _isLoading = true;
     });
-    await data.connectToServer();
-
-    if (data.isConnectedToServer) {
+    await _data.connectToServer();
+    
+    if (_data.isConnectedToServer) {
       print('Logging in with username: $username and password: $password');
-      data.socket.send(Serialization.serializeMessage(
-          createLoginPacket(username, password)));
-      var message = await data.socket.recvPacket();
+      _data.socket.send(
+          Serialization.serializeMessage(createLoginPacket(username, password)));
+      var message = await _data.socket.recvPacket();
 
       print(message.code);
       print(message.data);
 
       if (message.code == Code.success.index) {
-        data.isAuthenticated = true;
+        _data.isAuthenticated = true;
         _data.currentPage = Pages.scriptsPage;
+        Fetch.fetchAll(_data);
+        
         final SharedPreferences prefs = await _prefs;
 
         await prefs.setString('username', username);
@@ -75,6 +82,7 @@ class _LoginPageState extends State<LoginPage> {
       _isLoading = false;
     });
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -102,102 +110,131 @@ class _LoginPageState extends State<LoginPage> {
     });
 
     return Scaffold(
-        bottomNavigationBar: textOptions(),
-        body: SingleChildScrollView(
-            child: Center(
-                child: Container(
-                    constraints: const BoxConstraints(maxWidth: 600),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Padding(
-                        padding: const EdgeInsets.all(20.0),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const SizedBox(height: 50.0),
-                            Center(
-                                child: Text("Botify Login",
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .displayLarge
-                                        ?.copyWith(
-                                            fontWeight: FontWeight.w900,
-                                            fontFamily: GoogleFonts.kanit()
-                                                .fontFamily))),
-                            const SizedBox(height: 50.0),
-                            TextFormField(
-                              style: Theme.of(context).textTheme.bodySmall,
-                              controller: _usernameController,
-                              decoration: InputDecoration(
-                                labelText: 'Username',
-                                labelStyle:
-                                    Theme.of(context).textTheme.bodySmall,
-                                border: const OutlineInputBorder(),
-                              ),
-                            ),
-                            const SizedBox(height: 20.0),
-                            TextFormField(
-                              style: Theme.of(context).textTheme.bodySmall,
-                              controller: _passwordController,
-                              obscureText: true,
-                              decoration: InputDecoration(
-                                labelStyle:
-                                    Theme.of(context).textTheme.bodySmall,
-                                labelText: 'Password',
-                                border: const OutlineInputBorder(),
-                              ),
-                            ),
-                            const SizedBox(height: 15.0),
-                            if (_error != null)
-                              Center(
-                                  child: Text(
-                                _error!,
-                                style: TextStyle(
-                                    color: Theme.of(context).colorScheme.error),
-                              )),
-                            const SizedBox(height: 15.0),
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor:
-                                    const Color.fromARGB(255, 36, 62, 35),
-                                foregroundColor: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium!
-                                    .color,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                      10.0), // Adjust border radius
-                                ),
-                              ),
-                              onPressed: () async {
-                                String username = _usernameController.text;
-                                String password = _passwordController.text;
-                                await login(_data, username, password);
-                              },
-                              child: SizedBox(
-                                child: Center(
-                                    child: _isLoading
-                                        ? CircularProgressIndicator()
-                                        : const Text('Login')),
-                                height: 30.0,
-                                //width: 30.0,
-                              ),
-                            ),
-                            const SizedBox(height: 16.0),
-                            Center(
-                                child: Text.rich(
-                              TextSpan(
-                                text: "Forgot your password?",
-                                recognizer: TapGestureRecognizer()
-                                  ..onTap = () => setState(() =>
-                                      _data.currentPage = Pages.signUpPage),
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            )),
-                          ],
-                        ),
-                      ),
-                    )))));
+      appBar: AppBar(actions: [
+        IconButton(
+          onPressed: () {
+            var (ip, port) = _data.getSavedIPAddress();
+            showServerAddressSettings(context, _data, ip, port);
+
+          },
+          icon: Icon(Icons.settings),
+        ),
+      ],),
+      bottomNavigationBar: textOptions(),
+      body: SingleChildScrollView(child: 
+        Center(child: Container(constraints: const BoxConstraints(maxWidth: 600), child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Padding(
+        padding: const EdgeInsets.all(20.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 50.0),
+
+            Center(child: Text("Botify Login",
+                  style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      fontFamily: GoogleFonts.kanit().fontFamily))),
+
+
+            const SizedBox(height: 50.0),
+
+            TextFormField(
+              style: Theme.of(context).textTheme.bodySmall,
+              controller: _usernameController,
+              decoration: InputDecoration(
+                labelText: 'Username',
+                labelStyle: Theme.of(context).textTheme.bodySmall,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+
+            const SizedBox(height: 20.0),
+
+            TextFormField(
+              
+              style: Theme.of(context).textTheme.bodySmall,
+              controller: _passwordController,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelStyle: Theme.of(context).textTheme.bodySmall,
+                labelText: 'Password',
+                border: const OutlineInputBorder(),
+              ),
+            ),
+
+            const SizedBox(height: 15.0),
+            
+            if (_error != null) 
+            Center(child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error),)),
+
+            const SizedBox(height: 15.0),
+
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color.fromARGB(255, 36, 62, 35),
+                foregroundColor: Theme.of(context).textTheme.bodyMedium!.color,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10.0), // Adjust border radius
+                ),
+              ),
+              onPressed: () async {
+                String username = _usernameController.text;
+                String password = _passwordController.text;
+                await login(username, password);
+              },
+              
+              child: SizedBox(
+                    height: 30.0,
+                    child: Center(
+                      child: const Text('Login')
+                    ),
+                    //width: 30.0,
+                  ),
+            ),
+
+            const SizedBox(height: 16.0),
+
+            Center(child: Text.rich(
+            TextSpan(
+              text: "Forgot your password?",
+
+              recognizer: TapGestureRecognizer()
+                ..onTap = () => setState(() => _data.currentPage = Pages.signUpPage),
+              
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+
+            
+            )),
+            
+          ],
+        ),
+      ),
+        )
+    ))));
+  }
+}
+
+
+class _ShapedWidget extends StatelessWidget {
+  const _ShapedWidget({this.onlyTop = false});
+  final double padding = 4.0;
+  final bool onlyTop;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Material(
+          clipBehavior: Clip.antiAlias,
+          shape:
+          RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(padding))),
+          elevation: 4.0,
+          child: Container(
+            padding: EdgeInsets.all(padding).copyWith(bottom: padding * 2),
+            child: onlyTop ? SizedBox(width: 150.0, height: 20.0,) :  SizedBox(width: 150.0, height: 250.0, child: Center(child: Text('ShapedWidget'),),),
+          )),
+    );
   }
 }

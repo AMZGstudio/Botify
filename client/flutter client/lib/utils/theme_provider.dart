@@ -18,6 +18,8 @@ class ThemeProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  static Color codeEditorBackgroundColor = const Color.fromARGB(255, 16, 19, 22);
+
   static ThemeData getTheme(bool dark) {
     const textThemes = TextTheme(
       displayLarge: TextStyle(fontSize: 40, fontWeight: FontWeight.w800),
@@ -26,7 +28,7 @@ class ThemeProvider with ChangeNotifier {
       bodySmall: TextStyle(fontSize: 14.0),
     );
 
-    Color darkCardColor = const Color.fromARGB(255, 16, 19, 22);
+    Color darkCardColor = codeEditorBackgroundColor;
     Color lightCardColor = const Color.fromARGB(255, 234, 234, 236);
 
     return ThemeData(
@@ -35,7 +37,9 @@ class ThemeProvider with ChangeNotifier {
       textTheme: textThemes.apply(
           //fontSizeFactor: 1,
           //fontSizeDelta: 0.0,
-          bodyColor: dark ? Colors.white : null),
+          bodyColor: dark ? Colors.white : Colors.black),
+      
+      
       cardColor: dark ? darkCardColor : lightCardColor,
       colorScheme: ColorScheme.fromSeed(
               seedColor: Colors.green,
