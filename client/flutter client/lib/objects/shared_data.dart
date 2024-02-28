@@ -50,7 +50,7 @@ class SharedData extends ChangeNotifier {
   Map<String, dynamic> _settings = {
     'darkTheme': true,
     "ip": "127.0.0.1",
-    "port": "9090",
+    "port": "8080",
     // Add more settings if needed
   };
 

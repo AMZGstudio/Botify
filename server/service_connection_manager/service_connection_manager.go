@@ -459,9 +459,12 @@ func SendQueryToService(query obj.Query, parameters map[string]string, serviceCo
 	if err != nil {
 		logger.Error(err)
 	}
-	packet.ToString()
+
+	if packet.Data["query_data"] != nil {
+		return packet.Data["query_data"].(string)
+	}
 	return "NULL"
-	//return packet.Data["query_data"].(string)
+	//return
 }
 
 func WaitForTriggerFromService(trigger obj.Trigger, serviceConnectionCode string) ([]string, error) {
