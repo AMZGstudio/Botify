@@ -11,7 +11,7 @@ var (
 	ShowUserLog    = true
 	ShowServiceLog = true
 	ShowScriptLog  = false
-	ShowLuaLog     = true
+	ShowLuaLog     = false
 )
 
 // create a logger for error, warning, and info

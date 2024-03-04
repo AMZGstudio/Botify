@@ -71,7 +71,7 @@ void Server::thread_actions()
 		if (_service_connection_id.empty())
 		{
 			Log::message("Service isn't registered. Registering now.");
-			_service_connection_id = register_service(_username, _password, "Linux-service", ConfigController::get_all_supported_actions(), ConfigController::get_all_supported_queries(), ConfigController::get_all_supported_triggers());
+			_service_connection_id = register_service(_username, _password, "Desktop-service", ConfigController::get_all_supported_actions(), ConfigController::get_all_supported_queries(), ConfigController::get_all_supported_triggers());
 			Log::message("Received Service connection ID: "+_service_connection_id);
 			ConfigController::save_service_id(_service_connection_id);
 		}
@@ -85,7 +85,7 @@ void Server::thread_actions()
 		// print if service is connected
 		sign_in_service(_service_connection_id);
 
-		Log::message("Listening for Actions or Queries...");
+		Log::message("Listening for Actions or Queries & Sending...");
 
 		while (true)
 		{
@@ -106,7 +106,6 @@ void Server::thread_actions()
 				std::string query = request["data"]["query"];
 				std::string response = DeviceControl::perform_query(query, params);
 				// print what we got 
-				Log::message("Sending response: " + response);
 				send_query(response);
 			}
 		}
@@ -123,6 +122,8 @@ void Server::start_server_thread()
 	Log::message("Creating thread for server...");
 	std::thread t(&Server::thread_actions, this);
 	t.detach();
+
+
 }
 
 // Helper function that writes a message to the socket
@@ -211,24 +212,30 @@ std::string Server::register_service(const std::string& username, const std::str
 // Function that sends a trigger to the server
 void Server::send_trigger(const nlohmann::json& params)
 {
+
 	// Create a JSON message
 	nlohmann::json message;
 	message["code"] = Trigger;
 	message["data"] = params;
 
 	// Send the message to the server
+
 	send_json(message); 
 }
 
 // Function that sends a query to the server
-void Server::send_query(const nlohmann::json& params)
-{
+void Server::send_query(const std::string& result)
+{	
 	// Create a JSON message
+	nlohmann::json value;
+	value["value"] = result;
+
 	nlohmann::json message;
 	message["code"] = Query;
-	message["data"] = params;
+	message["data"] = value;
 
 	// Send the message to the server
+	Log::message("Sending query response: "+message.dump());
 	send_json(message); 
 }
 

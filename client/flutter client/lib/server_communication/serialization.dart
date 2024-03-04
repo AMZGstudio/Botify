@@ -73,16 +73,20 @@ class Serialization {
     };
 
     String msg = jsonEncode(data);
-    List<int> lenInBytes = Uint32List(1)
-        .buffer
-        .asUint8List(0, Uint32List.bytesPerElement)
-        .toList(growable: false);
-
-    lenInBytes[0] = msg.length;
+    List<int> lenInBytes = Uint8List.fromList(encodeLength(msg.length));
     List<int> dataInBytes = utf8.encode(msg);
 
     List<int> msgSerialized = lenInBytes + dataInBytes;
     return msgSerialized;
+  }
+
+  static List<int> encodeLength(int length) {
+    List<int> bytes = List.generate(4, (index) {
+      int shift = 8 * index;
+      return (length >> shift) & 0xFF;
+    });
+
+    return bytes;
   }
 
   static int deserializeLength(List<int> lengthBytes) {

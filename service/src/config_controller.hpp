@@ -15,12 +15,13 @@ public:
 
     static bool save_username_and_pass_in_config(const std::string& username, const std::string& password);
 
-    //static std::string get_running_path_for_action(const std::string& action_name);
+    static bool check_config_validity();
 
     static void save_service_id(const std::string& id);
 
     static void get_server_addr(std::string& ip_address, int& port);
 
+    //static std::string get_running_path_for_action(const std::string& action_name);
 public:
 
     // get all the supported queries

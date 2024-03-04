@@ -3,6 +3,7 @@
 #include <fstream>
 #include <iostream>
 #include <filesystem>
+#include <regex>
 #include "logger.hpp"
 
 const std::string ConfigController::config_file_path = "config.json";
@@ -20,8 +21,6 @@ bool ConfigController::read_config_file(std::string& username, std::string& pass
     while (std::getline(file, line)) {
 		file_contents += line;
 	}
-
-
 
     // Parse the JSON content
     try {
@@ -76,6 +75,68 @@ bool ConfigController::save_username_and_pass_in_config(const std::string& usern
         return true; // Successfully saved username and password
     } else {
         return false; // Unable to open or write to the file
+    }
+}
+
+bool ConfigController::check_config_validity() {
+    // Read from the config file
+    std::ifstream file(config_file_path);
+    if (!file.is_open()) {
+        return false; // File not found or unable to open
+    }
+
+    // read the file
+    std::string file_contents;
+    std::string line;
+    while (std::getline(file, line)) {
+		file_contents += line;
+	}
+
+        
+    // Local functions for IP and port validation
+    auto isValidIP = [](const std::string& ip) {
+        // Regular expression for a simple IP address validation
+        std::regex ipPattern("^\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b");
+        return std::regex_match(ip, ipPattern);
+    };
+
+    auto isValidPort = [](int port) {
+        // Assuming a valid port range, e.g., 1 to 65535
+        return (port >= 1 && port <= 65535);
+    };
+
+
+    // Parse the JSON content
+    try {
+        nlohmann::json json_data;
+        
+        // take the file contents and parse it
+        json_data = nlohmann::json::parse(file_contents);
+        
+        try {
+            std::string ip = json_data["server"]["ip"];
+            int port = json_data["server"]["port"];
+
+            if (isValidIP(ip) && isValidPort(port)) {
+                return true;
+            }
+            return false;
+        }
+
+        catch (const std::exception& e) {
+			// Error while reading JSON, continue with an empty JSON object
+            // one the first time connecting or after a server reset this should not be avilable so this is actually okay
+            // message that we dont have a communication_id
+            Log::message("No IP or Port found in config file");
+            return false;
+        }
+
+        return true; // Successfully read username and password
+
+    } catch (const std::exception& e) {
+        Log::error(e.what(), __LINE__);
+        // Error while parsing JSON
+        return false;
     }
 }
 

@@ -266,9 +266,8 @@ func handleSignIn(conn net.Conn, service *obj.Service, data *packer.Packet) {
 }
 
 // either trigger or query being sent to the server
-func addIncomingData(conn net.Conn, packet packer.Packet, service *obj.Service) {
+func addIncomingData(conn net.Conn, packet packer.Packet) {
 	logger.LuaLog("Received some packet (query/trigger)")
-
 	ip, port := getIPandPORT(conn)
 	//print("2: got to lock...\n")
 
@@ -300,20 +299,21 @@ func HandleConnection(conn net.Conn) {
 			break
 		}
 		buffer := networking.ReadSize(conn, length)
-		data, _ := packer.Deserialize(buffer)
+		packet, _ := packer.Deserialize(buffer)
 
-		switch data.Code {
+		switch packet.Code {
+
 		case REGISTRATION:
-			handleRegistration(conn, &service, &data)
+			handleRegistration(conn, &service, &packet)
 
 		case SERVICE_LOGIN:
-			handleSignIn(conn, &service, &data)
+			handleSignIn(conn, &service, &packet)
 
 		case TRIGGER:
-			addIncomingData(conn, data, &service)
+			addIncomingData(conn, packet)
 
 		case QUERY:
-			addIncomingData(conn, data, &service)
+			addIncomingData(conn, packet)
 		}
 
 	}
@@ -437,7 +437,7 @@ func SendActionToService(action obj.Action, parameters map[string]string, servic
 }
 
 // it will return a string for now, but that string will be converted into an int/bool/string on the other side
-func SendQueryToService(query obj.Query, parameters map[string]string, serviceConnectionCode string) string {
+func SendQueryToService(query obj.Query, parameters map[string]string, serviceConnectionCode string) (string, bool) {
 	var request packer.RequestQuery
 
 	request.Code = QUERY
@@ -460,11 +460,11 @@ func SendQueryToService(query obj.Query, parameters map[string]string, serviceCo
 		logger.Error(err)
 	}
 
-	if packet.Data["query_data"] != nil {
-		return packet.Data["query_data"].(string)
+	//logger.Info("Recieved packet: " + packet.ToString())
+	if packet.Data["value"] != nil {
+		return packet.Data["value"].(string), true
 	}
-	return "NULL"
-	//return
+	return "", false
 }
 
 func WaitForTriggerFromService(trigger obj.Trigger, serviceConnectionCode string) ([]string, error) {

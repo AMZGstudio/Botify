@@ -53,7 +53,7 @@ public:
         SetCursorPos(x, y);
     }
 
-    int getBattaryLevel() const {
+    int getBatteryLevel() const {
         SYSTEM_POWER_STATUS status;
         if (GetSystemPowerStatus(&status)) {
             return static_cast<int>(status.BatteryLifePercent);

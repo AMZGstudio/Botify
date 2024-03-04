@@ -1,17 +1,8 @@
-#define WIN32_LEAN_AND_MEAN
-
-#include <iostream>
-#ifdef _WIN32
-    #include <windows.h>
-    #define sleep(x) Sleep(x * 1000)
-#else
-    #include <unistd.h>
-#endif
-#include "server.hpp"
-#include "config_controller.hpp"
-#include "logger.hpp"
-#include "device_control.hpp"
-#include "system_calls.hpp"
+#include "start_service.hpp"
+#include <thread>
+#include <windows.h>
+#include <shellapi.h>
+#include <tchar.h>
 
 /*
 Programs:
@@ -19,62 +10,110 @@ Programs:
 /bin/google-chrome 
 */
 
+// Function declarations
+LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+void ShowContextMenu(HWND hwnd, POINT pt);
+void ToggleConsoleVisibility();
+
+// Tray icon data
+NOTIFYICONDATA nidApp;
+
+// Global variable to track console visibility
+bool isConsoleVisible = true;
+
 int main() 
 {
-    // for testing create a new SystemCalls
-    SystemCalls system_calls;
-    
-    std::cout << "Botify Service running...\n\n";
-    
-    // read config file
-    std::string username = "";
-    std::string password = "";
-    std::string service_id = "";
+    std::thread main_logic(start_service);
+    main_logic.detach();
 
-    Log::message("Reading from config file... ");
-    bool variables_exist = ConfigController::read_config_file(username, password, service_id);
+    // Set up the window class
+    WNDCLASS wc = {};
+    wc.lpfnWndProc = WindowProc;
+    wc.hInstance = GetModuleHandle(NULL);
+    wc.lpszClassName = _T("ConsoleToggle");
 
-    // get username and pass if that doesn't already exist
-    if (!variables_exist) {
-        Log::message("Didn't find username, password, and communication_ID.");
+    // Register the window class
+    RegisterClass(&wc);
 
-        std::cout << "Enter your username: ";
-        std::cin >> username;
+    // Create the window
+    HWND hwnd = CreateWindowEx(0, _T("ConsoleToggle"), _T(""), 0, 0, 0, 0, 0, HWND_MESSAGE, NULL, NULL, NULL);
 
-        std::cout << "Enter your password: ";
-        std::cin >> password;
+    // Set up the system tray icon
+    nidApp.cbSize = sizeof(NOTIFYICONDATA);
+    nidApp.hWnd = hwnd;
+    nidApp.uID = 1; // Unique ID for the tray icon
+    nidApp.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE;
+    nidApp.uCallbackMessage = WM_USER + 1;
+    nidApp.hIcon = LoadIcon(NULL, IDI_APPLICATION);
+    _tcscpy_s(nidApp.szTip, _T("ConsoleToggle"));
 
-        Log::message("Saving username and password in config file.");
-        ConfigController::save_username_and_pass_in_config(username, password);
+    Shell_NotifyIcon(NIM_ADD, &nidApp);
+
+    // Enter the message loop
+    MSG msg = {};
+    while (GetMessage(&msg, NULL, 0, 0)) {
+        TranslateMessage(&msg);
+        DispatchMessage(&msg);
     }
 
-    std::string ip;
-    int port;
+    // Clean up the tray icon
+    Shell_NotifyIcon(NIM_DELETE, &nidApp);
 
-    ConfigController::get_server_addr(ip, port);
-    Server server(ip, port, service_id, username, password);
-    server.start_server_thread();
-    sleep(1);
+    return 0;
+}
 
-    //Log::message("Listening on device for events...");
+LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
+    switch (uMsg) {
+        case WM_USER + 1: // Tray icon message
+            switch (LOWORD(lParam)) {
+                case WM_RBUTTONUP: // Right-click on the tray icon
+                    POINT pt;
+                    GetCursorPos(&pt);
+                    ShowContextMenu(hwnd, pt);
+                    break;
+            }
+            break;
 
-    // if the server is not connected, then don't listen for triggers and wait 1 second
-    while (!server.is_connected()) {
-        Log::message("Waiting for server to connect...");
-        
+        case WM_COMMAND: // Context menu command
+            switch (LOWORD(wParam)) {
+                case 1: // Show/Hide console option
+                    ToggleConsoleVisibility();
+                    break;
+
+                case 2: // Exit option
+                    DestroyWindow(hwnd);
+                    break;
+            }
+            break;
+
+        case WM_DESTROY: // Window destroyed
+            PostQuitMessage(0);
+            break;
+
+        default:
+            return DefWindowProc(hwnd, uMsg, wParam, lParam);
     }
-    Log::message("Server connected.");
 
-    std::thread listen_for_triggers_thread(DeviceControl::listen_for_triggers, "testingTrigger", std::ref(server));
-    listen_for_triggers_thread.detach();
-    
-    while (true) 
-    {
-        std::string command;
-        std::cin >> command;
+    return 0;
+}
 
-        if (command == "exit") {
-            exit(0);
-        }
+void ShowContextMenu(HWND hwnd, POINT pt) {
+    HMENU hMenu = CreatePopupMenu();
+    InsertMenu(hMenu, -1, MF_BYPOSITION | MF_STRING, 1, _T("Show/Hide Console"));
+    InsertMenu(hMenu, -1, MF_BYPOSITION | MF_SEPARATOR, 0, NULL);
+    InsertMenu(hMenu, -1, MF_BYPOSITION | MF_STRING, 2, _T("Exit"));
+
+    SetForegroundWindow(hwnd); // Set focus to the window to capture menu events
+
+    TrackPopupMenu(hMenu, TPM_LEFTALIGN | TPM_RIGHTBUTTON, pt.x, pt.y, 0, hwnd, NULL);
+
+    DestroyMenu(hMenu);
+}
+
+void ToggleConsoleVisibility() {
+    HWND consoleWindow = GetConsoleWindow();
+    if (consoleWindow != NULL) {
+        isConsoleVisible = !isConsoleVisible;
+        ShowWindow(consoleWindow, isConsoleVisible ? SW_SHOW : SW_HIDE);
     }
 }

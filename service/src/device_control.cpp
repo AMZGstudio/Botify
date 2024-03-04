@@ -86,10 +86,12 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
     if (query_name == "getBatteryLevel")
     {
         Log::message("Getting battery level");
-        int result =  system_calls.getBattaryLevel();
-
+        int result = system_calls.getBatteryLevel();
+        
         // convert the int to a string
         std::string value = std::to_string(result);
+        Log::message(value);
+
         return value;
     }
 
@@ -112,7 +114,7 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
     }
 
     // TODO: if computer is on light mode or dark mode
-
+    return "";
 }
 
 void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server& server)

@@ -77,12 +77,17 @@ func LuaPerformQuery(L *lua.LState) int {
 		paramsWithValues[value] = L.CheckString(4 + i)
 	}
 
-	value := service_connection_manager.SendQueryToService(query, paramsWithValues, serviceCode)
-	logger.LuaLog("Query Response Value: " + value)
+	value, success := service_connection_manager.SendQueryToService(query, paramsWithValues, serviceCode)
+
+	if success {
+		logger.LuaLog("Query Response Value: " + value)
+	}
+
+	L.Push(lua.LBool(success))
 	L.Push(lua.LString(value))
 
 	// Return the number of return values
-	return 1
+	return 2
 }
 
 // Parameters:
