@@ -123,10 +123,7 @@ class _MyHomePageState extends State<MyHomePage> {
                 ),
                 IconButton(
                   onPressed: () {
-                    // remove all saved preferences
-                    SharedPreferences.getInstance().then((prefs) {
-                      prefs.clear();
-                    });
+                    
                     _data.selfDestruct();
                   },
                   icon: const Icon(Icons.logout),

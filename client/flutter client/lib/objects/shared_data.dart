@@ -4,6 +4,7 @@ import 'package:client/server_communication/serialization.dart';
 import 'package:client/server_communication/socket_connector.dart';
 import 'package:client/utils/fetches.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 
 import 'package:shared_preferences_wrapper/shared_preferences_wrapper.dart';
@@ -122,6 +123,12 @@ class SharedData extends ChangeNotifier {
   }
 
   void selfDestruct() async {
+
+    // remove all saved preferences
+    SharedPreferences.getInstance().then((prefs) {
+      prefs.clear();
+    });
+    
     // technically we don't need to close it, because when we use the socket again
     // we will close it. Although I'm doing it here again just in case.
     socket.close();

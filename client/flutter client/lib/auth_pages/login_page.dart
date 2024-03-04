@@ -63,6 +63,7 @@ class _LoginPageState extends State<LoginPage> {
         _data.currentPage = Pages.scriptsPage;
         Fetch.fetchAll(_data);
         
+        // TODO: refactor, use SharedPreferencesWrapper instead
         final SharedPreferences prefs = await _prefs;
 
         await prefs.setString('username', username);
