@@ -144,7 +144,7 @@ bool ConfigController::check_config_validity() {
             if (!json_data.contains("server")) {
                 return true;
             }
-            
+
             std::string ip = json_data["server"]["ip"];
             int port = json_data["server"]["port"];
 
@@ -254,10 +254,10 @@ nlohmann::json ConfigController::get_all_supported_actions()
 {
     nlohmann::json actions;
 
-    actions["autoClick"]["params"] = {"xCoord", "yCoord", "delay"};
-    actions["moveMouse"]["params"] = {"xCoord", "yCoord"};
-    actions["pressKey"]["params"] = {"keycode"};
-    actions["start"]["params"] = {"programPath"};
+    actions["autoClick"]["params"] = nlohmann::json::array({"xCoord", "yCoord", "delay"});
+    actions["moveMouse"]["params"] = nlohmann::json::array({"xCoord", "yCoord"});
+    actions["pressKey"]["params"] = nlohmann::json::array({"keycode"});
+    actions["start"]["params"] = nlohmann::json::array({"programPath"});
 
     return actions;
 }
@@ -265,20 +265,20 @@ nlohmann::json ConfigController::get_all_supported_actions()
 nlohmann::json ConfigController::get_all_supported_queries()
 {
     nlohmann::json queries;
-    
-    queries["currentlyPlaying"]["params"] = {};
+
+    queries["currentlyPlaying"]["params"] = nlohmann::json::array();
     queries["currentlyPlaying"]["return"] = "bool";
 
-    queries["getBatteryLevel"]["params"] = {};
+    queries["getBatteryLevel"]["params"] = nlohmann::json::array();
     queries["getBatteryLevel"]["return"] = "int";
 
-    queries["getCpuUsage"]["params"] = {};
+    queries["getCpuUsage"]["params"] = nlohmann::json::array();
     queries["getCpuUsage"]["return"] = "int";
 
-    queries["getRamUsage"]["params"] = {};
+    queries["getRamUsage"]["params"] = nlohmann::json::array();
     queries["getRamUsage"]["return"] = "int";
 
-    queries["isRunning"]["params"] = {"programName"};
+    queries["isRunning"]["params"] = nlohmann::json::array({"programName"});
     queries["isRunning"]["return"] = "bool";
 
     return queries;
@@ -288,9 +288,9 @@ nlohmann::json ConfigController::get_all_supported_triggers()
 {
     nlohmann::json triggers;
 
-    triggers["onGPSLocationUpdated"]["values"] = {"string", "string"};
-    triggers["onSongChange"]["values"] = {"string"};
-    triggers["testingTrigger"]["values"] = {"string"};
+    triggers["onGPSLocationUpdated"]["values"] = nlohmann::json::array({"string", "string"});
+    triggers["onSongChange"]["values"] = nlohmann::json::array({"string"});
+    triggers["testingTrigger"]["values"] = nlohmann::json::array({"string"});
 
     return triggers;
 }

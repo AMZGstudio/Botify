@@ -192,6 +192,7 @@ std::string Server::register_service(const std::string& username, const std::str
 	user_info["available_queries"] = available_queries;
 	user_info["available_triggers"] = available_triggers;
 
+	Log::message("Sending:"+user_info.dump());
 	
 	// Create a JSON message
 	nlohmann::json message;

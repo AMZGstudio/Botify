@@ -67,7 +67,7 @@ func RunUserCommands() {
 				fmt.Println(" - " + action.ToString())
 			}
 
-			queries := db.SharedDatabase.GetServicesActions(connectionCode, "")
+			queries := db.SharedDatabase.GetServicesQueries(connectionCode, "")
 			fmt.Println("Queries: ")
 
 			if len(queries) == 0 {
