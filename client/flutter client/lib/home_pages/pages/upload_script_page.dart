@@ -42,9 +42,7 @@ class _UploadScriptPageState extends State<UploadScriptPage> {
       ),
 
       child: Scaffold(
-        bottomNavigationBar: Container(
-        //color: Colors.white,
-        child: Padding(
+        bottomNavigationBar: Padding(
           padding: const EdgeInsets.all(8.0),
           child: Row(
             children: [
@@ -52,7 +50,6 @@ class _UploadScriptPageState extends State<UploadScriptPage> {
               IconButton(tooltip: "Discard script", splashRadius: 20, onPressed: () { Navigator.of(context).pop(); }, icon: const Icon(Icons.close), color: Colors.redAccent)
             ],
           ),
-        )
         ),
         //persistentFooterAlignment: AlignmentDirectional.bottomStart,
         
@@ -72,11 +69,11 @@ class _UploadScriptPageState extends State<UploadScriptPage> {
             icon: Icon(Icons.arrow_back_ios, size: getIconSize()),
           ),
         ),
-        body: RawKeyboardListener(
+        body: KeyboardListener(
           autofocus: true,
           focusNode: FocusNode(),
-          onKey: (RawKeyEvent event) { // Ctrl+S is pressed
-            if (event.isControlPressed && event.logicalKey == LogicalKeyboardKey.keyS) {save();}
+          onKeyEvent: (event) { // Ctrl+S is pressed
+            if (HardwareKeyboard.instance.isControlPressed && event.logicalKey == LogicalKeyboardKey.keyS) {save();}
           },
           child: Column(children: [ScriptIDE(
             extraCustomWords: [...widget.services?.map((service) => service.connectionCode) ?? [],],

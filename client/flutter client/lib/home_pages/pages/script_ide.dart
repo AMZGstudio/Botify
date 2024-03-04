@@ -57,7 +57,7 @@ class _ScriptIDEState extends State<ScriptIDE> {
                 child: CodeField(
                   controller: widget.controller,
                   popupOffset: widget.offset,
-                  gutterStyle: const GutterStyle(margin: 10, width: 60),
+                  gutterStyle: const GutterStyle(margin: 10, width: 70),
                   textStyle: GoogleFonts.robotoMono().copyWith(fontSize: 14),
                 ),
               ),
