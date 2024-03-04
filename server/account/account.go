@@ -96,3 +96,17 @@ func (a *Account) GetAllScripts() []obj.Script {
 func (a *Account) GetAllServices() []obj.Service {
 	return a.services
 }
+
+func (a *Account) DeleteService(connectionCode string) {
+	logger.Info("deleting service: " + connectionCode + " from user: " + a.user.Username)
+
+	db.SharedDatabase.DeleteService(connectionCode)
+
+	var services []obj.Service
+	for _, s := range a.services {
+		if s.ConnectionCode != connectionCode {
+			services = append(services, s)
+		}
+	}
+	a.services = services
+}

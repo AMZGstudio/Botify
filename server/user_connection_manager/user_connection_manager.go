@@ -31,6 +31,8 @@ const (
 	TRIGGER
 	ACTION
 	GET_SCRIPT_OUTPUT
+	GET_SERVICE_DATA
+	REMOVE_SERVICE
 )
 
 func ManageConnections() {
@@ -150,7 +152,22 @@ func HandleConnection(conn net.Conn) {
 			} else {
 				unauthorizedAccess(conn)
 			}
+
+		case GET_SERVICE_DATA:
+			if user.IsConfirmed {
+				HandleGetServiceData(request, conn, acc.LoadAccount(user))
+			} else {
+				unauthorizedAccess(conn)
+			}
+
+		case REMOVE_SERVICE:
+			if user.IsConfirmed {
+				HandleRemoveService(request, conn, acc.LoadAccount(user))
+			} else {
+				unauthorizedAccess(conn)
+			}
 		}
+
 	}
 }
 
@@ -300,6 +317,26 @@ func HandleRemoveScript(request packer.Packet, conn net.Conn, account acc.Accoun
 	SendSuccessPacket(conn)
 }
 
+func HandleRemoveService(request packer.Packet, conn net.Conn, account acc.Account) {
+	// get the script id
+	var connectionCode = request.Data["connectionCode"]
+	var strConnectionCode = fmt.Sprint(connectionCode)
+
+	// check if the script exists in the database:
+	if _, err := db.SharedDatabase.GetServiceFromConnectionID(strConnectionCode); err != nil {
+		logger.Error(err)
+		SendErrorPacket(conn, "Can't find that service")
+		return
+	}
+
+	logger.UserLog("handling remove of service: " + strConnectionCode + " by user: " + account.GetUser().Username)
+
+	// remove the script from the database
+	account.DeleteService(strConnectionCode)
+
+	SendSuccessPacket(conn)
+}
+
 func HandleGetScriptOutput(request packer.Packet, conn net.Conn, account acc.Account) {
 	// get the script id
 	var scriptID = request.Data["scriptId"]
@@ -380,5 +417,35 @@ func HandleGetAllServices(conn net.Conn, account acc.Account) {
 
 	response.Data["services"] = servicesData
 	response.Code = SUCCESS
+	SendPacket(conn, response)
+}
+
+func HandleGetServiceData(request packer.Packet, conn net.Conn, account acc.Account) {
+	// get the script id
+	var connectionCode = request.Data["connectionCode"]
+	var strConnectionCode = fmt.Sprint(connectionCode)
+
+	logger.UserLog("getting data of service: " + strConnectionCode)
+
+	// check if the script exists in the database:
+	_, err := db.SharedDatabase.GetServiceFromConnectionID(strConnectionCode)
+	if err != nil {
+		logger.Error(err)
+		SendErrorPacket(conn, "Can't find that service")
+		return
+	}
+
+	//actions := db.SharedDatabase.GetServicesActions(strConnectionCode, "")
+	//queries := db.SharedDatabase.GetServicesQueries(strConnectionCode, "")
+	//triggers := db.SharedDatabase.GetServicesTriggers(strConnectionCode, "")
+
+	response := packer.CreateEmptyPacket()
+	response.Code = SUCCESS
+
+	// TODO: convert to json and then send
+	//response.Data["actions"] = actions
+	//response.Data["queries"] = queries
+	//response.Data["triggers"] = triggers
+
 	SendPacket(conn, response)
 }

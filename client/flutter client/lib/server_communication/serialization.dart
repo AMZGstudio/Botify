@@ -17,6 +17,8 @@ enum Code {
   trigger,
   action,
   getScriptOutput,
+  getServiceData,
+  removeService
 }
 
 class Packet {

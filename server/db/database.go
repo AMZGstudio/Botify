@@ -807,3 +807,17 @@ func (d *Database) GetServiceFromConnectionID(code string) (obj.Service, error) 
 	rows.Close()
 	return service, nil
 }
+
+func (d *Database) DeleteService(serviceCode string) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	_, err := d.db.Exec("DELETE FROM services WHERE connection_code = ?", serviceCode)
+	if err != nil {
+		logger.Error(err)
+	}
+}
