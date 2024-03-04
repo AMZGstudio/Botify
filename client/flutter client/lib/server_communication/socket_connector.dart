@@ -47,12 +47,19 @@ class SocketConnector {
     });
   }
 
-  void send(List<int> byteList) {
+  void send(List<int> byteList) async {
+    while (!isOpen) {
+      await Future.delayed(const Duration(milliseconds: 10));
+    }
     Uint8List bytes = Uint8List.fromList(byteList);
     _socket.add(bytes);
+    
   }
 
   Future<List<int>> recv(int length) async {
+    while (!isOpen) {
+      await Future.delayed(const Duration(milliseconds: 10));
+    }
     try {
       while (_buffer.length < length) {
         await _dataStreamController.stream.first;
@@ -64,15 +71,17 @@ class SocketConnector {
     }
     catch (e) {
       print(e);
-      return [];
+      return List.generate(length, (index) => 0);
     }
   }
 
   Future<Packet> recvPacket() async {
     var lengthBytes = await recv(4);
+    
     var length = Serialization.deserializeLength(lengthBytes);
 
     var messageBytes = await recv(length);
+
     var message = Serialization.deserializeMessage(messageBytes);
 
     return message;

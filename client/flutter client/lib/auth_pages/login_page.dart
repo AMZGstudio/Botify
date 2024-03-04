@@ -25,9 +25,40 @@ class _LoginPageState extends State<LoginPage> {
   String? _error;
   bool _isLoading = false;
   final Future<SharedPreferences> _prefs = SharedPreferences.getInstance();
-  late Future<String> _username;
-  late Future<String> _password;
+  
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      loadPrefs();
+    });
+  }
 
+  void loadPrefs() {
+    Future<String> _username;
+    Future<String> _password;
+
+    // try to log in with saved credentials
+    _username = _prefs.then((SharedPreferences prefs) {
+      return (prefs.getString('username') ?? '');
+    });
+    _password = _prefs.then((SharedPreferences prefs) {
+      return (prefs.getString('password') ?? '');
+    });
+
+    // if the user has saved credentials, log in with them
+    _username.then((String username) {
+      if (username.isNotEmpty) {
+        _usernameController.text = username;
+        _password.then((String password) {
+          if (password.isNotEmpty) {
+            _passwordController.text = password;
+             login(username, password);
+          }
+        });
+      }
+    });
+  }
   Widget textOptions() {
     return Container(
         height: 93,
@@ -55,9 +86,6 @@ class _LoginPageState extends State<LoginPage> {
           Serialization.serializeMessage(createLoginPacket(username, password)));
       var message = await _data.socket.recvPacket();
 
-      print(message.code);
-      print(message.data);
-
       if (message.code == Code.success.index) {
         _data.isAuthenticated = true;
         _data.currentPage = Pages.scriptsPage;
@@ -69,19 +97,14 @@ class _LoginPageState extends State<LoginPage> {
         await prefs.setString('username', username);
         await prefs.setString('password', password);
       } else {
-        setState(() {
-          _error = message.data["message"];
-        });
+        if (mounted) setState(() => _error = message.data["message"]);
       }
     } else {
-      setState(() {
-        _error = "Failed to connect to server!";
-      });
+      /*if (mounted)*/ setState(() => _error = "Failed to connect to server!");
       print("Can't log in, not connected to server");
     }
-    setState(() {
-      _isLoading = false;
-    });
+    
+    if (mounted) setState(() =>_isLoading = false);
   }
 
 
@@ -89,33 +112,14 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     _data = Provider.of<SharedData>(context);
 
-    // try to log in with saved credentials
-    _username = _prefs.then((SharedPreferences prefs) {
-      return (prefs.getString('username') ?? '');
-    });
-    _password = _prefs.then((SharedPreferences prefs) {
-      return (prefs.getString('password') ?? '');
-    });
-
-    // if the user has saved credentials, log in with them
-    _username.then((String username) {
-      if (username.isNotEmpty) {
-        _usernameController.text = username;
-        _password.then((String password) {
-          if (password.isNotEmpty) {
-            _passwordController.text = password;
-            login(username, password);
-          }
-        });
-      }
-    });
+    
 
     return Scaffold(
       appBar: AppBar(actions: [
         IconButton(
           onPressed: () {
             var (ip, port) = _data.getSavedIPAddress();
-            showServerAddressSettings(context, _data, ip, port);
+            showServerAddressSettings(context, _data, ip, port, true);
 
           },
           icon: Icon(Icons.settings),

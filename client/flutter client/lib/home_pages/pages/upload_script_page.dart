@@ -121,9 +121,12 @@ class _UploadScriptPageState extends State<UploadScriptPage> {
 
     if (widget.script.name.isEmpty)
     {
+      
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          width: 400,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          action: SnackBarAction(label: "OK", onPressed: () => ScaffoldMessenger.of(context).hideCurrentSnackBar()),
+          width: 450,
           behavior: SnackBarBehavior.floating,
           content: Row(children: [Icon(Icons.error, color: Theme.of(context).colorScheme.onError,), SizedBox(width: 10), Text("Please set the script name before saving.")]),
         ),

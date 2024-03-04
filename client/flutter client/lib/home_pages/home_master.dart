@@ -31,7 +31,12 @@ class _MyHomePageState extends State<MyHomePage> {
       if (_data.socket.isOpen) {
         _data.isConnectedToServer = true;
       }
-      setState(() {});
+      
+      if (!mounted) {
+        // Stop running the loop if the widget is not mounted
+        break;
+      }
+      if (mounted) setState(() {});
       await Future.delayed(const Duration(seconds: 3));
     }
   }

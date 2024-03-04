@@ -1,5 +1,6 @@
 import 'package:client/server_communication/serialization.dart';
 import 'package:client/objects/shared_data.dart';
+import 'package:client/widgets/ip_input.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -46,9 +47,6 @@ class _SignupPageState extends State<SignupPage> {
           Serialization.serializeMessage(createSignupPacket(username, password)));
       var message = await _data.socket.recvPacket();
       
-      print(message.code);
-      print(message.data);
-
       if (message.code == Code.success.index) {
         _data.isAuthenticated = true;
         _data.currentPage = Pages.scriptsPage;
@@ -71,7 +69,16 @@ class _SignupPageState extends State<SignupPage> {
     _data = Provider.of<SharedData>(context);
 
     return Scaffold(
-      
+      appBar: AppBar(actions: [
+        IconButton(
+          onPressed: () {
+            var (ip, port) = _data.getSavedIPAddress();
+            showServerAddressSettings(context, _data, ip, port, true);
+
+          },
+          icon: Icon(Icons.settings),
+        ),
+      ],),
       bottomNavigationBar: textOptions(),
       body: SingleChildScrollView(child: 
         Center(child: Container(constraints: const BoxConstraints(maxWidth: 600), child: Padding(

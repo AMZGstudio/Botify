@@ -1,3 +1,4 @@
+import 'package:client/widgets/ip_input.dart';
 import 'package:client/widgets/settings_card.dart';
 import 'package:client/widgets/settings_card_expanded.dart';
 import 'package:flutter/material.dart';
@@ -46,7 +47,10 @@ class _SettingsPageState extends State<SettingsPage> {
               title: "IP address & Port",
               description: "Change the IP address and Port of the server",
               icon: Icons.tune_outlined, 
-              onPressed: () {},
+              onPressed: () {
+                var (ip, port) = _data.getSavedIPAddress();
+                showServerAddressSettings(context, _data, ip, port, false);
+              },
             ),
 
             SizedBox(height: 10,),

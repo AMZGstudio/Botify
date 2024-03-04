@@ -40,6 +40,7 @@ class Fetch {
     var packet = await data.socket.recvPacket();
     
     List<MyService> services = [];
+    
     if (packet.data['services'] != null) {
       for (var packet in packet.data['services']) {
         services.add(MyService(
@@ -51,6 +52,7 @@ class Fetch {
           connectionCode: packet['connectionCode'],
         ));
       }
+    
     }
 
     servicesStatus = FetchStatus.completed;

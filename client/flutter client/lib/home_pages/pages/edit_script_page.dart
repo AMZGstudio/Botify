@@ -30,21 +30,19 @@ class _EditScriptPageState extends State<EditScriptPage> {
   bool           saved = true;
 
   Future<void> getScriptOutput() async {
-    setState(() {
-      output = null;
-    });
+    _controller.addListener(() { if (_controller.text != widget.script.code) { /*if (mounted)*/ setState(() {saved = false;}); } else {  /*if(mounted)*/ setState(() { saved = true; });}});
+
+    /*if (mounted)*/ setState(() => output = null);
+
     _data.socket.send(Serialization.serializeMessage(createGetScriptOutputPacket(widget.script.id)));
     var packet = await _data.socket.recvPacket();
-    print(packet.data);
-    setState(() {
-      output = packet.data["output"] ?? "No output";  
-    });
+
+    /*if (mounted)*/ setState(() => output = packet.data["output"] ?? "No output");
   }
 
   @override
   void initState() {
     super.initState();
-    _controller.addListener(() { if (_controller.text != widget.script.code) { setState(() {saved = false;}); } else { setState(() { saved = true; });}});
     
     WidgetsBinding.instance.addPostFrameCallback((_) {
       getScriptOutput();

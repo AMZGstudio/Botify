@@ -62,6 +62,14 @@ Packet createGetScriptOutputPacket(int scriptId) {
   return Packet(Code.getScriptOutput.index, {"scriptId": scriptId.toString()});
 }
 
+Packet createGetServiceDataPacket(String serviceCode) {
+  return Packet(Code.getServiceData.index, {"serviceCode": serviceCode});
+}
+
+Packet createDeleteServicePacket(String serviceCode) {
+  return Packet(Code.removeService.index, {"serviceCode": serviceCode});
+}
+
 //Packet createIsSignedPacket() {
 //  return Packet(Commands.isSignedIn.index, {});
 //}
