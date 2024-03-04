@@ -83,7 +83,7 @@ class _ScriptPreviewState extends State<ScriptPreview> {
                   Tooltip(message: getTooltip(), child: Icon(Icons.info_outline, color: bottomColor(), size: 18)),
                   const SizedBox(width: 5,),
                   Text(getSubtitle(), style: Theme.of(context).textTheme.bodySmall!.copyWith(color: bottomColor())),
-                  Spacer(),
+                  const Spacer(),
                   FlutterSwitch(
                     activeColor: Theme.of(context).colorScheme.primary,
                     activeTextFontWeight: FontWeight.bold,

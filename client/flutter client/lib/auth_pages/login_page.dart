@@ -5,7 +5,6 @@ import 'package:client/widgets/ip_input.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:popover/popover.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -35,22 +34,22 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void loadPrefs() {
-    Future<String> _username;
-    Future<String> _password;
+    Future<String> username;
+    Future<String> password;
 
     // try to log in with saved credentials
-    _username = _prefs.then((SharedPreferences prefs) {
+    username = _prefs.then((SharedPreferences prefs) {
       return (prefs.getString('username') ?? '');
     });
-    _password = _prefs.then((SharedPreferences prefs) {
+    password = _prefs.then((SharedPreferences prefs) {
       return (prefs.getString('password') ?? '');
     });
 
     // if the user has saved credentials, log in with them
-    _username.then((String username) {
+    username.then((String username) {
       if (username.isNotEmpty) {
         _usernameController.text = username;
-        _password.then((String password) {
+        password.then((String password) {
           if (password.isNotEmpty) {
             _passwordController.text = password;
              login(username, password);
@@ -122,7 +121,7 @@ class _LoginPageState extends State<LoginPage> {
             showServerAddressSettings(context, _data, ip, port, true);
 
           },
-          icon: Icon(Icons.settings),
+          icon: const Icon(Icons.settings),
         ),
       ],),
       bottomNavigationBar: textOptions(),
@@ -190,10 +189,10 @@ class _LoginPageState extends State<LoginPage> {
                 await login(username, password);
               },
               
-              child: SizedBox(
+              child: const SizedBox(
                     height: 30.0,
                     child: Center(
-                      child: const Text('Login')
+                      child: Text('Login')
                     ),
                     //width: 30.0,
                   ),
@@ -222,24 +221,3 @@ class _LoginPageState extends State<LoginPage> {
   }
 }
 
-
-class _ShapedWidget extends StatelessWidget {
-  const _ShapedWidget({this.onlyTop = false});
-  final double padding = 4.0;
-  final bool onlyTop;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Material(
-          clipBehavior: Clip.antiAlias,
-          shape:
-          RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(padding))),
-          elevation: 4.0,
-          child: Container(
-            padding: EdgeInsets.all(padding).copyWith(bottom: padding * 2),
-            child: onlyTop ? SizedBox(width: 150.0, height: 20.0,) :  SizedBox(width: 150.0, height: 250.0, child: Center(child: Text('ShapedWidget'),),),
-          )),
-    );
-  }
-}

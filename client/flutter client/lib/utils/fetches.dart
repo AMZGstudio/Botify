@@ -1,4 +1,3 @@
-import 'dart:developer';
 
 import 'package:client/objects/script.dart';
 import 'package:client/objects/service.dart';

@@ -51,12 +51,12 @@ Widget build(BuildContext context) {
      ? (_data.services!.isEmpty)
       ? const Center(child: Text("You don't have any connected services!"),)
       : ListView.builder(
-        padding: EdgeInsets.only(left: 8, right: 8, top: 8),
+        padding: const EdgeInsets.only(left: 8, right: 8, top: 8),
         itemCount: _data.services!.length,
         itemBuilder: (context, index) {
           MyService service = _data.services![index];
           return Padding(
-            padding: EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: 8),
             child: ExpandedCard(
 
             title: service.name,

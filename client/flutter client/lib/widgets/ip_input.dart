@@ -42,31 +42,31 @@ Future<(String, int)> showServerAddressSettings(BuildContext context, SharedData
   
   var dialog = AlertDialog(
               
-    insetPadding: EdgeInsets.all(0),
+    insetPadding: const EdgeInsets.all(0),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-    title: Text('Server Settings'),
-    content: Container(
+    title: const Text('Server Settings'),
+    content: SizedBox(
       width: 150,
       child: Form(key: formKey, 
         child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text("IP Address:"),
+          const Text("IP Address:"),
           TextFormField(
             controller: ipController,
-            decoration: InputDecoration(
+            decoration: const InputDecoration(
               hintText: 'IP',
               isDense: true,
             ),
             // Add IP address validation
             validator: validateIP,
           ),
-          SizedBox(height: 20,),
-          Text("Port: (ex. 8080)"),
+          const SizedBox(height: 20,),
+          const Text("Port: (ex. 8080)"),
           TextFormField(
             controller: portController,
-            decoration: InputDecoration(
+            decoration: const InputDecoration(
               hintText: 'Port',
               isDense: true,
             ),

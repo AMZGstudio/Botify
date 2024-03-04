@@ -76,7 +76,7 @@ class _SignupPageState extends State<SignupPage> {
             showServerAddressSettings(context, _data, ip, port, true);
 
           },
-          icon: Icon(Icons.settings),
+          icon: const Icon(Icons.settings),
         ),
       ],),
       bottomNavigationBar: textOptions(),

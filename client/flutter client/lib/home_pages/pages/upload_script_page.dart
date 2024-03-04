@@ -5,6 +5,7 @@ import 'package:client/objects/service.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/server_communication/serialization.dart';
 import 'package:client/theme.dart';
+import 'package:client/utils/constants.dart';
 import 'package:client/utils/fetches.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -25,33 +26,7 @@ class _UploadScriptPageState extends State<UploadScriptPage> {
   final CodeController _controller = CodeController();
   SharedData     _data = SharedData();
     
-  Future<String?> showNameInputDialog(BuildContext context) async {
-    TextEditingController nameController = TextEditingController();
-
-    return await showDialog<String>(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          title: Text('Enter Name of Script'),
-          content: Container(width: 300, child: TextField(
-            controller: nameController,
-            decoration: InputDecoration(hintText: 'Script name', isDense: true),
-          )),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop(nameController.text);
-              },
-              child: Text('OK', style: Theme.of(context).textTheme.bodyMedium,),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
+  
   @override
   Widget build(BuildContext context) {
     _data = Provider.of<SharedData>(context);
@@ -73,8 +48,8 @@ class _UploadScriptPageState extends State<UploadScriptPage> {
           padding: const EdgeInsets.all(8.0),
           child: Row(
             children: [
-              IconButton(tooltip: "Save script", splashRadius: 20, onPressed: () { save(); }, icon: Icon(Icons.check), color: Colors.green,),
-              IconButton(tooltip: "Discard script", splashRadius: 20, onPressed: () { Navigator.of(context).pop(); }, icon: Icon(Icons.close), color: Colors.redAccent)
+              IconButton(tooltip: "Save script", splashRadius: 20, onPressed: () { save(); }, icon: const Icon(Icons.check), color: Colors.green,),
+              IconButton(tooltip: "Discard script", splashRadius: 20, onPressed: () { Navigator.of(context).pop(); }, icon: const Icon(Icons.close), color: Colors.redAccent)
             ],
           ),
         )
@@ -85,7 +60,7 @@ class _UploadScriptPageState extends State<UploadScriptPage> {
           title: Row(children: [
             Text(widget.script.name.isEmpty ? "[script name]" : widget.script.name), 
             IconButton(icon: Icon(Icons.edit_outlined, size: getIconSize(),), splashRadius: 20, onPressed: () async { 
-              var value = await showNameInputDialog(context);
+              var value = await showNameInputDialog(context, widget.script.name);
               if (value != null) {
                 setState(() => widget.script.name =  value);
               }
@@ -107,7 +82,7 @@ class _UploadScriptPageState extends State<UploadScriptPage> {
             extraCustomWords: [...widget.services?.map((service) => service.connectionCode) ?? [],],
             controller: _controller,
             initialCode: widget.script.code,
-            offset: Offset(0,0),
+            offset: const Offset(0,0),
             ),
             Divider(height: 1, color: Theme.of(context).colorScheme.outline.withOpacity(0.6),),
           ]),
@@ -128,7 +103,7 @@ class _UploadScriptPageState extends State<UploadScriptPage> {
           action: SnackBarAction(label: "OK", onPressed: () => ScaffoldMessenger.of(context).hideCurrentSnackBar()),
           width: 450,
           behavior: SnackBarBehavior.floating,
-          content: Row(children: [Icon(Icons.error, color: Theme.of(context).colorScheme.onError,), SizedBox(width: 10), Text("Please set the script name before saving.")]),
+          content: Row(children: [Icon(Icons.error, color: Theme.of(context).colorScheme.onError,), const SizedBox(width: 10), const Text("Please set the script name before saving.")]),
         ),
       );
       return;

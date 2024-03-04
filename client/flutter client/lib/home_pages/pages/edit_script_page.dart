@@ -5,7 +5,7 @@ import 'package:client/objects/service.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/server_communication/serialization.dart';
 import 'package:client/theme.dart';
-import 'package:client/utils/theme_provider.dart';
+import 'package:client/utils/constants.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_code_editor/flutter_code_editor.dart';
@@ -79,6 +79,15 @@ class _EditScriptPageState extends State<EditScriptPage> {
         appBar: AppBar(
           title: Row(children: [
             Text("${(saved ? '' : '* ')}${widget.script.name}:", style: TextStyle(color: getElementColors())), 
+            IconButton(icon: Icon(Icons.edit_outlined, size: getIconSize(),), splashRadius: 20, onPressed: () async { 
+              var value = await showNameInputDialog(context, widget.script.name);
+              if (value != null) {
+                setState(() => widget.script.name = value);
+                //TODO: implement server side as well
+                _data.socket.send(Serialization.serializeMessage(createRenameScriptPacket(widget.script.id)));
+                //var response = await _data.socket.recvPacket();
+              }
+            },)
             //IconButton(icon: Icon(Icons.edit_outlined, size: getIconSize(),), splashRadius: 20, onPressed: () {},)
           ]),
 
@@ -106,7 +115,7 @@ class _EditScriptPageState extends State<EditScriptPage> {
             ),
             Container(
               clipBehavior: Clip.antiAlias,
-              constraints: BoxConstraints.expand(height: 100),
+              constraints: const BoxConstraints.expand(height: 100),
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: Theme.of(context).cardColor),
               margin: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
 
@@ -115,13 +124,13 @@ class _EditScriptPageState extends State<EditScriptPage> {
                  mainAxisAlignment: MainAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: EdgeInsets.only(left: 10),
+                    padding: const EdgeInsets.only(left: 10),
                     child: 
                   Row(
                     //mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text("Output:", style: Theme.of(context).textTheme.bodyMedium!.copyWith(fontWeight: FontWeight.bold)), 
-                      Spacer(),
+                      const Spacer(),
                       Material(
                         color: Theme.of(context).cardColor,
                         child: IconButton(onPressed: () async {
@@ -138,8 +147,8 @@ class _EditScriptPageState extends State<EditScriptPage> {
                     ]
                   )),
 
-                  Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: SelectableText(getOutputText(), style: GoogleFonts.robotoMono())),
-                  Spacer(),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: SelectableText(getOutputText(), style: GoogleFonts.robotoMono())),
+                  const Spacer(),
 
                   if (output == null)
                   LinearProgressIndicator(

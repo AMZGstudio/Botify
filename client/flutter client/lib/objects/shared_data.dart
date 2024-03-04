@@ -1,6 +1,5 @@
 import 'package:client/objects/script.dart';
 import 'package:client/objects/service.dart';
-import 'package:client/server_communication/serialization.dart';
 import 'package:client/server_communication/socket_connector.dart';
 import 'package:client/utils/fetches.dart';
 import 'package:flutter/material.dart';
@@ -89,7 +88,7 @@ class SharedData extends ChangeNotifier {
   (String?, int?) getSavedIPAddress() {
     String? ip = getSetting("ip", null);
     var port = getSetting("port", null);
-    int? portNew = null;
+    int? portNew;
 
     if (port != null) {
       if (port.runtimeType == String) {

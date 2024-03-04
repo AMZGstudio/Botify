@@ -41,7 +41,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 });
               },
             ),
-            SizedBox(height: 10,),
+            const SizedBox(height: 10,),
             
             ExpandedCard(
               title: "IP address & Port",
@@ -53,7 +53,7 @@ class _SettingsPageState extends State<SettingsPage> {
               },
             ),
 
-            SizedBox(height: 10,),
+            const SizedBox(height: 10,),
 
             ExpandedCard(
               title: "Logout",

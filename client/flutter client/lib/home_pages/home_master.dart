@@ -3,7 +3,6 @@ import 'package:client/home_pages/pages/scripts_page.dart';
 import 'package:client/home_pages/pages/services_page.dart';
 import 'package:client/objects/script.dart';
 import 'package:client/objects/shared_data.dart';
-import 'package:client/server_communication/serialization.dart';
 import 'package:client/settings_page/settings.dart';
 import 'package:client/theme.dart';
 import 'package:client/utils/constants.dart';
@@ -11,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:sidebarx/sidebarx.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class MyHomePage extends StatefulWidget {
   const MyHomePage({super.key});
