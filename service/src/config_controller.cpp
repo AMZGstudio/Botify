@@ -8,7 +8,7 @@
 
 const std::string ConfigController::config_file_path = "config.json";
 
-bool ConfigController::read_config_file(std::string& username, std::string& password, std::string& service_ID) {
+bool ConfigController::read_username_password_communication_id(std::string& username, std::string& password, std::string& service_ID) {
     // Read from the config file
     std::ifstream file(config_file_path);
     if (!file.is_open()) {
@@ -34,7 +34,7 @@ bool ConfigController::read_config_file(std::string& username, std::string& pass
         password = json_data["user"]["password"];
 
         try {
-            service_ID = json_data["service_communication_id"];
+            service_ID = json_data["communication_id"];
         }
         catch (const std::exception& e) {
 			// Error while reading JSON, continue with an empty JSON object
@@ -67,6 +67,33 @@ bool ConfigController::save_username_and_pass_in_config(const std::string& usern
     // Update the JSON object with new username and password
     json_data["user"]["username"] = username;
     json_data["user"]["password"] = password;
+
+    // Write the updated JSON content back to the file
+    std::ofstream outfile(config_file_path);
+    if (outfile.is_open()) {
+        outfile << std::setw(4) << json_data << std::endl; // Pretty-print JSON with indentation
+        return true; // Successfully saved username and password
+    } else {
+        return false; // Unable to open or write to the file
+    }
+}
+
+bool ConfigController::save_ip_port(const std::string& ip, const int port) {
+    
+    // Read existing JSON content or create an empty JSON object
+    nlohmann::json json_data;
+    std::ifstream file(config_file_path);
+    if (file.is_open()) {
+        try {
+            file >> json_data;
+        } catch (const std::exception& e) {
+            // Error while reading JSON, continue with an empty JSON object
+        }
+    }
+
+    // Update the JSON object with new username and password
+    json_data["server"]["ip"] = ip;
+    json_data["server"]["port"] = port;
 
     // Write the updated JSON content back to the file
     std::ofstream outfile(config_file_path);
@@ -114,6 +141,10 @@ bool ConfigController::check_config_validity() {
         json_data = nlohmann::json::parse(file_contents);
         
         try {
+            if (!json_data.contains("server")) {
+                return true;
+            }
+            
             std::string ip = json_data["server"]["ip"];
             int port = json_data["server"]["port"];
 
@@ -128,7 +159,7 @@ bool ConfigController::check_config_validity() {
             // one the first time connecting or after a server reset this should not be avilable so this is actually okay
             // message that we dont have a communication_id
             Log::message("No IP or Port found in config file");
-            return false;
+            return true;
         }
 
         return true; // Successfully read username and password
@@ -153,7 +184,7 @@ void ConfigController::save_service_id(const std::string& id) {
     }
 
     // Update the JSON object with the new service ID
-    json_data["service_communication_id"] = id;
+    json_data["communication_id"] = id;
 
     // Write the updated JSON content back to the file
     std::ofstream outfile(config_file_path);
@@ -185,12 +216,13 @@ std::string ConfigController::get_running_path_for_action(const std::string& act
     }
 }
 */
-void ConfigController::get_server_addr(std::string& ip_address, int& port)
+
+bool ConfigController::get_server_addr(std::string& ip_address, int& port)
 {
     // Read from the config file
     std::ifstream file(config_file_path);
     if (!file.is_open()) {
-        return; // File not found or unable to open
+        return false; // File not found or unable to open
     }
 
     // read the file
@@ -212,78 +244,53 @@ void ConfigController::get_server_addr(std::string& ip_address, int& port)
 
     } catch (const std::exception& e) {
         Log::error(e.what(), __LINE__);
-        return;
+        return false;
     }
+
+    return true;
 }
 
 nlohmann::json ConfigController::get_all_supported_actions()
 {
-    // Read from the config file
-    std::ifstream file(config_file_path);
-    if (!file.is_open()) {
-        return {}; // File not found or unable to open
-    }
+    nlohmann::json actions;
 
-    // Parse the JSON content
-    try {
-        nlohmann::json json_data;
-        file >> json_data;
-        
-        //std::vector<std::string> supported_actions;
+    actions["autoClick"]["params"] = {"xCoord", "yCoord", "delay"};
+    actions["moveMouse"]["params"] = {"xCoord", "yCoord"};
+    actions["pressKey"]["params"] = {"keycode"};
+    actions["start"]["params"] = {"programPath"};
 
-        // Check if "actions" key exists
-        /*if (json_data.find("actions") != json_data.end()) {
-            // Iterate through each action and add its key to the vector
-            for (auto& [key, value] : json_data["actions"].items()) {
-                supported_actions.push_back(key);
-            }
-        }*/
-        return json_data["actions"];
-
-        //return supported_actions;
-
-    } catch (const std::exception& e) {
-        Log::error(e.what(), __LINE__);
-        return {};
-    }
+    return actions;
 }
 
 nlohmann::json ConfigController::get_all_supported_queries()
 {
-    // Read from the config file
-    std::ifstream file(config_file_path);
-    if (!file.is_open()) {
-        return nlohmann::json(); // File not found or unable to open
-    }
+    nlohmann::json queries;
+    
+    queries["currentlyPlaying"]["params"] = {};
+    queries["currentlyPlaying"]["return"] = "bool";
 
-    try {
-        nlohmann::json json_data;
-        file >> json_data;
-        
-        return json_data["queries"];
+    queries["getBatteryLevel"]["params"] = {};
+    queries["getBatteryLevel"]["return"] = "int";
 
-    } catch (const std::exception& e) {
-        Log::error(e.what(), __LINE__);
-        return nlohmann::json();
-    }
+    queries["getCpuUsage"]["params"] = {};
+    queries["getCpuUsage"]["return"] = "int";
+
+    queries["getRamUsage"]["params"] = {};
+    queries["getRamUsage"]["return"] = "int";
+
+    queries["isRunning"]["params"] = {"programName"};
+    queries["isRunning"]["return"] = "bool";
+
+    return queries;
 }
 
 nlohmann::json ConfigController::get_all_supported_triggers()
 {
-    // Read from the config file
-    std::ifstream file(config_file_path);
-    if (!file.is_open()) {
-        return nlohmann::json(); // File not found or unable to open
-    }
+    nlohmann::json triggers;
 
-    try {
-        nlohmann::json json_data;
-        file >> json_data;
-        
-        return json_data["triggers"];
+    triggers["onGPSLocationUpdated"]["values"] = {"string", "string"};
+    triggers["onSongChange"]["values"] = {"string"};
+    triggers["testingTrigger"]["values"] = {"string"};
 
-    } catch (const std::exception& e) {
-        Log::error(e.what(), __LINE__);
-        return nlohmann::json();
-    }
+    return triggers;
 }

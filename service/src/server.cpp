@@ -81,11 +81,11 @@ void Server::thread_actions()
 		}
 
 		// use service connection ID
-		Log::message("Signing in service now...");
+		Log::message("Signing service in to: "+std::string(_service_connection_id));
 		// print if service is connected
 		sign_in_service(_service_connection_id);
 
-		Log::message("Listening for Actions or Queries & Sending...");
+		Log::message("Listening for Actions or Queries...");
 
 		while (true)
 		{
@@ -192,6 +192,7 @@ std::string Server::register_service(const std::string& username, const std::str
 	user_info["available_queries"] = available_queries;
 	user_info["available_triggers"] = available_triggers;
 
+	
 	// Create a JSON message
 	nlohmann::json message;
 	message["code"] = RegisterService;

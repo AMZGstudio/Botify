@@ -19,7 +19,7 @@ void ToggleConsoleVisibility();
 NOTIFYICONDATA nidApp;
 
 // Global variable to track console visibility
-bool isConsoleVisible = true;
+bool isConsoleVisible = false;
 
 int main() 
 {
@@ -48,6 +48,13 @@ int main()
     _tcscpy_s(nidApp.szTip, _T("ConsoleToggle"));
 
     Shell_NotifyIcon(NIM_ADD, &nidApp);
+
+    
+    // Hide the console window on startup
+    HWND consoleWindow = GetConsoleWindow();
+    if (consoleWindow != NULL) {
+        ShowWindow(consoleWindow, SW_HIDE);
+    }
 
     // Enter the message loop
     MSG msg = {};

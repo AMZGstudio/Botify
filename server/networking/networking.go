@@ -26,26 +26,6 @@ func ReadLength(conn net.Conn) int {
 	return size
 }
 
-/*
-	func ReadSize(conn net.Conn, sizeToRead int) []byte {
-		data := make([]byte, sizeToRead)
-
-		totalRead := 0
-		for totalRead < sizeToRead {
-			n, err := conn.Read(data[totalRead:])
-			if err != nil {
-				if err == io.EOF {
-					return nil
-				}
-				return nil
-			}
-
-			totalRead += n
-		}
-
-		return data
-	}
-*/
 func ReadSize(conn net.Conn, sizeToRead int) []byte {
 	// Read the remaining data based on the length received
 	data := make([]byte, sizeToRead)

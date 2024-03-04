@@ -12,18 +12,18 @@ void start_service() {
     std::string service_id = "";
 
     Log::message("Checking validity of config file...");
-    bool is_valid = ConfigController::check_config_validity();
+    //bool is_valid = ConfigController::check_config_validity();
     
-    if (!is_valid) {
-        Log::message("The config file does not contain valid information (possibly missing IP/Port)");
-        return;
-    }
+    //if (!is_valid) {
+    //    Log::message("The config file does not contain valid information (possibly missing IP/Port)");
+    //    return;
+    //}
 
     Log::message("Reading from config file... ");
-    bool variables_exist = ConfigController::read_config_file(username, password, service_id);
+    bool user_variables_exist = ConfigController::read_username_password_communication_id(username, password, service_id);
 
     // get username and pass if that doesn't already exist
-    if (!variables_exist) {
+    if (!user_variables_exist) {
         Log::message("Didn't find username, password, and communication_ID.");
 
         std::cout << "Enter your username: ";
@@ -39,10 +39,26 @@ void start_service() {
     std::string ip;
     int port;
 
-    ConfigController::get_server_addr(ip, port);
+    bool server_variables_exist = ConfigController::get_server_addr(ip, port);
+
+    // get username and pass if that doesn't already exist
+    if (!server_variables_exist) {
+        Log::message("Didn't find IP/Port");
+
+        std::cout << "Enter IP: ";
+        std::cin >> ip;
+        
+        std::string port_string;
+        std::cout << "Enter your port: ";
+        std::cin >> port_string;
+        port = stoi(port_string);
+
+        Log::message("Saving username and password in config file.");
+        ConfigController::save_ip_port(ip, port);
+    }
+
     Server server(ip, port, service_id, username, password);
 
-    //Log::message("Listening on device for events...");
 
     // if the server is not connected, then don't listen for triggers and wait 1 second
     while (!server.is_connected()) {
@@ -63,6 +79,15 @@ void start_service() {
 
         if (command == "exit") {
             exit(0);
+        }
+        if (command == "triggers") {
+            std::cout << ConfigController::get_all_supported_triggers() << std::endl;
+        }
+        if (command == "actions") {
+            std::cout << ConfigController::get_all_supported_actions() << std::endl;
+        }
+        if (command == "queries") {
+            std::cout << ConfigController::get_all_supported_queries() << std::endl;
         }
     }
 }
