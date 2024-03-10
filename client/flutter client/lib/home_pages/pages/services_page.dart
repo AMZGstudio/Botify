@@ -3,6 +3,7 @@ import 'package:client/objects/service.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/theme.dart';
 import 'package:client/utils/fetches.dart';
+import 'package:client/widgets/service_details.dart';
 import 'package:client/widgets/settings_card_expanded.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -62,6 +63,14 @@ Widget build(BuildContext context) {
             title: service.name,
             description: "ID: ${service.id}, Connection Code: ${service.connectionCode}, IP: ${service.ip}, Port: ${service.port}",
             onPressed: () {
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                showDragHandle: true,
+                builder: (BuildContext context) {
+                  return ServiceDetails(service: service, data: _data,);
+                },
+              );
               // Handle tile tap if needed
             },
             ),

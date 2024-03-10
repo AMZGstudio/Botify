@@ -100,11 +100,11 @@ class _EditScriptPageState extends State<EditScriptPage> {
             IconButton(onPressed: () { delete(); }, color: getElementColors(), icon: Icon(Icons.delete_rounded, size: getIconSize(),), splashRadius: 20,)
           ],
         ),
-        body: RawKeyboardListener(
+        body: KeyboardListener(
           autofocus: true,
           focusNode: FocusNode(),
-          onKey: (RawKeyEvent event) { // Ctrl+S is pressed
-            if (event.isControlPressed && event.isKeyPressed(LogicalKeyboardKey.keyS)) {save();}
+          onKeyEvent: (KeyEvent event) { // Ctrl+S is pressed
+            if (HardwareKeyboard.instance.isControlPressed && event.logicalKey == LogicalKeyboardKey.keyS) {save();}
           },
           child: Column(children: [
             ScriptIDE(

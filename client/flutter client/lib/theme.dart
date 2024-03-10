@@ -1,8 +1,4 @@
-import 'package:client/utils/theme_provider.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_highlight/themes/dark.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:highlight/highlight.dart';
 
 double getIconSize() {
   return 20;
@@ -61,9 +57,9 @@ Map<String, TextStyle> getScriptTheme(context, bool dark, {bool transparent = fa
     'template-tag': const TextStyle(color: Color(0xffc792ea)),
     'template-variable': const TextStyle(color: Color(0xffaddb67)),
     'addition':
-        const TextStyle(color: Color(0xffaddb67ff)),
+        const TextStyle(color: Color(0xaddb67ff)),
     'deletion':
-        const TextStyle(color: Color(0xffef535090)),
+        const TextStyle(color: Color(0xef535090)),
   };
 
   var scriptThemeLight = {
