@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:client/objects/service.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/theme.dart';
@@ -81,13 +79,12 @@ class _ServicesPageState extends State<ServicesPage> {
                             context: context,
                             isScrollControlled: true,
                             showDragHandle: true,
-                            builder: (BuildContext context) {
+                            builder: (context) {
                               return ServiceDetails(
-                                service: service,
-                                data: _data,
-                                serviceData:
-                                    getServiceData(service.connectionCode),
-                              );
+                                  service: service,
+                                  data: _data,
+                                  futureServiceData:
+                                      getServiceData(service.connectionCode));
                             },
                           );
                           // Handle tile tap if needed

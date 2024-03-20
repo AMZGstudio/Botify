@@ -422,7 +422,7 @@ func HandleGetAllServices(conn net.Conn, account acc.Account) {
 
 func HandleGetServiceData(request packer.Packet, conn net.Conn, account acc.Account) {
 	// get the script id
-	var connectionCode = request.Data["connectionCode"]
+	var connectionCode = request.Data["serviceCode"]
 	var strConnectionCode = fmt.Sprint(connectionCode)
 
 	logger.UserLog("getting data of service: " + strConnectionCode)
@@ -431,7 +431,7 @@ func HandleGetServiceData(request packer.Packet, conn net.Conn, account acc.Acco
 	_, err := db.SharedDatabase.GetServiceFromConnectionID(strConnectionCode)
 	if err != nil {
 		logger.Error(err)
-		SendErrorPacket(conn, "Can't find that service")
+		SendErrorPacket(conn, "Can't find that service: "+strConnectionCode)
 		return
 	}
 

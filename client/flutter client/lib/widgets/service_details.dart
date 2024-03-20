@@ -4,15 +4,35 @@ import 'package:client/server_communication/serialization.dart';
 import 'package:clipboard/clipboard.dart';
 import 'package:flutter/material.dart';
 
-class ServiceDetails extends StatelessWidget {
+class ServiceDetails extends StatefulWidget {
   final MyService service;
   final SharedData data;
-  final Future<Packet> serviceData;
+  final Future<Packet> futureServiceData;
   const ServiceDetails(
       {super.key,
       required this.service,
       required this.data,
-      required this.serviceData});
+      required this.futureServiceData});
+
+  @override
+  State<ServiceDetails> createState() => _ServiceDetailsState();
+}
+
+class _ServiceDetailsState extends State<ServiceDetails> {
+  // set packet as empty packet with code 0 and data as empty Map<String, dynamic>
+  late Packet serviceData;
+  bool isLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.futureServiceData.then((value) {
+      setState(() {
+        serviceData = value;
+        isLoaded = true;
+      });
+    });
+  }
 
   // asks for value and context to show a snackbar
   void copyToClipboard(String value, BuildContext context) {
@@ -59,7 +79,7 @@ class ServiceDetails extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Service Details - ${service.name}',
+                'Service Details - ${widget.service.name}',
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 18.0,
@@ -68,61 +88,125 @@ class ServiceDetails extends StatelessWidget {
               IconButton(
                   onPressed: () async {
                     Navigator.of(context).pop();
-                    data.socket.send(Serialization.serializeMessage(
-                        createDeleteServicePacket(service.connectionCode)));
-                    await data.socket.recvPacket();
+                    widget.data.socket.send(Serialization.serializeMessage(
+                        createDeleteServicePacket(
+                            widget.service.connectionCode)));
+                    await widget.data.socket.recvPacket();
                   },
                   icon: const Icon(Icons.delete_outline))
             ],
           ),
           const SizedBox(height: 10.0),
-          buildInfoRow('Connection Code', service.connectionCode, context),
-          buildInfoRow('IP', service.ip, context),
-          buildInfoRow('Port', service.port.toString(), context),
-          buildInfoRow('ID', service.id.toString(), context),
+          buildInfoRow(
+              'Connection Code', widget.service.connectionCode, context),
+          buildInfoRow('IP', widget.service.ip, context),
+          buildInfoRow('Port', widget.service.port.toString(), context),
+          buildInfoRow('ID', widget.service.id.toString(), context),
           const SizedBox(height: 10.0),
-          const Text('- Actions:'),
-          const Padding(
-            padding: EdgeInsets.only(left: 16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('  * Action 1'),
-                Text('  * Action 2'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10.0),
-          const Text('- Triggers:'),
-          Padding(
-            padding: const EdgeInsets.only(left: 16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('  * Trigger 1'),
-                const Text('  * Trigger 2'),
-                FutureBuilder<Packet>(
-                  future: serviceData, // replace with your Future
-                  builder:
-                      (BuildContext context, AsyncSnapshot<Packet> snapshot) {
-                    // Check if the Future is still loading
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Text('Temporary text');
-                    } else {
-                      // Future has completed, show the real data
-                      if (snapshot.hasError) {
-                        return Text('Error: ${snapshot.error}');
-                      } else {
-                        return Text(
-                            '  * ${snapshot.data?.data.toString() ?? ''}');
-                      }
-                    }
-                  },
-                )
-              ],
-            ),
-          ),
+          if (isLoaded) ServiceDataWidget(serviceData: serviceData.data),
           const SizedBox(height: 16.0),
+        ],
+      ),
+    );
+  }
+}
+
+class ServiceDataWidget extends StatelessWidget {
+  final Map<String, dynamic> serviceData;
+
+  const ServiceDataWidget({super.key, required this.serviceData});
+
+  @override
+  Widget build(BuildContext context) {
+    var values = serviceData['values'];
+    var actions = values['actions'];
+    var queries = values['queries'];
+    var triggers = values['triggers'];
+
+    return Expanded(
+      child: ListView(
+        children: <Widget>[
+          const Text('Actions:', style: TextStyle(fontWeight: FontWeight.bold)),
+          ...actions
+              .map((action) => RichText(
+                    text: TextSpan(
+                      children: <TextSpan>[
+                        TextSpan(
+                            text: '   ${action['Name']}\n',
+                            style: DefaultTextStyle.of(context)
+                                .style
+                                .copyWith(fontWeight: FontWeight.bold)),
+                        TextSpan(
+                            text: '    - ',
+                            style: DefaultTextStyle.of(context)
+                                .style
+                                .copyWith(fontWeight: FontWeight.bold)),
+                        TextSpan(
+                            text: 'Params: ${action['Params'] ?? 'none'}',
+                            style:
+                                const TextStyle(fontWeight: FontWeight.normal)),
+                      ],
+                    ),
+                  ))
+              .toList(),
+          const Text('Queries:', style: TextStyle(fontWeight: FontWeight.bold)),
+          ...queries
+              .map((query) => RichText(
+                    text: TextSpan(
+                      children: <TextSpan>[
+                        TextSpan(
+                            text: '   ${query['Name']}\n',
+                            style: DefaultTextStyle.of(context)
+                                .style
+                                .copyWith(fontWeight: FontWeight.bold)),
+                        TextSpan(
+                            text: '    - ',
+                            style: DefaultTextStyle.of(context)
+                                .style
+                                .copyWith(fontWeight: FontWeight.bold)),
+                        TextSpan(
+                            text:
+                                'ReturnType: ${query['ReturnType'] ?? 'none'}\n',
+                            style:
+                                const TextStyle(fontWeight: FontWeight.normal)),
+                        TextSpan(
+                            text: '    - ',
+                            style: DefaultTextStyle.of(context)
+                                .style
+                                .copyWith(fontWeight: FontWeight.bold)),
+                        TextSpan(
+                            text: 'Params: ${query['Params'] ?? 'none'}',
+                            style:
+                                const TextStyle(fontWeight: FontWeight.normal)),
+                      ],
+                    ),
+                  ))
+              .toList(),
+          const Text('Triggers:',
+              style: TextStyle(fontWeight: FontWeight.bold)),
+          ...triggers
+              .map((trigger) => RichText(
+                    text: TextSpan(
+                      children: <TextSpan>[
+                        TextSpan(
+                            text: '   ${trigger['Name']}\n',
+                            style: DefaultTextStyle.of(context)
+                                .style
+                                .copyWith(fontWeight: FontWeight.bold)),
+                        TextSpan(
+                            text: '    - ',
+                            style: DefaultTextStyle.of(context)
+                                .style
+                                .copyWith(fontWeight: FontWeight.bold)),
+                        TextSpan(
+                            text:
+                                'ValueTypes: ${trigger['ValueTypes'] ?? 'none'}',
+                            style:
+                                const TextStyle(fontWeight: FontWeight.normal)),
+                      ],
+                    ),
+                  ))
+              .toList(),
         ],
       ),
     );
