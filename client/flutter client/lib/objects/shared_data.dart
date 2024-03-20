@@ -8,7 +8,14 @@ import 'dart:async';
 
 import 'package:shared_preferences_wrapper/shared_preferences_wrapper.dart';
 
-enum Pages { scriptsPage, servicesPage, guidePage, settingsPage, signInPage, signUpPage }
+enum Pages {
+  scriptsPage,
+  servicesPage,
+  guidePage,
+  settingsPage,
+  signInPage,
+  signUpPage
+}
 
 class SharedData extends ChangeNotifier {
   String? username;
@@ -30,14 +37,13 @@ class SharedData extends ChangeNotifier {
   void initalizeData() async {
     print("loading settings");
     if (await SharedPreferencesWrapper.keyExists("settings")) {
-      
       var value = await SharedPreferencesWrapper.getMap("settings");
-    
+
       _settings = {};
       if (value != null) {
         _settings = value;
       }
-      
+
       notifyListeners();
     }
   }
@@ -54,11 +60,10 @@ class SharedData extends ChangeNotifier {
     // Add more settings if needed
   };
 
-
   Pages get currentPage => _currentPage;
   bool get isAuthenticated => _isAuthenticated;
-  List<Script>?     get scripts => _scripts;
-  List<MyService>?  get services => _services;
+  List<Script>? get scripts => _scripts;
+  List<MyService>? get services => _services;
 
   set scripts(List<Script>? scripts) {
     _scripts = scripts;
@@ -71,7 +76,7 @@ class SharedData extends ChangeNotifier {
   }
 
   void changeSettings(String key, dynamic value) {
-    _settings[key] = value; 
+    _settings[key] = value;
     SharedPreferencesWrapper.addMap("settings", _settings);
     print("saving settings");
     notifyListeners();
@@ -98,10 +103,10 @@ class SharedData extends ChangeNotifier {
         portNew = port;
       }
     }
-    
+
     return (ip, portNew);
   }
-  
+
   set isAuthenticated(bool value) {
     _isAuthenticated = value;
     notifyListeners();
@@ -122,12 +127,11 @@ class SharedData extends ChangeNotifier {
   }
 
   void selfDestruct() async {
-
     // remove all saved preferences
     SharedPreferences.getInstance().then((prefs) {
       prefs.clear();
     });
-    
+
     // technically we don't need to close it, because when we use the socket again
     // we will close it. Although I'm doing it here again just in case.
     socket.close();

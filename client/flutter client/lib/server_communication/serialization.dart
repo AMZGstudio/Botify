@@ -30,8 +30,7 @@ class Packet {
 }
 
 Packet createLoginPacket(String username, String password) {
-  return Packet(
-      Code.login.index, {"username": username, "password": password});
+  return Packet(Code.login.index, {"username": username, "password": password});
 }
 
 Packet createSignupPacket(String username, String password) {
@@ -48,11 +47,13 @@ Packet createGetAllServicesPacket() {
 }
 
 Packet createUploadScriptPacket(String scriptName, String scriptCode) {
-  return Packet(Code.uploadScript.index, {"scriptName": scriptName, "scriptCode": scriptCode});
+  return Packet(Code.uploadScript.index,
+      {"scriptName": scriptName, "scriptCode": scriptCode});
 }
 
 Packet createEditScriptPacket(int scriptId, String scriptCode) {
-  return Packet(Code.editScript.index, {"scriptId": scriptId.toString(), "scriptCode": scriptCode});
+  return Packet(Code.editScript.index,
+      {"scriptId": scriptId.toString(), "scriptCode": scriptCode});
 }
 
 Packet createDeleteScriptPacket(int scriptId) {
@@ -78,7 +79,6 @@ Packet createDeleteServicePacket(String serviceCode) {
 //Packet createIsSignedPacket() {
 //  return Packet(Commands.isSignedIn.index, {});
 //}
-
 
 class Serialization {
   static List<int> serializeMessage(Packet packet) {

@@ -435,17 +435,20 @@ func HandleGetServiceData(request packer.Packet, conn net.Conn, account acc.Acco
 		return
 	}
 
-	//actions := db.SharedDatabase.GetServicesActions(strConnectionCode, "")
-	//queries := db.SharedDatabase.GetServicesQueries(strConnectionCode, "")
-	//triggers := db.SharedDatabase.GetServicesTriggers(strConnectionCode, "")
+	// get actions, then queries, then triggers
+	actions := db.SharedDatabase.GetServicesActions(strConnectionCode, "")
+	queries := db.SharedDatabase.GetServicesQueries(strConnectionCode, "")
+	triggers := db.SharedDatabase.GetServicesTriggers(strConnectionCode, "")
 
 	response := packer.CreateEmptyPacket()
 	response.Code = SUCCESS
 
-	// TODO: convert to json and then send
-	//response.Data["actions"] = actions
-	//response.Data["queries"] = queries
-	//response.Data["triggers"] = triggers
+	// Add actions, queries, and triggers to the response data
+	response.Data["values"] = map[string]interface{}{
+		"actions":  actions,
+		"queries":  queries,
+		"triggers": triggers,
+	}
 
 	SendPacket(conn, response)
 }

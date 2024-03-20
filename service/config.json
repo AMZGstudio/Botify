@@ -24,15 +24,10 @@
             ]
         }
     },
+    "communication_id": "iATPHDwBW6MtewL",
     "queries": {
         "currentlyPlaying": {
             "params": [],
-            "return": "bool"
-        },
-        "isRunning": {
-            "params": [
-                "programName"
-            ],
             "return": "bool"
         },
         "getBatteryLevel": {
@@ -46,13 +41,18 @@
         "getRamUsage": {
             "params": [],
             "return": "int"
+        },
+        "isRunning": {
+            "params": [
+                "programName"
+            ],
+            "return": "bool"
         }
     },
     "server": {
-        "ip": "192.168.132.65",
+        "ip": "127.0.0.1",
         "port": 9090
     },
-    "communication_id": "qkZyyVapUClqaJe",
     "triggers": {
         "onGPSLocationUpdated": {
             "values": [
@@ -72,7 +72,7 @@
         }
     },
     "user": {
-        "password": "pass",
-        "username": "amzg"
+        "password": "test",
+        "username": "test"
     }
 }

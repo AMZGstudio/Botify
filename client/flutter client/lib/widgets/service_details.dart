@@ -1,36 +1,42 @@
 import 'package:client/objects/service.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/server_communication/serialization.dart';
-import 'package:client/theme.dart';
 import 'package:clipboard/clipboard.dart';
 import 'package:flutter/material.dart';
 
 class ServiceDetails extends StatelessWidget {
   final MyService service;
   final SharedData data;
-  const ServiceDetails({super.key, required this.service, required this.data});
-  
-  void copyToClipboard(String value) {
-    FlutterClipboard.copy(value).then(( value ) => ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: content)
-    ));
+  final Future<Packet> serviceData;
+  const ServiceDetails(
+      {super.key,
+      required this.service,
+      required this.data,
+      required this.serviceData});
+
+  // asks for value and context to show a snackbar
+  void copyToClipboard(String value, BuildContext context) {
+    FlutterClipboard.copy(value).then((value) => ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Copied to clipboard'))));
   }
 
-  Widget buildInfoRow(String key, String value) {
+  Widget buildInfoRow(String key, String value, BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.start,
       children: [
         IconButton(
-          visualDensity:VisualDensity.compact ,
+          visualDensity: VisualDensity.compact,
           onPressed: () {
-            copyToClipboard(value);
+            copyToClipboard(value, context);
           },
-          icon: Icon(Icons.copy_outlined, size: 18),
+          icon: const Icon(Icons.copy_outlined, size: 18),
         ),
         Text.rich(
           TextSpan(
             children: [
-              TextSpan(text: '$key: ', style: TextStyle(fontWeight: FontWeight.bold)),
+              TextSpan(
+                  text: '$key: ',
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
               TextSpan(text: value),
             ],
           ),
@@ -39,13 +45,12 @@ class ServiceDetails extends StatelessWidget {
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity, // Set width to the maximum available
 
-      padding: EdgeInsets.symmetric(horizontal: 16.0),
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -54,29 +59,31 @@ class ServiceDetails extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Service Details - ' + service.name,
-                style: TextStyle(
+                'Service Details - ${service.name}',
+                style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 18.0,
                 ),
               ),
-              IconButton(onPressed: () async {
-                Navigator.of(context).pop();
-                data.socket.send(Serialization.serializeMessage(createDeleteServicePacket(service.connectionCode)));
-                var packet = await data.socket.recvPacket();
-              }, icon: Icon(Icons.delete_outline))
+              IconButton(
+                  onPressed: () async {
+                    Navigator.of(context).pop();
+                    data.socket.send(Serialization.serializeMessage(
+                        createDeleteServicePacket(service.connectionCode)));
+                    await data.socket.recvPacket();
+                  },
+                  icon: const Icon(Icons.delete_outline))
             ],
           ),
-          SizedBox(height: 10.0),
-          buildInfoRow('Connection Code', service.connectionCode),
-          buildInfoRow('IP', service.ip),
-          buildInfoRow('Port', service.port.toString()),
-          buildInfoRow('ID', service.id.toString()),
-          SizedBox(height: 10.0),
-
-          Text('- Actions:'),
-          Padding(
-            padding: const EdgeInsets.only(left: 16.0),
+          const SizedBox(height: 10.0),
+          buildInfoRow('Connection Code', service.connectionCode, context),
+          buildInfoRow('IP', service.ip, context),
+          buildInfoRow('Port', service.port.toString(), context),
+          buildInfoRow('ID', service.id.toString(), context),
+          const SizedBox(height: 10.0),
+          const Text('- Actions:'),
+          const Padding(
+            padding: EdgeInsets.only(left: 16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -85,19 +92,37 @@ class ServiceDetails extends StatelessWidget {
               ],
             ),
           ),
-          SizedBox(height: 10.0),
-          Text('- Triggers:'),
+          const SizedBox(height: 10.0),
+          const Text('- Triggers:'),
           Padding(
             padding: const EdgeInsets.only(left: 16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('  * Trigger 1'),
-                Text('  * Trigger 2'),
+                const Text('  * Trigger 1'),
+                const Text('  * Trigger 2'),
+                FutureBuilder<Packet>(
+                  future: serviceData, // replace with your Future
+                  builder:
+                      (BuildContext context, AsyncSnapshot<Packet> snapshot) {
+                    // Check if the Future is still loading
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Text('Temporary text');
+                    } else {
+                      // Future has completed, show the real data
+                      if (snapshot.hasError) {
+                        return Text('Error: ${snapshot.error}');
+                      } else {
+                        return Text(
+                            '  * ${snapshot.data?.data.toString() ?? ''}');
+                      }
+                    }
+                  },
+                )
               ],
             ),
           ),
-          SizedBox(height: 16.0),
+          const SizedBox(height: 16.0),
         ],
       ),
     );
