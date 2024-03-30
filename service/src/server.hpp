@@ -2,6 +2,7 @@
 
 #include <string>
 
+#define ASIO_STANDALONE
 // Include the TCP and JSON libraries
 #include <asio.hpp>
 #include <asio/ts/buffer.hpp>

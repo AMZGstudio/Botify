@@ -1,7 +1,8 @@
 #pragma once
 #include <string>
 #include <vector>
-#include "../lib/nlohmann/json.hpp"
+#define JSON_IMPLEMENTATION
+#include "json.hpp"
 
 class ConfigController
 {

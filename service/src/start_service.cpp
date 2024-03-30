@@ -22,6 +22,8 @@ void start_service() {
     Log::message("Reading from config file... ");
     bool user_variables_exist = ConfigController::read_username_password_communication_id(username, password, service_id);
 
+    Log::message("Username: " + username);
+
     // get username and pass if that doesn't already exist
     if (!user_variables_exist) {
         Log::message("Didn't find username, password, and communication_ID.");

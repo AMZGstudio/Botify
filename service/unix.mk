@@ -1,7 +1,7 @@
 CXX = g++
-CXXFLAGS = -Wall -Wextra -std=c++17 -I "./lib/asio/include"
+CXXFLAGS = -Wall -Wextra -std=c++17 -I "./lib/asio/include" -I "./lib/cairo" -I "./lib/nlohmann"
 LDFLAGS = -L./lib
-LIBS = -lX11
+LIBS = -lX11 -lcairo
 
 SRC_DIR = src
 BUILD_DIR = build

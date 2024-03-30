@@ -1,16 +1,16 @@
 #include "start_service.hpp"
 #include <thread>
+
+#ifdef _WIN32
 #include <windows.h>
 #include <shellapi.h>
 #include <tchar.h>
-
-/*
-Programs:
-/bin/gnome-calculator 
-/bin/google-chrome 
-*/
+#else
+#include <unistd.h>
+#endif
 
 // Function declarations
+#ifdef _WIN32
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 void ShowContextMenu(HWND hwnd, POINT pt);
 void ToggleConsoleVisibility();
@@ -20,12 +20,15 @@ NOTIFYICONDATA nidApp;
 
 // Global variable to track console visibility
 bool isConsoleVisible = false;
+#endif
 
-int main() 
+int main()
 {
+#ifdef _WIN32
     std::thread main_logic(start_service);
     main_logic.detach();
 
+    // Windows specific code
     // Set up the window class
     WNDCLASS wc = {};
     wc.lpfnWndProc = WindowProc;
@@ -49,62 +52,74 @@ int main()
 
     Shell_NotifyIcon(NIM_ADD, &nidApp);
 
-    
     // Hide the console window on startup
     HWND consoleWindow = GetConsoleWindow();
-    if (consoleWindow != NULL) {
+    if (consoleWindow != NULL)
+    {
         ShowWindow(consoleWindow, SW_HIDE);
     }
 
     // Enter the message loop
     MSG msg = {};
-    while (GetMessage(&msg, NULL, 0, 0)) {
+    while (GetMessage(&msg, NULL, 0, 0))
+    {
         TranslateMessage(&msg);
         DispatchMessage(&msg);
     }
 
     // Clean up the tray icon
     Shell_NotifyIcon(NIM_DELETE, &nidApp);
+#else
+    // Linux specific code
+    start_service();
+#endif
 
     return 0;
 }
 
-LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
-    switch (uMsg) {
-        case WM_USER + 1: // Tray icon message
-            switch (LOWORD(lParam)) {
-                case WM_RBUTTONUP: // Right-click on the tray icon
-                    POINT pt;
-                    GetCursorPos(&pt);
-                    ShowContextMenu(hwnd, pt);
-                    break;
-            }
+#ifdef _WIN32
+
+LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+    switch (uMsg)
+    {
+    case WM_USER + 1: // Tray icon message
+        switch (LOWORD(lParam))
+        {
+        case WM_RBUTTONUP: // Right-click on the tray icon
+            POINT pt;
+            GetCursorPos(&pt);
+            ShowContextMenu(hwnd, pt);
+            break;
+        }
+        break;
+
+    case WM_COMMAND: // Context menu command
+        switch (LOWORD(wParam))
+        {
+        case 1: // Show/Hide console option
+            ToggleConsoleVisibility();
             break;
 
-        case WM_COMMAND: // Context menu command
-            switch (LOWORD(wParam)) {
-                case 1: // Show/Hide console option
-                    ToggleConsoleVisibility();
-                    break;
-
-                case 2: // Exit option
-                    DestroyWindow(hwnd);
-                    break;
-            }
+        case 2: // Exit option
+            DestroyWindow(hwnd);
             break;
+        }
+        break;
 
-        case WM_DESTROY: // Window destroyed
-            PostQuitMessage(0);
-            break;
+    case WM_DESTROY: // Window destroyed
+        PostQuitMessage(0);
+        break;
 
-        default:
-            return DefWindowProc(hwnd, uMsg, wParam, lParam);
+    default:
+        return DefWindowProc(hwnd, uMsg, wParam, lParam);
     }
 
     return 0;
 }
 
-void ShowContextMenu(HWND hwnd, POINT pt) {
+void ShowContextMenu(HWND hwnd, POINT pt)
+{
     HMENU hMenu = CreatePopupMenu();
     InsertMenu(hMenu, -1, MF_BYPOSITION | MF_STRING, 1, _T("Show/Hide Console"));
     InsertMenu(hMenu, -1, MF_BYPOSITION | MF_SEPARATOR, 0, NULL);
@@ -117,10 +132,14 @@ void ShowContextMenu(HWND hwnd, POINT pt) {
     DestroyMenu(hMenu);
 }
 
-void ToggleConsoleVisibility() {
+void ToggleConsoleVisibility()
+{
     HWND consoleWindow = GetConsoleWindow();
-    if (consoleWindow != NULL) {
+    if (consoleWindow != NULL)
+    {
         isConsoleVisible = !isConsoleVisible;
         ShowWindow(consoleWindow, isConsoleVisible ? SW_SHOW : SW_HIDE);
     }
 }
+
+#endif

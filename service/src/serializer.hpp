@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../lib/nlohmann/json.hpp"
+#include "json.hpp"
 #include <vector>
 
 enum RequestType { Action, Query, Trigger, RegisterService, SignInService };
