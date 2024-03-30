@@ -7,6 +7,14 @@
                 "delay"
             ]
         },
+        "createImage": {
+            "params": [
+                "path",
+                "text",
+                "width",
+                "height"
+            ]
+        },
         "moveMouse": {
             "params": [
                 "xCoord",
@@ -24,7 +32,7 @@
             ]
         }
     },
-    "communication_id": "iATPHDwBW6MtewL",
+    "communication_id": "KsrG8JjzL62mn4J",
     "queries": {
         "currentlyPlaying": {
             "params": [],
@@ -72,7 +80,7 @@
         }
     },
     "user": {
-        "password": "test",
-        "username": "test"
+        "password": "boas",
+        "username": "matan"
     }
 }

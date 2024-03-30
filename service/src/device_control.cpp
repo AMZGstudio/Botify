@@ -39,6 +39,7 @@ std::string execute_with_output(const char* cmd) {
 
 void DeviceControl::perform_action(const std::string& action_name, nlohmann::json parameters)
 {
+    SystemCalls system_calls;
     
     if (action_name == "start")
     {
@@ -49,6 +50,27 @@ void DeviceControl::perform_action(const std::string& action_name, nlohmann::jso
             std::thread t(start_program, path);
             t.detach();
         }
+    }
+    if (action_name == "createImage")
+    {
+        Log::message("Creating image");
+        std::string path = parameters["path"];
+        std::string text = parameters["text"];
+        int width;
+        int height;
+        try
+        {
+            width = parameters["width"];
+            height = parameters["height"];  
+        }
+        catch(const std::exception& e)
+        {
+            // he might have not passed the width and height so we set them to default
+            width = 1600;
+            height = 900;
+        }
+        
+        system_calls.createImg(path, text, width, height);
     }
     if (action_name == "pressKey")
     {

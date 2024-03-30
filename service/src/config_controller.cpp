@@ -258,6 +258,7 @@ nlohmann::json ConfigController::get_all_supported_actions()
     actions["moveMouse"]["params"] = nlohmann::json::array({"xCoord", "yCoord"});
     actions["pressKey"]["params"] = nlohmann::json::array({"keycode"});
     actions["start"]["params"] = nlohmann::json::array({"programPath"});
+    actions["createImage"]["params"] = nlohmann::json::array({"path", "text", "width", "height"});
 
     return actions;
 }
