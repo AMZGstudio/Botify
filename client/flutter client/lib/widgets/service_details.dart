@@ -1,6 +1,7 @@
 import 'package:client/objects/service.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/server_communication/serialization.dart';
+import 'package:client/utils/fetches.dart';
 import 'package:clipboard/clipboard.dart';
 import 'package:flutter/material.dart';
 
@@ -92,6 +93,7 @@ class _ServiceDetailsState extends State<ServiceDetails> {
                         createDeleteServicePacket(
                             widget.service.connectionCode)));
                     await widget.data.socket.recvPacket();
+                    Fetch.services(widget.data);
                   },
                   icon: const Icon(Icons.delete_outline))
             ],

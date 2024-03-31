@@ -319,20 +319,20 @@ func HandleRemoveScript(request packer.Packet, conn net.Conn, account acc.Accoun
 
 func HandleRemoveService(request packer.Packet, conn net.Conn, account acc.Account) {
 	// get the script id
-	var connectionCode = request.Data["connectionCode"]
-	var strConnectionCode = fmt.Sprint(connectionCode)
+	var serviceCode = request.Data["serviceCode"]
+	var strServiceCode = fmt.Sprint(serviceCode)
 
 	// check if the script exists in the database:
-	if _, err := db.SharedDatabase.GetServiceFromConnectionID(strConnectionCode); err != nil {
+	if _, err := db.SharedDatabase.GetServiceFromConnectionID(strServiceCode); err != nil {
 		logger.Error(err)
 		SendErrorPacket(conn, "Can't find that service")
 		return
 	}
 
-	logger.UserLog("handling remove of service: " + strConnectionCode + " by user: " + account.GetUser().Username)
+	logger.UserLog("handling remove of service: " + strServiceCode + " by user: " + account.GetUser().Username)
 
 	// remove the script from the database
-	account.DeleteService(strConnectionCode)
+	account.DeleteService(strServiceCode)
 
 	SendSuccessPacket(conn)
 }
