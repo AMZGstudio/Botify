@@ -182,7 +182,7 @@ class _EditScriptPageState extends State<EditScriptPage> {
               },
               child: Column(children: [
                 ScriptIDE(
-                  offset: const Offset(-220.0, 0),
+                  offset: MediaQuery.of(context).size.width < mobileWidth ? const Offset(0, 0) : const Offset(-220.0, 0),
                   extraCustomWords: [
                     ...widget.services
                             ?.map((service) => service.connectionCode) ??
