@@ -1,12 +1,16 @@
+import 'dart:ffi';
+
 import 'package:client/server_communication/serialization.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/utils/fetches.dart';
 import 'package:client/widgets/ip_input.dart';
+import 'package:client/widgets/remember_me.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_wrapper/shared_preferences_wrapper.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
@@ -23,8 +27,8 @@ class _LoginPageState extends State<LoginPage> {
   SharedData _data = SharedData();
   String? _error;
   bool _isLoading = false;
-  final Future<SharedPreferences> _prefs = SharedPreferences.getInstance();
-  
+  bool _rememberMe = false;
+    
   @override
   void initState() {
     super.initState();
@@ -33,33 +37,35 @@ class _LoginPageState extends State<LoginPage> {
     });
   }
 
-  void loadPrefs() {
-    Future<String> username;
-    Future<String> password;
+  void loadPrefs() async {
+    bool rememberMe = await SharedPreferencesWrapper.getBool("rememberMe", defaultValue: false);
+    if (rememberMe) {
+      String? username = await SharedPreferencesWrapper.getString("username");
+      String? password = await SharedPreferencesWrapper.getString("password");
+      if (username != null) _usernameController.text = username;
+      if (password != null) _passwordController.text = password;
 
-    // try to log in with saved credentials
-    username = _prefs.then((SharedPreferences prefs) {
-      return (prefs.getString('username') ?? '');
-    });
-    password = _prefs.then((SharedPreferences prefs) {
-      return (prefs.getString('password') ?? '');
-    });
-
-    // if the user has saved credentials, log in with them
-    username.then((String username) {
-      if (username.isNotEmpty) {
-        _usernameController.text = username;
-        password.then((String password) {
-          if (password.isNotEmpty) {
-            _passwordController.text = password;
-             login(username, password);
-          }
-        });
+      if (username != null && password != null) {
+        login(username, password);
       }
-    });
+    }
   }
+
+  void savePrefs() async {
+    SharedPreferencesWrapper.setValue("rememberMe", _rememberMe);
+    
+    if (_rememberMe) {
+      SharedPreferencesWrapper.setValue("username", _usernameController.text);
+      SharedPreferencesWrapper.setValue("password", _passwordController.text);
+    }
+  }
+
   Widget textOptions() {
-    return Container(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children:
+      [
+        Container(
         height: 93,
         alignment: Alignment.center,
         child: Text.rich(
@@ -70,17 +76,24 @@ class _LoginPageState extends State<LoginPage> {
                   () => setState(() => _data.currentPage = Pages.signUpPage),
             style: Theme.of(context).textTheme.bodySmall,
           ),
-        ));
+        )),
+
+        if (_isLoading)
+        LinearProgressIndicator(
+          minHeight: 3,
+          borderRadius: BorderRadius.circular(4),
+          backgroundColor: Colors.transparent)
+      ]
+    );
   }
   
   Future<void> login(String username, String password) async {
-    setState(() {
-      _isLoading = true;
-    });
+    setState(() { _isLoading = true; _error = null; });
+
     await _data.connectToServer();
     
     if (_data.isConnectedToServer) {
-      print('Logging in with username: $username and password: $password');
+      debugPrint('Logging in with username: $username and password: $password');
       _data.socket.send(
           Serialization.serializeMessage(createLoginPacket(username, password)));
       var message = await _data.socket.recvPacket();
@@ -89,21 +102,18 @@ class _LoginPageState extends State<LoginPage> {
         _data.isAuthenticated = true;
         _data.currentPage = Pages.scriptsPage;
         Fetch.fetchAll(_data);
-        
-        // TODO: refactor, use SharedPreferencesWrapper instead
-        final SharedPreferences prefs = await _prefs;
+        savePrefs();
 
-        await prefs.setString('username', username);
-        await prefs.setString('password', password);
       } else {
         if (mounted) setState(() => _error = message.data["message"]);
       }
+      
     } else {
-      /*if (mounted)*/ setState(() => _error = "Failed to connect to server!");
-      print("Can't log in, not connected to server");
+      setState(() => _error = "Failed to connect to server!");
+      debugPrint("Can't log in, not connected to server");
     }
     
-    if (mounted) setState(() =>_isLoading = false);
+    setState(() => _isLoading = false);
   }
 
 
@@ -124,6 +134,7 @@ class _LoginPageState extends State<LoginPage> {
           icon: const Icon(Icons.settings),
         ),
       ],),
+      
       bottomNavigationBar: textOptions(),
       body: SingleChildScrollView(child: 
         Center(child: Container(constraints: const BoxConstraints(maxWidth: 600), child: Padding(
@@ -168,12 +179,11 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ),
 
-            const SizedBox(height: 15.0),
-            
-            if (_error != null) 
-            Center(child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error),)),
+            const SizedBox(height: 10.0),
 
-            const SizedBox(height: 15.0),
+            RememberMeWidget(initialValue: _rememberMe, onTap: (value) { setState(() => _rememberMe = value); }),
+            
+            const SizedBox(height: 10.0),
 
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -197,6 +207,11 @@ class _LoginPageState extends State<LoginPage> {
                     //width: 30.0,
                   ),
             ),
+
+            const SizedBox(height: 16.0),
+
+            if (_error != null) 
+            Center(child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error),)),
 
             const SizedBox(height: 16.0),
 

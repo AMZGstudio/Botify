@@ -1,5 +1,6 @@
 import 'package:client/authenticator.dart';
 import 'package:client/objects/shared_data.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -16,6 +17,10 @@ void main() {
   statusBarColor: Colors.transparent,));
   
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge );
+  
+  if (kReleaseMode) {
+    debugPrint = (String? message, {int? wrapWidth}) {};
+  }
   
   runApp(MyApp(sharedData: sharedData));
 }

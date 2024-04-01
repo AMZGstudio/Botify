@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:client/server_communication/serialization.dart';
+import 'package:flutter/material.dart';
 
 class SocketConnector {
   late Socket _socket;
@@ -19,14 +20,14 @@ class SocketConnector {
     try {
       
       _socket = await Socket.connect(ip, port);
-      print(
+      debugPrint(
           'Connected to ${_socket.remoteAddress.address}:${_socket.remotePort}');
       isOpen = true;
       _startListening();
       return true;
 
     } catch (e) {
-      print('Error connecting to socket: $e');
+      debugPrint("Failed to connect to the server");
       return false;
     }
   }
@@ -38,11 +39,11 @@ class SocketConnector {
       _dataStreamController.add(_buffer.toList());
     }, onError: (dynamic e) {
       // Error handling for incoming data
-      print('Error receiving data: $e');
+      debugPrint('Error receiving data: $e');
     }, onDone: () {
       isOpen = false;
       // Handling when the socket connection is closed
-      print('Socket connection closed');
+      debugPrint('Socket connection closed');
       _dataStreamController.close();
     });
   }
@@ -70,7 +71,7 @@ class SocketConnector {
       return result;
     }
     catch (e) {
-      print(e);
+      debugPrint(e.toString());
       return List.generate(length, (index) => 0);
     }
   }
@@ -94,6 +95,6 @@ class SocketConnector {
     } catch (e) {
       //print(e);
     }
-    print('Socket closed');
+    debugPrint('Socket closed');
   }
 }

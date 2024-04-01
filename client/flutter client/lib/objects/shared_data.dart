@@ -35,7 +35,7 @@ class SharedData extends ChangeNotifier {
   StreamController<bool> get isSystemTheme => _isSystemTheme;
 
   void initalizeData() async {
-    print("loading settings");
+    debugPrint("loading settings...");
     if (await SharedPreferencesWrapper.keyExists("settings")) {
       var value = await SharedPreferencesWrapper.getMap("settings");
 
@@ -78,7 +78,7 @@ class SharedData extends ChangeNotifier {
   void changeSettings(String key, dynamic value) {
     _settings[key] = value;
     SharedPreferencesWrapper.addMap("settings", _settings);
-    print("saving settings");
+    debugPrint("saving settings");
     notifyListeners();
   }
 
@@ -128,10 +128,10 @@ class SharedData extends ChangeNotifier {
 
   void selfDestruct() async {
     // remove all saved preferences
-    SharedPreferences.getInstance().then((prefs) {
-      prefs.clear();
-    });
-
+    SharedPreferencesWrapper.removeAtKey("rememberMe");
+    SharedPreferencesWrapper.removeAtKey("username");
+    SharedPreferencesWrapper.removeAtKey("password");
+    
     // technically we don't need to close it, because when we use the socket again
     // we will close it. Although I'm doing it here again just in case.
     socket.close();

@@ -1,11 +1,14 @@
 import 'package:client/server_communication/serialization.dart';
 import 'package:client/objects/shared_data.dart';
+import 'package:client/utils/fetches.dart';
 import 'package:client/widgets/ip_input.dart';
+import 'package:client/widgets/remember_me.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_wrapper/shared_preferences_wrapper.dart';
 
 class SignupPage extends StatefulWidget {
   const SignupPage({Key? key}) : super(key: key);
@@ -18,30 +21,55 @@ class _SignupPageState extends State<SignupPage> {
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   SharedData _data = SharedData();
-
-  final Future<SharedPreferences> _prefs = SharedPreferences.getInstance();
+  bool _rememberMe = false;
+  bool _isLoading = false;
+  String? _error = null;
 
   Widget textOptions() {
-    return Container(
-        height: 93,
-        alignment: Alignment.center,
-        child: Text.rich(
-          TextSpan(
-            text: "Already have an account? Login",
-            recognizer: TapGestureRecognizer()
-              ..onTap =
-                  () => setState(() => _data.currentPage = Pages.signInPage),
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ));
+    
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+            height: 93,
+            alignment: Alignment.center,
+            child: Text.rich(
+              TextSpan(
+                text: "Already have an account? Login",
+                recognizer: TapGestureRecognizer()
+                  ..onTap =
+                      () => setState(() => _data.currentPage = Pages.signInPage),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            )),
+
+        if (_isLoading)
+        LinearProgressIndicator(
+          minHeight: 3,
+          borderRadius: BorderRadius.circular(4),
+          backgroundColor: Colors.transparent)
+      
+      ]
+    );
+  }
+  
+  
+  void savePrefs() async {
+    SharedPreferencesWrapper.setValue("rememberMe", _rememberMe);
+    
+    if (_rememberMe) {
+      SharedPreferencesWrapper.setValue("username", _usernameController.text);
+      SharedPreferencesWrapper.setValue("password", _passwordController.text);
+    }
   }
   
   Future<void> signup(String username, String password) async {
+    setState(() {_error = null; _isLoading = true;});
 
     await _data.connectToServer();
     
     if (_data.isConnectedToServer) {
-      print('Signing up with username: $username and password: $password');
+      debugPrint('Signing up with username: $username and password: $password');
 
       _data.socket.send(
           Serialization.serializeMessage(createSignupPacket(username, password)));
@@ -50,18 +78,16 @@ class _SignupPageState extends State<SignupPage> {
       if (message.code == Code.success.index) {
         _data.isAuthenticated = true;
         _data.currentPage = Pages.scriptsPage;
-
-        final SharedPreferences prefs = await _prefs;
-
-        await prefs.setString('username', username);
-        await prefs.setString('password', password);
+        Fetch.fetchAll(_data);
+        savePrefs();
       }
     } else {
       setState(() {
-        //_error = "Failed to connect to server!";
+        _error = "Failed to connect to server!";
       });
-      print("Can't sign up, not connected to server");
+      debugPrint("Can't sign up, not connected to server");
     }
+    setState(() => _isLoading = false);
   }
 
   @override
@@ -122,7 +148,10 @@ class _SignupPageState extends State<SignupPage> {
               ),
             ),
             
-            const SizedBox(height: 30.0),
+            const SizedBox(height: 10.0),
+
+            RememberMeWidget(initialValue: _rememberMe, onTap: (value) { setState(() => _rememberMe = value); }),
+            const SizedBox(height: 10.0),
 
             ElevatedButton(
               style: ElevatedButton.styleFrom(

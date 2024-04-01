@@ -31,21 +31,22 @@ class _UploadScriptPageState extends State<UploadScriptPage> {
   @override
   void initState() {
     super.initState();
-    RawKeyboard.instance.addListener(_onKey);
+    HardwareKeyboard.instance.addHandler(_onKey);
   }
 
   @override
   void dispose() {
-    RawKeyboard.instance.removeListener(_onKey);
+    HardwareKeyboard.instance.removeHandler(_onKey);
     super.dispose();
   }
 
-  void _onKey(RawKeyEvent event) {
-    if (event is RawKeyDownEvent) {
+  bool _onKey(KeyEvent event) {
+    if (event is KeyDownEvent) {
       _pressedKeys.add(event.logicalKey);
-    } else if (event is RawKeyUpEvent) {
+    } else if (event is KeyUpEvent) {
       _pressedKeys.remove(event.logicalKey);
     }
+    return false;
   }
 
   bool isKeyPressed(LogicalKeyboardKey key) {
@@ -185,6 +186,6 @@ class _UploadScriptPageState extends State<UploadScriptPage> {
     Fetch.scripts(_data);
 
     _data.forceNotifyListeners();
-    print("uploading script");
+    debugPrint("uploading script");
   }
 }

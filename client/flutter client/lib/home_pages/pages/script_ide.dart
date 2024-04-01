@@ -6,7 +6,9 @@ import 'package:flutter_code_editor/flutter_code_editor.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 
+// ignore: implementation_imports
 import 'package:highlight/src/mode.dart';
+// ignore: implementation_imports
 import 'package:highlight/src/common_modes.dart';
 
 class ScriptIDE extends StatefulWidget {

@@ -55,16 +55,17 @@ class _EditScriptPageState extends State<EditScriptPage> {
 
   @override
   void dispose() {
-    RawKeyboard.instance.removeListener(_onKey);
+    HardwareKeyboard.instance.removeHandler(_onKey);
     super.dispose();
   }
 
-  void _onKey(RawKeyEvent event) {
-    if (event is RawKeyDownEvent) {
+  bool _onKey(KeyEvent event) {
+    if (event is KeyDownEvent) {
       _pressedKeys.add(event.logicalKey);
-    } else if (event is RawKeyUpEvent) {
+    } else if (event is KeyUpEvent) {
       _pressedKeys.remove(event.logicalKey);
     }
+    return false;
   }
 
   bool isKeyPressed(LogicalKeyboardKey key) {
@@ -74,7 +75,7 @@ class _EditScriptPageState extends State<EditScriptPage> {
   @override
   void initState() {
     super.initState();
-    RawKeyboard.instance.addListener(_onKey);
+    HardwareKeyboard.instance.addHandler(_onKey);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       getScriptOutput();
@@ -267,7 +268,7 @@ class _EditScriptPageState extends State<EditScriptPage> {
     });
 
     _data.forceNotifyListeners();
-    print("Saving");
+    debugPrint("Saving");
 
     await Future.delayed(const Duration(milliseconds: 300));
     await getScriptOutput();
@@ -283,7 +284,7 @@ class _EditScriptPageState extends State<EditScriptPage> {
       _data.scripts!.remove(widget.script);
     }
     _data.forceNotifyListeners();
-    Navigator.of(context).pop();
-    print("Deleting");
+    if (mounted) Navigator.of(context).pop();
+    debugPrint("Deleting");
   }
 }
