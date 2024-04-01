@@ -11,15 +11,30 @@ import (
 	"botify/main/service_connection_manager"
 	"botify/main/user_connection_manager"
 	"fmt"
+	"log"
+	"net"
 )
 
 // this will have two open ports to listen on.
 // Users port: 8080, this is the port that users can connect to.
 // Service port: 9090, this is the port that services can connect to.
 
+// GetLocalIP returns the non loopback local IP of the host
+func GetLocalIP() string {
+	conn, err := net.Dial("udp", "8.8.8.8:80")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer conn.Close()
+
+	localAddress := conn.LocalAddr().(*net.UDPAddr)
+
+	return localAddress.IP.To4().String()
+}
+
 func main() {
 	// print the banner
-	fmt.Println("Welcome to Botify v0.1")
+	fmt.Println("Botify Server (" + GetLocalIP() + ")")
 
 	// create a new database
 	//var database db.Database

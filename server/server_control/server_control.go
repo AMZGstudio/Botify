@@ -13,7 +13,7 @@ import (
 )
 
 func RunUserCommands() {
-	fmt.Println("Enter a command ('exit' to quit, 'help' for info):")
+	fmt.Println("Enter a command ('exit' to quit, 'help' for info):\n")
 	var input string
 
 	for {
