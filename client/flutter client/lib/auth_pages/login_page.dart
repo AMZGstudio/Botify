@@ -1,5 +1,3 @@
-import 'dart:ffi';
-
 import 'package:client/server_communication/serialization.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/utils/fetches.dart';
@@ -9,7 +7,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_wrapper/shared_preferences_wrapper.dart';
 
 class LoginPage extends StatefulWidget {

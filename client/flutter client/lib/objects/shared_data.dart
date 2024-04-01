@@ -3,7 +3,6 @@ import 'package:client/objects/service.dart';
 import 'package:client/server_communication/socket_connector.dart';
 import 'package:client/utils/fetches.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 
 import 'package:shared_preferences_wrapper/shared_preferences_wrapper.dart';

@@ -7,7 +7,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_wrapper/shared_preferences_wrapper.dart';
 
 class SignupPage extends StatefulWidget {
@@ -23,7 +22,7 @@ class _SignupPageState extends State<SignupPage> {
   SharedData _data = SharedData();
   bool _rememberMe = false;
   bool _isLoading = false;
-  String? _error = null;
+  String? _error;
 
   Widget textOptions() {
     
@@ -170,6 +169,11 @@ class _SignupPageState extends State<SignupPage> {
             ),
             const SizedBox(height: 16.0),
             
+            if (_error != null) 
+            Center(child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error),)),
+
+            const SizedBox(height: 16.0),
+
           ],
         ),
       ),
