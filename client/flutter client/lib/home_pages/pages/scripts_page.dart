@@ -66,7 +66,7 @@ class _ScriptsPageState extends State<ScriptsPage> {
   @override
   Widget build(BuildContext context) {
     _data = Provider.of<SharedData>(context);
-
+  
     return Navigator(
         key: scriptsNavigatorKey,
         onGenerateRoute: (settings) {

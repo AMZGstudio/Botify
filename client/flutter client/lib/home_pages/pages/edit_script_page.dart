@@ -3,9 +3,11 @@ import 'package:client/objects/script.dart';
 import 'package:client/objects/service.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/server_communication/serialization.dart';
+import 'package:client/server_communication/socket_connector.dart';
 import 'package:client/theme.dart';
 import 'package:client/utils/constants.dart';
 import 'package:client/utils/fetches.dart';
+import 'package:client/widgets/script_on_off_switch.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_code_editor/flutter_code_editor.dart';
@@ -151,6 +153,12 @@ class _EditScriptPageState extends State<EditScriptPage> {
                 ),
               ),
               actions: [
+                ScriptActivationSwitch(onTap: (value) => setState(() {
+                  widget.script.isRunning = value;
+                  toggleScriptServerSide(value, _data, widget.script.id);
+                  Fetch.scripts(_data);
+                }), initialValue: widget.script.isRunning),
+                SizedBox(width: 10,),
                 IconButton(
                   onPressed: () {
                     save();

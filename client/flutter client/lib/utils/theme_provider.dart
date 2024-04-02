@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+const Color primaryColor = const Color.fromARGB(255, 63, 152, 75);
+
 class ThemeProvider with ChangeNotifier {
   ThemeData _themeData;
-
+  
   ThemeProvider() : _themeData = getTheme(true); // Default to dark mode
-
+  
   ThemeData get themeData => _themeData;
 
   set themeData(ThemeData newThemeData) {
@@ -44,7 +46,7 @@ class ThemeProvider with ChangeNotifier {
               seedColor: Colors.green,
               brightness: dark ? Brightness.dark : Brightness.light)
           .copyWith(
-        primary: const Color.fromARGB(255, 63, 152, 75),
+        primary: primaryColor,
         background: dark ? Colors.black : null,
         surface: dark ? Colors.black : null,
       ),

@@ -18,22 +18,25 @@ import (
 const (
 	SUCCESS = iota
 	FAIL
+
+	ACTION
+	TRIGGER
+
 	LOGIN
 	SIGNUP
-	AUTHENTICATE
-	UPLOAD_SCRIPT
+
 	GET_ALL_SCRIPTS
-	EDIT_SCRIPT
+	UPLOAD_SCRIPT
 	REMOVE_SCRIPT
 	ACTIVATE_SCRIPT
 	DISABLE_SCRIPT
+	EDIT_SCRIPT
+	RENAME_SCRIPT
+
 	GET_SERVICES
-	TRIGGER
-	ACTION
 	GET_SCRIPT_OUTPUT
 	GET_SERVICE_DATA
 	REMOVE_SERVICE
-	RENAME_SCRIPT
 )
 
 func ManageConnections() {
@@ -347,8 +350,7 @@ func HandleRemoveService(request packer.Packet, conn net.Conn, account acc.Accou
 
 func HandleGetScriptOutput(request packer.Packet, conn net.Conn, account acc.Account) {
 	// get the script id
-	var scriptID = request.Data["scriptId"]
-	var strScriptID = fmt.Sprint(scriptID)
+	var strScriptID = fmt.Sprint(request.Data["scriptId"])
 	var intScriptID, _ = strconv.Atoi(strScriptID)
 
 	// check if the script exists in the database:
@@ -358,7 +360,7 @@ func HandleGetScriptOutput(request packer.Packet, conn net.Conn, account acc.Acc
 		return
 	}
 
-	logger.UserLog("Getting script output of script with ID: " + fmt.Sprint(scriptID) + " by user: " + account.GetUser().Username)
+	logger.UserLog("Getting script output of script with ID: " + strScriptID + " by user: " + account.GetUser().Username)
 
 	// remove the script from the database
 	output := db.SharedDatabase.GetScriptOutput(intScriptID)
@@ -374,8 +376,7 @@ func HandleGetScriptOutput(request packer.Packet, conn net.Conn, account acc.Acc
 func HandleRenameScript(request packer.Packet, conn net.Conn, account acc.Account) {
 	var newName = fmt.Sprint(request.Data["name"])
 
-	var scriptID = request.Data["scriptId"]
-	var strScriptID = fmt.Sprint(scriptID)
+	var strScriptID = fmt.Sprint(request.Data["scriptId"])
 	var intScriptID, _ = strconv.Atoi(strScriptID)
 
 	// check if the script exists in the database:
@@ -385,7 +386,7 @@ func HandleRenameScript(request packer.Packet, conn net.Conn, account acc.Accoun
 		return
 	}
 
-	logger.UserLog("Renaming script " + fmt.Sprint(scriptID) + " to: " + newName)
+	logger.UserLog("Renaming script " + strScriptID + " to: " + newName)
 
 	success := db.SharedDatabase.RenameScript(intScriptID, newName)
 	if success {
@@ -393,6 +394,22 @@ func HandleRenameScript(request packer.Packet, conn net.Conn, account acc.Accoun
 	} else {
 		SendErrorPacket(conn, "Failed to rename script")
 	}
+}
+
+func HandleActivateScript(request packer.Packet, conn net.Conn, account acc.Account) {
+	var strScriptID = fmt.Sprint(request.Data["scriptId"])
+	var intScriptID, _ = strconv.Atoi(strScriptID)
+
+	// check if the script exists in the database:
+	if _, err := db.SharedDatabase.GetScript(intScriptID); err != nil {
+		logger.Error(err)
+		SendErrorPacket(conn, "Failed to find the script")
+		return
+	}
+
+	logger.UserLog("Activating script " + strScriptID)
+	//success :=
+
 }
 
 func getCodeFromFile(filePath string) string {

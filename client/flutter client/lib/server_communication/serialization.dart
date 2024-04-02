@@ -4,22 +4,25 @@ import 'dart:typed_data';
 enum Code {
   success,
   fail,
+
+  action,
+  trigger,
+
   login,
   signup,
-  authenticate,
+
+  getAllScripts,
   uploadScript,
-  getAllScript,
-  editScript,
   removeScript,
   activateScript,
   disableScript,
+  editScript,
+  renameScript,
+
   getServices,
-  trigger,
-  action,
   getScriptOutput,
   getServiceData,
   removeService,
-  renameScript,
 }
 
 class Packet {
@@ -39,7 +42,7 @@ Packet createSignupPacket(String username, String password) {
 }
 
 Packet createGetAllScriptsPacket() {
-  return Packet(Code.getAllScript.index, {});
+  return Packet(Code.getAllScripts.index, {});
 }
 
 Packet createGetAllServicesPacket() {
@@ -60,6 +63,14 @@ Packet createDeleteScriptPacket(int scriptId) {
   return Packet(Code.removeScript.index, {"scriptId": scriptId.toString()});
 }
 
+Packet createDisableScriptPacket(int scriptId) {
+  return Packet(Code.disableScript.index, {"scriptId": scriptId.toString()});
+}
+
+Packet createActivateScriptPacket(int scriptId) {
+  return Packet(Code.activateScript.index, {"scriptId": scriptId.toString()});
+}
+
 Packet createGetScriptOutputPacket(int scriptId) {
   return Packet(Code.getScriptOutput.index, {"scriptId": scriptId.toString()});
 }
@@ -75,6 +86,7 @@ Packet createGetServiceDataPacket(String serviceCode) {
 Packet createDeleteServicePacket(String serviceCode) {
   return Packet(Code.removeService.index, {"serviceCode": serviceCode});
 }
+
 
 //Packet createIsSignedPacket() {
 //  return Packet(Commands.isSignedIn.index, {});

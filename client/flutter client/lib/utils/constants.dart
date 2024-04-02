@@ -1,3 +1,5 @@
+import 'package:client/objects/shared_data.dart';
+import 'package:client/server_communication/serialization.dart';
 import 'package:flutter/material.dart';
 
 const mobileWidth = 680;
@@ -29,3 +31,15 @@ Future<String?> showNameInputDialog(BuildContext context, String? currentName) a
       },
     );
   }
+
+void toggleScriptServerSide(bool isActive, SharedData data, int scriptId) {
+  List<int> bytes = [];
+  
+  if (isActive) {
+    bytes = Serialization.serializeMessage(createActivateScriptPacket(scriptId));
+  } else {
+    bytes = Serialization.serializeMessage(createDisableScriptPacket(scriptId));
+  }
+
+  data.socket.send(bytes);
+}

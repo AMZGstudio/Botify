@@ -1,9 +1,12 @@
 import 'package:client/objects/script.dart';
+import 'package:client/objects/shared_data.dart';
 import 'package:client/theme.dart';
+import 'package:client/utils/constants.dart';
+import 'package:client/widgets/script_on_off_switch.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_highlight/flutter_highlight.dart';
-import 'package:flutter_switch/flutter_switch.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
 class ScriptPreview extends StatefulWidget {
   final Script script;
@@ -15,9 +18,8 @@ class ScriptPreview extends StatefulWidget {
 }
 
 class _ScriptPreviewState extends State<ScriptPreview> {
-  bool isOn = true;
   String getSubtitle() {
-    if (isOn) {
+    if (widget.script.isRunning) {
       return "This script is on";
     }
     else {
@@ -26,7 +28,7 @@ class _ScriptPreviewState extends State<ScriptPreview> {
   }
 
   String getTooltip() {
-    if (isOn) {
+    if (widget.script.isRunning) {
       return "This script is currently running";
     }
     else {
@@ -40,6 +42,8 @@ class _ScriptPreviewState extends State<ScriptPreview> {
 
   @override
   Widget build(BuildContext context) {
+
+
     return SizedBox(
       height: 200,
       child: Card(
@@ -84,27 +88,12 @@ class _ScriptPreviewState extends State<ScriptPreview> {
                   const SizedBox(width: 5,),
                   Text(getSubtitle(), style: Theme.of(context).textTheme.bodySmall!.copyWith(color: bottomColor())),
                   const Spacer(),
-                  FlutterSwitch(
-                    activeColor: Theme.of(context).colorScheme.primary,
-                    activeTextFontWeight: FontWeight.bold,
-                    inactiveTextFontWeight: FontWeight.bold,
-                    activeTextColor: Colors.white,
-                    inactiveColor: Colors.white10,
-                    switchBorder: Border.all(color: Colors.white24, width: 2),
-                    width: 60.0,
-                    height: 28.0,
-                    valueFontSize: 14.0,
-                    toggleSize: 20.0,
-                    value: isOn,
-                    borderRadius: 20.0,
-                    padding: 2.0,
-                    showOnOff: true,
-                    onToggle: (val) {
-                      setState(() {
-                        isOn = val;
-                      });
-                    },
-                  ),
+                  ScriptActivationSwitch(onTap: (value) => setState(() {
+                    widget.script.isRunning = value;
+                    toggleScriptServerSide(widget.script.isRunning, Provider.of<SharedData>(context, listen: false), widget.script.id);
+
+                  }), initialValue: widget.script.isRunning)
+                  
                   //Switch(onChanged: (value) {}, value: isOn, )
                   ]
               ),
