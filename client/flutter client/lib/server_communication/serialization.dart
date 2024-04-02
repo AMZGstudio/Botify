@@ -64,8 +64,8 @@ Packet createGetScriptOutputPacket(int scriptId) {
   return Packet(Code.getScriptOutput.index, {"scriptId": scriptId.toString()});
 }
 
-Packet createRenameScriptPacket(int scriptId) {
-  return Packet(Code.renameScript.index, {"scriptId": scriptId.toString()});
+Packet createRenameScriptPacket(int scriptId, String newName) {
+  return Packet(Code.renameScript.index, {"scriptId": scriptId.toString(), "name": newName});
 }
 
 Packet createGetServiceDataPacket(String serviceCode) {

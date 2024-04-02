@@ -433,6 +433,23 @@ func (d *Database) GetScriptOutput(scriptId int) string {
 	return output
 }
 
+func (d *Database) RenameScript(scriptId int, newName string) bool {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	_, err := d.db.Exec("UPDATE scripts SET name = ? WHERE id = ?", newName, scriptId)
+	if err != nil {
+		logger.Error(err)
+		return false
+	}
+
+	return true
+}
+
 func (d *Database) SetScriptOutput(scriptId int, output string) {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()

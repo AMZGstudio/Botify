@@ -33,6 +33,7 @@ const (
 	GET_SCRIPT_OUTPUT
 	GET_SERVICE_DATA
 	REMOVE_SERVICE
+	RENAME_SCRIPT
 )
 
 func ManageConnections() {
@@ -142,6 +143,13 @@ func HandleConnection(conn net.Conn) {
 		case GET_SCRIPT_OUTPUT:
 			if user.IsConfirmed {
 				HandleGetScriptOutput(request, conn, acc.LoadAccount(user))
+			} else {
+				unauthorizedAccess(conn)
+			}
+
+		case RENAME_SCRIPT:
+			if user.IsConfirmed {
+				HandleRenameScript(request, conn, acc.LoadAccount(user))
 			} else {
 				unauthorizedAccess(conn)
 			}
@@ -361,6 +369,30 @@ func HandleGetScriptOutput(request packer.Packet, conn net.Conn, account acc.Acc
 	response.Data["output"] = output
 
 	SendPacket(conn, response)
+}
+
+func HandleRenameScript(request packer.Packet, conn net.Conn, account acc.Account) {
+	var newName = fmt.Sprint(request.Data["name"])
+
+	var scriptID = request.Data["scriptId"]
+	var strScriptID = fmt.Sprint(scriptID)
+	var intScriptID, _ = strconv.Atoi(strScriptID)
+
+	// check if the script exists in the database:
+	if _, err := db.SharedDatabase.GetScript(intScriptID); err != nil {
+		logger.Error(err)
+		SendErrorPacket(conn, "Failed to find the script")
+		return
+	}
+
+	logger.UserLog("Renaming script " + fmt.Sprint(scriptID) + " to: " + newName)
+
+	success := db.SharedDatabase.RenameScript(intScriptID, newName)
+	if success {
+		SendSuccessPacket(conn)
+	} else {
+		SendErrorPacket(conn, "Failed to rename script")
+	}
 }
 
 func getCodeFromFile(filePath string) string {

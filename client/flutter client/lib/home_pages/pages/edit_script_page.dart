@@ -5,6 +5,7 @@ import 'package:client/objects/shared_data.dart';
 import 'package:client/server_communication/serialization.dart';
 import 'package:client/theme.dart';
 import 'package:client/utils/constants.dart';
+import 'package:client/utils/fetches.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_code_editor/flutter_code_editor.dart';
@@ -126,10 +127,13 @@ class _EditScriptPageState extends State<EditScriptPage> {
                         await showNameInputDialog(context, widget.script.name);
                     if (value != null) {
                       setState(() => widget.script.name = value);
+                      
                       //TODO: implement server side as well
                       _data.socket.send(Serialization.serializeMessage(
-                          createRenameScriptPacket(widget.script.id)));
-                      //var response = await _data.socket.recvPacket();
+                          createRenameScriptPacket(widget.script.id, widget.script.name)));
+
+                      var response = await _data.socket.recvPacket();
+                      Fetch.scripts(_data);
                     }
                   },
                 )
