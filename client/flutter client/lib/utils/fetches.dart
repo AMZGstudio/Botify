@@ -24,7 +24,7 @@ class Fetch {
           code: packet['code'],
           name: packet['name'],
           id: packet['id'],
-          isRunning: true, // TODO
+          isRunning: packet['enabled'],
           description: packet['description']));
       }
     }

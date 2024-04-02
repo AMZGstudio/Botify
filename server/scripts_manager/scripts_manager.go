@@ -21,6 +21,19 @@ func CleanLogFiles() {
 	}
 }
 
+func appendToRunningScripts(script obj.Script, running *[]obj.Script) {
+	*running = append(*running, script)
+}
+
+func removeFromRunningScripts(script obj.Script, running *[]obj.Script) {
+	for i, s := range *running {
+		if s.Id == script.Id {
+			*running = append((*running)[:i], (*running)[i+1:]...)
+			break
+		}
+	}
+}
+
 func RunScripts() {
 
 	CleanLogFiles()
@@ -32,24 +45,31 @@ func RunScripts() {
 		logger.ScriptLog("Updating list of accounts")
 
 		// before trying to run any scripts, first update the accounts
-
 		accounts := getAccounts()
 
 		for _, a := range accounts {
 			// print the username for debugging
-			for _, s := range a.GetScripts() {
-				var found bool
+			for _, script := range a.GetScripts() {
+				var isScriptEnabled bool = script.IsEnabled
+				var isScriptRunning bool = false
+
 				for _, r := range running {
-					if s.Id == r.Id {
-						found = true
+					if script.Id == r.Id {
+						isScriptRunning = true
 						break
 					}
 				}
-				if !found {
+
+				if !isScriptRunning && isScriptEnabled {
 					// run the script
-					running = append(running, s)
-					go runScript(s, a, &running)
+					appendToRunningScripts(script, &running)
+					go runScript(script.Id, a, &running)
 				}
+
+				if isScriptRunning && !isScriptEnabled {
+					removeFromRunningScripts(script, &running)
+				}
+
 			}
 		}
 
@@ -72,51 +92,26 @@ func getAccounts() []account.Account {
 	}
 
 	return accounts
-
-	// check if any accounts need to be removed
-	/*var reAdd []account.Account
-
-	for _, a := range acc {
-		for _, id := range ids {
-			if a.GetUser().GetId() == id {
-				reAdd = append(reAdd, a)
-				break
-			}
-		}
-	}
-	acc = reAdd
-	// check if any accounts need to be added
-	for _, id := range ids {
-		var found bool
-		for _, a := range acc {
-			if a.GetUser().GetId() == id {
-				found = true
-				break
-			}
-		}
-		if !found {
-			// add the account
-			user := account.GetUserById(id)
-			a := account.LoadAccount(user)
-			acc = append(acc, a)
-		}
-	}*/
-
-	//account.GetUserById()
-	// now remake all the accounts to make sure they are up to date
-	//for id, a := range ids {
-
-	//	accounts[i] = account.LoadAccount(*a.GetUser())
-	//}
-
-	//*accPtr = acc
 }
 
-func runScript(sc obj.Script, acc account.Account, running *[]obj.Script) {
+func doesScriptExistInRunningScripts(scriptId int, running *[]obj.Script) bool {
+	for _, script := range *running {
+		if script.Id == script.Id {
+			return true
+		}
+	}
+	return false
+}
+
+// Single run loop
+func runScript(scriptId int, acc account.Account, running *[]obj.Script) {
+
+	sc, _ := acc.GetScriptFromID(scriptId)
+
 	// print for debugging
 	logger.ScriptLog("Running script: " + sc.Name + " by " + acc.GetUser().Username)
-	defer removeScriptFiles(sc, acc)
-	defer removeScript(sc, running)
+	defer removeScriptFiles(*sc, acc)
+	defer removeScript(*sc, running)
 
 	// open or create the log file
 	// if this file does not exist, create it
@@ -128,9 +123,14 @@ func runScript(sc obj.Script, acc account.Account, running *[]obj.Script) {
 		logger.Error(err)
 		return
 	}
+
 	// get the time now
 	now := time.Now()
 	for {
+
+		if !sc.IsEnabled || !doesScriptExistInRunningScripts(scriptId, running) {
+			break
+		}
 		//print("running again\n")
 		username := acc.GetUser().Username
 

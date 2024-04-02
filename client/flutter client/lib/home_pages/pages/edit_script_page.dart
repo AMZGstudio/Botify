@@ -158,7 +158,7 @@ class _EditScriptPageState extends State<EditScriptPage> {
                   toggleScriptServerSide(value, _data, widget.script.id);
                   Fetch.scripts(_data);
                 }), initialValue: widget.script.isRunning),
-                SizedBox(width: 10,),
+                const SizedBox(width: 10,),
                 IconButton(
                   onPressed: () {
                     save();

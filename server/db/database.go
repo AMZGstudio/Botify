@@ -42,7 +42,7 @@ func (d *Database) CreateDatabase(path string) {
 	if err != nil {
 		logger.Error(err)
 	}
-	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS scripts (id INTEGER PRIMARY KEY, uid INTEGER, name TEXT, description TEXT, path TEXT, FOREIGN KEY(uid) REFERENCES user(id))")
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS scripts (id INTEGER PRIMARY KEY, uid INTEGER, name TEXT, enabled BOOLEAN, description TEXT, path TEXT, FOREIGN KEY(uid) REFERENCES user(id))")
 	if err != nil {
 		logger.Error(err)
 	}
@@ -268,7 +268,10 @@ func (d *Database) CreateScript(uid int, name string, description string, path s
 		panic("Database wasn't created!")
 	}
 
-	result, err := d.db.Exec("INSERT INTO scripts (uid, name, description, path) VALUES (?, ?, ?, ?)", uid, name, description, path)
+	// by default, is the script enabled or disabled
+	isEnabled := true
+
+	result, err := d.db.Exec("INSERT INTO scripts (uid, name, enabled, description, path) VALUES (?, ?, ?, ?, ?)", uid, name, isEnabled, description, path)
 	if err != nil {
 		panic(err)
 	}
@@ -279,6 +282,7 @@ func (d *Database) CreateScript(uid int, name string, description string, path s
 		Name:        name,
 		Description: description,
 		Path:        path,
+		IsEnabled:   isEnabled,
 		Id:          int(id),
 	}
 }
@@ -338,14 +342,14 @@ func (d *Database) GetScript(id int) (obj.Script, error) {
 	var script obj.Script
 
 	if !d.open {
-		return script, errors.New("Failed to get script: Database hasn't opened")
+		return script, errors.New("failed to get script: database hasn't opened")
 	}
 
 	rows, err := d.db.Query("SELECT * FROM scripts WHERE id = ?", id)
 
 	if err != nil {
 		logger.Error(err)
-		return script, errors.New("Failed to get script: ID doesn't exist")
+		return script, errors.New("failed to get script: ID doesn't exist")
 	}
 
 	var scriptID int
@@ -353,9 +357,10 @@ func (d *Database) GetScript(id int) (obj.Script, error) {
 	var name string
 	var description string
 	var path string
+	var enabled bool
 
 	for rows.Next() {
-		rows.Scan(&scriptID, &uid, &name, &description, &path)
+		rows.Scan(&scriptID, &uid, &name, &enabled, &description, &path)
 	}
 
 	script = obj.Script{
@@ -364,6 +369,7 @@ func (d *Database) GetScript(id int) (obj.Script, error) {
 		Name:        name,
 		Description: description,
 		Path:        path,
+		IsEnabled:   enabled,
 	}
 
 	rows.Close()
@@ -459,6 +465,20 @@ func (d *Database) SetScriptOutput(scriptId int, output string) {
 	}
 
 	_, err := d.db.Exec("INSERT INTO script_output (script_id, output) VALUES (?, ?)", scriptId, output)
+	if err != nil {
+		logger.Error(err)
+	}
+}
+
+func (d *Database) SetScriptEnabeldStatus(scriptId int, isEnabled bool) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	_, err := d.db.Exec("UPDATE scripts SET enabled = ? WHERE id = ?", isEnabled, scriptId)
 	if err != nil {
 		logger.Error(err)
 	}

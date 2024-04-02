@@ -136,6 +136,20 @@ func HandleConnection(conn net.Conn) {
 				unauthorizedAccess(conn)
 			}
 
+		case ACTIVATE_SCRIPT:
+			if user.IsConfirmed {
+				HandleChangeScriptEnableStatus(true, request, conn, acc.LoadAccount(user))
+			} else {
+				unauthorizedAccess(conn)
+			}
+
+		case DISABLE_SCRIPT:
+			if user.IsConfirmed {
+				HandleChangeScriptEnableStatus(false, request, conn, acc.LoadAccount(user))
+			} else {
+				unauthorizedAccess(conn)
+			}
+
 		case GET_ALL_SCRIPTS:
 			if user.IsConfirmed {
 				HandleGetAllScripts(conn, acc.LoadAccount(user))
@@ -396,7 +410,7 @@ func HandleRenameScript(request packer.Packet, conn net.Conn, account acc.Accoun
 	}
 }
 
-func HandleActivateScript(request packer.Packet, conn net.Conn, account acc.Account) {
+func HandleChangeScriptEnableStatus(enabled bool, request packer.Packet, conn net.Conn, account acc.Account) {
 	var strScriptID = fmt.Sprint(request.Data["scriptId"])
 	var intScriptID, _ = strconv.Atoi(strScriptID)
 
@@ -406,10 +420,21 @@ func HandleActivateScript(request packer.Packet, conn net.Conn, account acc.Acco
 		SendErrorPacket(conn, "Failed to find the script")
 		return
 	}
+	if enabled {
+		logger.UserLog("Activating script " + strScriptID)
+	} else {
+		logger.UserLog("Deactivating script " + strScriptID)
+	}
 
-	logger.UserLog("Activating script " + strScriptID)
-	//success :=
+	script, err := account.GetScriptFromID(intScriptID)
+	if err != nil {
+		logger.Error(err)
+		SendErrorPacket(conn, err.Error())
+		return
+	}
 
+	script.IsEnabled = enabled
+	db.SharedDatabase.SetScriptEnabeldStatus(intScriptID, enabled)
 }
 
 func getCodeFromFile(filePath string) string {
@@ -434,6 +459,7 @@ func HandleGetAllScripts(conn net.Conn, account acc.Account) {
 			"id":          s.Id,
 			"name":        s.Name,
 			"description": s.Description,
+			"enabled":     s.IsEnabled,
 			"code":        getCodeFromFile(s.Path),
 		}
 		scriptData = append(scriptData, scriptInfo)

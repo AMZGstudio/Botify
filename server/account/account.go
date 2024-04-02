@@ -4,6 +4,7 @@ import (
 	db "botify/main/db"
 	"botify/main/logger"
 	obj "botify/main/objects"
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
@@ -24,6 +25,15 @@ func (a *Account) GetUser() *obj.User {
 
 func (a *Account) GetScripts() []obj.Script {
 	return a.scripts
+}
+
+func (a *Account) GetScriptFromID(scriptId int) (*obj.Script, error) {
+	for _, script := range a.scripts {
+		if script.Id == scriptId {
+			return &script, nil
+		}
+	}
+	return nil, errors.New("script not found")
 }
 
 func (a *Account) GetScriptNames() []string {

@@ -12,6 +12,7 @@ type Script struct {
 	Name        string
 	Description string
 	Path        string
+	IsEnabled   bool
 }
 
 func (s *Script) GetIDStr() string {
