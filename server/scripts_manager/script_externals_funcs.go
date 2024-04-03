@@ -5,7 +5,6 @@ import (
 	"botify/main/logger"
 	"botify/main/service_connection_manager"
 	"os"
-	"strconv"
 
 	lua "github.com/yuin/gopher-lua"
 )
@@ -20,22 +19,23 @@ func LuaPerformAction(L *lua.LState) int {
 	logger.LuaLog("Performing action")
 
 	serviceCode := L.CheckString(1) // Retrieve the first argument as a string
-	//logger.LuaLog("serviceCode: " + serviceCode)
-	actionName := L.CheckString(2) // Retrieve the second argument as a string
-	//logger.LuaLog("actionName: " + actionName)
-	numParams := L.CheckInt(3)
-	//logger.LuaLog("numParams: " + strconv.Itoa(numParams))
+	actionName := L.CheckString(2)  // Retrieve the second argument as a string
 	action := db.SharedDatabase.GetServicesActions(serviceCode, actionName)[0]
 
-	if numParams != len(action.Params) {
+	// Check if the number of provided parameters matches the expected length of action.Params
+	expectedParamsCount := len(action.Params)
+	providedParamsCount := L.GetTop() - 2 // Number of parameters excluding the first two
+
+	if providedParamsCount != expectedParamsCount {
 		logger.Warn("The amount of inputted parameters is not correct for the action (" + actionName + "). ")
 		L.Push(lua.LBool(false))
 		return 1
 	}
 
+	// Extract parameters and their values
 	var paramsWithValues = make(map[string]string)
 	for i, value := range action.Params {
-		paramsWithValues[value] = L.CheckString(4 + i)
+		paramsWithValues[value] = L.CheckString(3 + i)
 	}
 
 	service_connection_manager.SendActionToService(action, paramsWithValues, serviceCode)
@@ -48,7 +48,7 @@ func LuaPerformAction(L *lua.LState) int {
 }
 
 // Parameters:
-// query_send(serviceCode, query, numberParameteters, params...)
+// query_send(serviceCode, query, params...)
 // Returns:
 // bool (if succeeded or not), string/int/bool (data)
 
@@ -57,15 +57,13 @@ func LuaPerformQuery(L *lua.LState) int {
 	logger.LuaLog("Performing query")
 
 	serviceCode := L.CheckString(1) // Retrieve the first argument as a string
-	//logger.Info("serviceCode: " + serviceCode)
-	queryName := L.CheckString(2) // Retrieve the second argument as a string
-	//logger.Info("queryName: " + queryName)
-	numParams := L.CheckInt(3)
+	queryName := L.CheckString(2)   // Retrieve the second argument as a string
 	query := db.SharedDatabase.GetServicesQueries(serviceCode, queryName)[0]
 
-	logger.LuaLog("Query attempting:" + query.ToString())
-	if numParams != len(query.Params) {
-		logger.Info("numParams: " + strconv.Itoa(numParams))
+	expectedParamsCount := len(query.Params)
+	providedParamsCount := L.GetTop() - 2 // Number of parameters excluding the first two
+
+	if providedParamsCount != expectedParamsCount {
 		logger.Warn("The amount of inputted parameters is not correct for the query (" + queryName + "). ")
 		L.Push(lua.LBool(false))
 		L.Push(lua.LString(""))
@@ -74,7 +72,7 @@ func LuaPerformQuery(L *lua.LState) int {
 
 	var paramsWithValues = make(map[string]string)
 	for i, value := range query.Params {
-		paramsWithValues[value] = L.CheckString(4 + i)
+		paramsWithValues[value] = L.CheckString(3 + i)
 	}
 
 	value, success := service_connection_manager.SendQueryToService(query, paramsWithValues, serviceCode)
@@ -96,12 +94,10 @@ func LuaPerformQuery(L *lua.LState) int {
 
 func LuaWaitForTrigger(L *lua.LState) int {
 	// Call a Go function from Lua
-	//logger.Info("Waiting for trigger")
+	logger.Info("Waiting for trigger")
 
 	serviceCode := L.CheckString(1) // Retrieve the first argument as a string
-	//logger.Info("serviceCode: " + serviceCode)
 	triggerName := L.CheckString(2) // Retrieve the second argument as a string
-	//logger.Info("triggerName: " + triggerName)
 
 	trigger := db.SharedDatabase.GetServicesTriggers(serviceCode, triggerName)[0]
 

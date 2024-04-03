@@ -98,6 +98,27 @@ class _EditScriptPageState extends State<EditScriptPage> {
         : Colors.black;
   }
 
+  List<String> getNames() {
+    List<String> allItems = [];
+
+    if (widget.services != null) {
+      for (var service in widget.services!) {
+        for (var action in service.actions) {
+          allItems.add(action.name);
+        }
+
+        for (var query in service.queries) {
+          allItems.add(query.name);
+        }
+
+        for (var trigger in service.triggers) {
+          allItems.add(trigger.name);
+        }
+      }
+    }
+
+    return allItems;
+  }
   @override
   Widget build(BuildContext context) {
     _data = Provider.of<SharedData>(context);
@@ -198,8 +219,9 @@ class _EditScriptPageState extends State<EditScriptPage> {
                   offset: MediaQuery.of(context).size.width < mobileWidth ? const Offset(0, 0) : const Offset(-220.0, 0),
                   extraCustomWords: [
                     ...widget.services
-                            ?.map((service) => service.connectionCode) ??
-                        [],
+                            ?.map((service) => service.connectionCode) ?? [],
+                    
+                    ...getNames()
                   ],
                   controller: _controller,
                   initialCode: widget.script.code,

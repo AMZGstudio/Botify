@@ -8,32 +8,29 @@ import 'package:flutter/material.dart';
 class ServiceDetails extends StatefulWidget {
   final MyService service;
   final SharedData data;
-  final Future<Packet> futureServiceData;
+  
   const ServiceDetails(
       {super.key,
       required this.service,
       required this.data,
-      required this.futureServiceData});
+      });
 
   @override
   State<ServiceDetails> createState() => _ServiceDetailsState();
 }
 
-class _ServiceDetailsState extends State<ServiceDetails> {
-  // set packet as empty packet with code 0 and data as empty Map<String, dynamic>
-  late Packet serviceData;
-  bool isLoaded = false;
+/*
+for (var action in serviceData.data["actions"]) {
+          widget.service.keywords.add(action["Name"]);
+        }
+        for (var query in serviceData.data["queries"]) {
+          widget.service.keywords.add(query["Name"]);
+        }
+        for (var trigger in serviceData.data["triggers"]) {
+          widget.service.keywords.add(trigger["Name"]);
+        }*/
 
-  @override
-  void initState() {
-    super.initState();
-    widget.futureServiceData.then((value) {
-      setState(() {
-        serviceData = value;
-        isLoaded = true;
-      });
-    });
-  }
+class _ServiceDetailsState extends State<ServiceDetails> {
 
   // asks for value and context to show a snackbar
   void copyToClipboard(String value, BuildContext context) {
@@ -105,7 +102,7 @@ class _ServiceDetailsState extends State<ServiceDetails> {
           buildInfoRow('Port', widget.service.port.toString(), context),
           buildInfoRow('ID', widget.service.id.toString(), context),
           const SizedBox(height: 10.0),
-          if (isLoaded) ServiceDataWidget(serviceData: serviceData.data),
+          ServiceDataWidget(service: widget.service),
           const SizedBox(height: 16.0),
         ],
       ),
@@ -114,27 +111,22 @@ class _ServiceDetailsState extends State<ServiceDetails> {
 }
 
 class ServiceDataWidget extends StatelessWidget {
-  final Map<String, dynamic> serviceData;
-
-  const ServiceDataWidget({super.key, required this.serviceData});
+  final MyService service;
+  const ServiceDataWidget({super.key, required this.service});
 
   @override
   Widget build(BuildContext context) {
-    var values = serviceData['values'];
-    var actions = values['actions'];
-    var queries = values['queries'];
-    var triggers = values['triggers'];
-
+    
     return Expanded(
       child: ListView(
         children: <Widget>[
           const Text('Actions:', style: TextStyle(fontWeight: FontWeight.bold)),
-          ...actions
+          ...service.actions
               .map((action) => RichText(
                     text: TextSpan(
                       children: <TextSpan>[
                         TextSpan(
-                            text: '   ${action['Name']}\n',
+                            text: '   ${action.name}\n',
                             style: DefaultTextStyle.of(context)
                                 .style
                                 .copyWith(fontWeight: FontWeight.bold)),
@@ -144,7 +136,7 @@ class ServiceDataWidget extends StatelessWidget {
                                 .style
                                 .copyWith(fontWeight: FontWeight.bold)),
                         TextSpan(
-                            text: 'Params: ${action['Params'] ?? 'none'}',
+                            text: 'Params: ${action.params ?? 'none'}',
                             style:
                                 const TextStyle(fontWeight: FontWeight.normal)),
                       ],
@@ -152,12 +144,12 @@ class ServiceDataWidget extends StatelessWidget {
                   ))
               .toList(),
           const Text('Queries:', style: TextStyle(fontWeight: FontWeight.bold)),
-          ...queries
+          ...service.queries
               .map((query) => RichText(
                     text: TextSpan(
                       children: <TextSpan>[
                         TextSpan(
-                            text: '   ${query['Name']}\n',
+                            text: '   ${query.name}\n',
                             style: DefaultTextStyle.of(context)
                                 .style
                                 .copyWith(fontWeight: FontWeight.bold)),
@@ -168,7 +160,7 @@ class ServiceDataWidget extends StatelessWidget {
                                 .copyWith(fontWeight: FontWeight.bold)),
                         TextSpan(
                             text:
-                                'ReturnType: ${query['ReturnType'] ?? 'none'}\n',
+                                'ReturnType: ${query.returnType ?? 'none'}\n',
                             style:
                                 const TextStyle(fontWeight: FontWeight.normal)),
                         TextSpan(
@@ -177,7 +169,7 @@ class ServiceDataWidget extends StatelessWidget {
                                 .style
                                 .copyWith(fontWeight: FontWeight.bold)),
                         TextSpan(
-                            text: 'Params: ${query['Params'] ?? 'none'}',
+                            text: 'Params: ${query.params ?? 'none'}',
                             style:
                                 const TextStyle(fontWeight: FontWeight.normal)),
                       ],
@@ -186,12 +178,12 @@ class ServiceDataWidget extends StatelessWidget {
               .toList(),
           const Text('Triggers:',
               style: TextStyle(fontWeight: FontWeight.bold)),
-          ...triggers
+          ...service.triggers
               .map((trigger) => RichText(
                     text: TextSpan(
                       children: <TextSpan>[
                         TextSpan(
-                            text: '   ${trigger['Name']}\n',
+                            text: '   ${trigger.name}\n',
                             style: DefaultTextStyle.of(context)
                                 .style
                                 .copyWith(fontWeight: FontWeight.bold)),
@@ -202,7 +194,7 @@ class ServiceDataWidget extends StatelessWidget {
                                 .copyWith(fontWeight: FontWeight.bold)),
                         TextSpan(
                             text:
-                                'ValueTypes: ${trigger['ValueTypes'] ?? 'none'}',
+                                'ValueTypes: ${trigger.valueTypes ?? 'none'}',
                             style:
                                 const TextStyle(fontWeight: FontWeight.normal)),
                       ],

@@ -41,6 +41,8 @@ dependencies:
   flutter_code_editor: 
     path: ../flutter-code-editor-upgraded
 
+  flutter_highlight_edited:
+    path: ../flutter_highlight_edited
   #flutter_code_editor: ^0.3.1
   flutter_highlight: ^0.7.0
   highlight: ^0.7.0

@@ -96,7 +96,7 @@ func getAccounts() []account.Account {
 
 func doesScriptExistInRunningScripts(scriptId int, running *[]obj.Script) bool {
 	for _, script := range *running {
-		if script.Id == script.Id {
+		if script.Id == scriptId {
 			return true
 		}
 	}

@@ -24,19 +24,7 @@ class _ServicesPageState extends State<ServicesPage> {
   Widget build(BuildContext context) {
     _data = Provider.of<SharedData>(context);
 
-    // getter to get all the actions, queries and triggers
-    Future<Packet> getServiceData(String serviceCode) async {
-      Packet packet;
-      packet = createGetServiceDataPacket(serviceCode);
-
-      List<int> byteList = Serialization.serializeMessage(packet);
-
-      _data.socket.send(byteList);
-
-      Packet serviceData = await _data.socket.recvPacket();
-
-      return serviceData;
-    }
+    
 
     return Scaffold(
       appBar: AppBar(
@@ -83,8 +71,7 @@ class _ServicesPageState extends State<ServicesPage> {
                               return ServiceDetails(
                                   service: service,
                                   data: _data,
-                                  futureServiceData:
-                                      getServiceData(service.connectionCode));
+                                  );
                             },
                           );
                           // Handle tile tap if needed

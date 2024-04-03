@@ -5,6 +5,7 @@ import 'package:client/utils/constants.dart';
 import 'package:client/widgets/script_on_off_switch.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_highlight/flutter_highlight.dart';
+import 'package:flutter_highlight_edited/flutter_highlight.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
@@ -74,11 +75,11 @@ class _ScriptPreviewState extends State<ScriptPreview> {
                   ),
                 ),
               const SizedBox(height: 8),
-              Expanded(child: HighlightView(
+              Expanded(child: HighlightViewEdited(
                 widget.script.code,
                 language: 'lua',
                 theme: getScriptTheme(context, Theme.of(context).brightness == Brightness.dark, transparent: true),
-                textStyle: GoogleFonts.robotoMono().copyWith(overflow: TextOverflow.clip, ),
+                textStyle: GoogleFonts.robotoMono().copyWith(fontSize: 13),
               ),),
               Row(
                 //mainAxisAlignment: MainAxisAlignment.spaceBetween,

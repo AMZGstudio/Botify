@@ -32,8 +32,8 @@ class _ScriptIDEState extends State<ScriptIDE> {
     List<String> customWords = [
       "print()",
       "trigger_wait(serviceCode, triggerName)", 
-      "action_perform(serviceCode, actionName, numberParams, params...)", 
-      "query_send(serviceCode, query, numberParams, params...)"
+      "action_perform(serviceCode, actionName, params...)", 
+      "query_send(serviceCode, query, params...)"
     ];
 
     if (widget.extraCustomWords != null) {

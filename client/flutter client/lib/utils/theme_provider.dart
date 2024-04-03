@@ -36,7 +36,7 @@ class ThemeProvider with ChangeNotifier {
       brightness: dark ? Brightness.dark : Brightness.light,
       useMaterial3: true,
       textTheme: textThemes.apply(
-          //fontSizeFactor: 1,
+          //fontSizeFactor: 0.5,
           //fontSizeDelta: 0.0,
           bodyColor: dark ? Colors.white : Colors.black),
       
