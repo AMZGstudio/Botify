@@ -70,11 +70,23 @@ void DeviceControl::perform_action(const std::string& action_name, nlohmann::jso
             height = 900;
         }
         
-        system_calls.createImg(path, text, width, height);
+        system_calls.createImg(path.c_str(), text, width, height);
     }
     if (action_name == "pressKey")
     {
 
+    }
+    if (action_name == "openUrl")
+    {
+        std::string link = parameters["link"];
+        if (!link.empty())
+        {
+            system_calls.openUrlInBrowser(link);
+        }
+    }
+    if (action_name == "minimizeAllWindows")
+    {
+        system_calls.minimizeAllWindows();
     }
 }
 
@@ -109,6 +121,7 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
     {
         Log::message("Getting battery level");
         int result = system_calls.getBatteryLevel();
+        Log::message("Battery level: "+std::to_string(result));
         
         // convert the int to a string
         std::string value = std::to_string(result);
@@ -179,6 +192,21 @@ void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server&
                 // Send the trigger to the server                
                 server.send_trigger(json);
             /*}*/
+            sleep(1);
+        }
+    }
+    else if (trigger_name == "altYPressed")
+    {
+        while (true)
+        {
+            if (system_calls.listenForAltY())
+            {
+                json["triggerName"] = trigger_name;
+                values.clear();
+                json["values"] = values;
+
+                server.send_trigger(json);
+            }
             sleep(1);
         }
     }

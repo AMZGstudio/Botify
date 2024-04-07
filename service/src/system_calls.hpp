@@ -6,16 +6,21 @@
 #include <stdio.h>
 #include <stdexcept>
 #include <fstream>
+#include <cstdlib>
 #ifdef _WIN32
 #include <windows.h>
 #include <tchar.h>
 #include <pdh.h>
 #include <pdhmsg.h>
+#include <shellapi.h>
+#include <vector>
 #else
 #include <X11/Xlib.h>
+#include <X11/keysym.h>
 #include <X11/Xutil.h>
 #include <unistd.h>
 #include <cairo.h>
+#include <cstring>
 #endif
 
 class SystemCalls
@@ -141,7 +146,7 @@ public:
         SetBkColor(hdc, RGB(0, 0, 0));
         LPCWSTR wideText = std::wstring(text.begin(), text.end()).c_str();
         TextOutW(hdc, 10, 10, wideText, text.size());
-    
+
         // Save the bitmap to a file
         BITMAPFILEHEADER fileheader;
         BITMAPINFOHEADER infoheader;
@@ -158,10 +163,13 @@ public:
         infoheader.biCompression = BI_RGB;
         infoheader.biSizeImage = width * height * 4;
 
+        std::vector<BYTE> bitmapData(infoheader.biSizeImage);
+        GetDIBits(hdc, hbitmap, 0, height, bitmapData.data(), (BITMAPINFO *)&infoheader, DIB_RGB_COLORS);
+
         std::ofstream file(path, std::ios::binary);
         file.write((char *)&fileheader, sizeof(fileheader));
         file.write((char *)&infoheader, sizeof(infoheader));
-        file.write((char *)hbitmap, width * height * 4);
+        file.write((char *)bitmapData.data(), bitmapData.size());
 
         // Clean up
         SelectObject(hdc, hOldBitmap);
@@ -169,6 +177,33 @@ public:
         DeleteDC(hdc);
 
         return true;
+    }
+
+    void openUrlInBrowser(const std::string &url) const
+    {
+        std::wstring wideUrl(url.begin(), url.end());
+        ShellExecuteW(NULL, L"open", wideUrl.c_str(), NULL, NULL, SW_SHOWNORMAL);
+    }
+
+    void minimizeAllWindows()
+    {
+        keybd_event(VK_LWIN, 0, 0, 0);               // Press the left Win key
+        keybd_event('D', 0, 0, 0);                   // Press the 'D' key
+        keybd_event('D', 0, KEYEVENTF_KEYUP, 0);     // Release the 'D' key
+        keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, 0); // Release the left Win key
+    }
+
+    bool listenForAltY()
+    {
+        while (true)
+        {
+            if ((GetAsyncKeyState(VK_MENU) & 0x8000) && (GetAsyncKeyState('Y') & 0x8000))
+            {
+                // sleep for half a second to prevent multiple key presses
+                Sleep(500);
+                return true;
+            }
+        }
     }
 #else
     std::string getCurrentSong() const
@@ -261,6 +296,8 @@ public:
         std::ifstream statStream("/proc/stat");
         getline(statStream, line);
         size_t previdle, prevtotal, idle, total;
+        // initialize the variables
+        previdle = prevtotal = idle = total = 0;
         sscanf(line.c_str(), "cpu  %*d %*d %*d %lu %*d %*d %*d %*d %*d", &previdle); // Correct this line
 
         usleep(100000);
@@ -268,6 +305,11 @@ public:
         statStream.seekg(0);
         getline(statStream, line);
         sscanf(line.c_str(), "cpu  %*d %*d %*d %lu %*d %*d %*d %*d %*d", &idle); // Correct this line
+
+        if (total == prevtotal)
+        {
+            return 0; // or some other appropriate value
+        }
 
         return static_cast<int>(100 * ((total - prevtotal) - (idle - previdle)) / (total - prevtotal));
     }
@@ -287,7 +329,7 @@ public:
         return static_cast<int>(100 * (totalMem - freeMem) / totalMem);
     }
 
-    bool createImg(const char *path, const char *text, int width = 1600, int height = 900)
+    bool createImg(std::string path, std::string text, int width = 1600, int height = 900)
     {
         cairo_surface_t *surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width, height);
         cairo_t *cr = cairo_create(surface);
@@ -305,16 +347,81 @@ public:
 
         // Draw the text
         cairo_move_to(cr, 10, 10);
-        cairo_show_text(cr, text);
+        cairo_show_text(cr, text.c_str());
 
         // Write the image to a file
-        cairo_surface_write_to_png(surface, path);
+        cairo_surface_write_to_png(surface, path.c_str());
 
         // Clean up
         cairo_destroy(cr);
         cairo_surface_destroy(surface);
 
         return true;
+    }
+
+    void openUrlInBrowser(const std::string &url) const
+    {
+        std::string command = "xdg-open " + url;
+        exec(command.c_str());
+    }
+
+    void minimizeAllWindows()
+    {
+        std::string command = "xdotool getactivewindow windowminimize";
+        exec(command.c_str());
+    }
+
+    bool listenForAltY()
+    {
+        Display *display = XOpenDisplay(NULL);
+        if (display == NULL)
+        {
+            return false;
+        }
+
+        Window root = DefaultRootWindow(display);
+        XGrabKeyboard(display, root, True, GrabModeAsync, GrabModeAsync, CurrentTime);
+
+        bool altPressed = false;
+        bool yPressed = false;
+
+        while (true)
+        {
+            XEvent ev;
+            XNextEvent(display, &ev);
+
+            if (ev.type == KeyPress)
+            {
+                KeySym key = XLookupKeysym(&ev.xkey, 0);
+                if (key == XK_Alt_L || key == XK_Alt_R)
+                {
+                    altPressed = true;
+                }
+                else if (key == XK_y)
+                {
+                    yPressed = true;
+                }
+            }
+            else if (ev.type == KeyRelease)
+            {
+                KeySym key = XLookupKeysym(&ev.xkey, 0);
+                if (key == XK_Alt_L || key == XK_Alt_R)
+                {
+                    altPressed = false;
+                }
+                else if (key == XK_y)
+                {
+                    yPressed = false;
+                }
+            }
+
+            if (altPressed && yPressed)
+            {
+                XUngrabKeyboard(display, CurrentTime);
+                XCloseDisplay(display);
+                return true;
+            }
+        }
     }
 
 private:

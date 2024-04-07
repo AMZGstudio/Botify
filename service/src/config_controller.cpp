@@ -259,6 +259,8 @@ nlohmann::json ConfigController::get_all_supported_actions()
     actions["pressKey"]["params"] = nlohmann::json::array({"keycode"});
     actions["start"]["params"] = nlohmann::json::array({"programPath"});
     actions["createImage"]["params"] = nlohmann::json::array({"path", "text", "width", "height"});
+    actions["openUrl"]["params"] = nlohmann::json::array({"link"});
+    actions["minimizeAllWindows"]["params"] = nlohmann::json::array();
 
     return actions;
 }
@@ -292,6 +294,7 @@ nlohmann::json ConfigController::get_all_supported_triggers()
     triggers["onGPSLocationUpdated"]["values"] = nlohmann::json::array({"string", "string"});
     triggers["onSongChange"]["values"] = nlohmann::json::array({"string"});
     triggers["testingTrigger"]["values"] = nlohmann::json::array({"string"});
+    triggers["onAltYPressed"]["values"] = nlohmann::json::array();
 
     return triggers;
 }
