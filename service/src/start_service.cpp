@@ -69,7 +69,7 @@ void start_service() {
 
     // this also contains actions performed by the service, such as listening for triggers
     server.start_server_thread();
-    std::thread listen_for_triggers_thread(DeviceControl::listen_for_triggers, "testingTrigger", std::ref(server));
+    std::thread listen_for_triggers_thread(DeviceControl::listen_for_triggers, "altYPressed", std::ref(server));
     listen_for_triggers_thread.detach();
     
     while (true) 
