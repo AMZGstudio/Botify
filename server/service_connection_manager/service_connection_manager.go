@@ -369,10 +369,11 @@ func receiveFromIncomingPackets(connectionCode string, TriggerOrQuery int, name 
 
 		var existsInList bool
 		ServiceMutex.Lock()
-		for _, value := range SignedInServices {
-			if value.Service.ConnectionCode == connectionCode {
-				service = &value
+		for i := range SignedInServices {
+			if SignedInServices[i].Service.ConnectionCode == connectionCode {
+				service = &SignedInServices[i]
 				existsInList = true
+				break
 			}
 		}
 		ServiceMutex.Unlock()
