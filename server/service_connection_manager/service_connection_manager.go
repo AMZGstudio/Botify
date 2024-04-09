@@ -365,13 +365,13 @@ func receiveFromIncomingPackets(connectionCode string, TriggerOrQuery int, name 
 
 	// do forever
 	for {
-		var service ConnectedService
+		var service *ConnectedService
 
 		var existsInList bool
 		ServiceMutex.Lock()
 		for _, value := range SignedInServices {
 			if value.Service.ConnectionCode == connectionCode {
-				service = value
+				service = &value
 				existsInList = true
 			}
 		}
@@ -387,7 +387,7 @@ func receiveFromIncomingPackets(connectionCode string, TriggerOrQuery int, name 
 		ServiceMutex.Lock()
 		// go through all the packets in incoming, and see if any of them are of the same type as TriggerOrQuery
 		for i := 0; i < len(service.queueIn); i++ {
-			packet := service.queueIn[i] // The first element is the one to be dequeued.
+			packet := service.queueIn[i]
 
 			// in the case we only want to receive from the incoming packets if it is a trigger
 			// in the case that we want to receive an incoming only if it is a query response
