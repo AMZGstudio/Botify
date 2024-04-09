@@ -195,7 +195,7 @@ void DeviceControl::listen_for_triggers(const std::string& trigger_name, Server&
             sleep(1);
         }
     }
-    else if (trigger_name == "altYPressed")
+    else if (trigger_name == "onAltYPressed")
     {
         while (true)
         {
