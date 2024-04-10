@@ -240,25 +240,17 @@ func handleSignIn(conn net.Conn, service *obj.Service, data *packer.Packet) {
 		return
 	}
 
-	ServiceMutex.Lock()
-
 	var connectedService ConnectedService
 	connectedService.connection = conn
 	connectedService.Service = *service
 	connectedService.queueOut = make([]packer.Packet, 0)
 	connectedService.queueIn = make([]packer.Packet, 0)
 
-	var index int
+	ServiceMutex.Lock()
 	SignedInServices = append(SignedInServices, connectedService)
-	for i, value := range SignedInServices {
-		if value.Service.ID == service.ID {
-			index = i
-		}
-	}
-
 	ServiceMutex.Unlock()
 
-	go sendOutgoingPacketsToService(&SignedInServices[index])
+	go sendOutgoingPacketsToService(service.ConnectionCode)
 
 	//name := database.GetServiceNameFromConnectionID(connectionCode)
 	logger.ServiceLog("The service: (" + service.ToString() + ") has logged in.")
@@ -319,24 +311,88 @@ func HandleConnection(conn net.Conn) {
 	}
 }
 
-func sendOutgoingPacketsToService(connectedService *ConnectedService) {
-	logger.ServiceLog("Outgoing packets sender started.")
+func getConnectedServiceFromCode(connectionCode string) (*ConnectedService, error) {
+	ServiceMutex.Lock()
+
+	var result *ConnectedService = nil
+	for i := 0; i < len(SignedInServices); i++ {
+		if SignedInServices[i].Service.ConnectionCode == connectionCode {
+			result = &SignedInServices[i]
+		}
+	}
+
+	ServiceMutex.Unlock()
+
+	if result == nil {
+		return nil, errors.New("failed to find service")
+	}
+
+	return result, nil
+}
+
+/*
+	func sendOutgoingPacketsToService(connectedService *ConnectedService) {
+		logger.ServiceLog("Outgoing packets sender started.")
+
+		for {
+			var existsInList bool
+
+			ServiceMutex.Lock()
+			for _, service := range SignedInServices {
+				if service.Service.ConnectionCode == connectedService.Service.ConnectionCode {
+					existsInList = true
+				}
+			}
+			ServiceMutex.Unlock()
+
+			if !existsInList {
+				logger.ServiceLog("Outgoing packets sender stopped.")
+				break
+			}
+			ServiceMutex.Lock()
+			if len(connectedService.queueOut) > 0 {
+
+				// dequeue
+				packet := connectedService.queueOut[0]                    // The first element is the one to be dequeued.
+				connectedService.queueOut = connectedService.queueOut[1:] // Slice off the element once it is dequeued.
+
+				// send
+				data, _ := packer.Serialize(packet)
+				// send the response
+				connectedService.connection.Write(data)
+
+				// We don't need to worry about if we are sending out an action or a query
+				// since we will listen for all incoming packets in the handleConnection() function,
+				// including incoming query responses.
+			}
+			ServiceMutex.Unlock()
+		}
+	}
+*/
+func sendOutgoingPacketsToService(connectionCode string) {
+	logger.ServiceLog("Outgoing packets sender for " + connectionCode + " started")
 
 	for {
+		connectedService, err := getConnectedServiceFromCode(connectionCode)
+		if err != nil {
+			logger.Error(err)
+			return
+		}
+
 		var existsInList bool
 
 		ServiceMutex.Lock()
 		for _, service := range SignedInServices {
-			if service.Service.ConnectionCode == connectedService.Service.ConnectionCode {
+			if service.Service.ConnectionCode == connectionCode {
 				existsInList = true
 			}
 		}
 		ServiceMutex.Unlock()
 
 		if !existsInList {
-			logger.ServiceLog("Outgoing packets sender stopped.")
 			break
 		}
+
 		ServiceMutex.Lock()
 		if len(connectedService.queueOut) > 0 {
 
@@ -355,6 +411,8 @@ func sendOutgoingPacketsToService(connectedService *ConnectedService) {
 		}
 		ServiceMutex.Unlock()
 	}
+
+	logger.Info("Outgoing packets sender for " + connectionCode + " has ended.")
 }
 
 // type is either TRIGGER or QUERY
