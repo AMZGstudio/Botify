@@ -1,86 +1,11 @@
 {
-    "actions": {
-        "autoClick": {
-            "params": [
-                "xCoord",
-                "yCoord",
-                "delay"
-            ]
-        },
-        "createImage": {
-            "params": [
-                "path",
-                "text",
-                "width",
-                "height"
-            ]
-        },
-        "moveMouse": {
-            "params": [
-                "xCoord",
-                "yCoord"
-            ]
-        },
-        "pressKey": {
-            "params": [
-                "keycode"
-            ]
-        },
-        "start": {
-            "params": [
-                "programPath"
-            ]
-        }
-    },
-    "queries": {
-        "currentlyPlaying": {
-            "params": [],
-            "return": "bool"
-        },
-        "getBatteryLevel": {
-            "params": [],
-            "return": "int"
-        },
-        "getCpuUsage": {
-            "params": [],
-            "return": "int"
-        },
-        "getRamUsage": {
-            "params": [],
-            "return": "int"
-        },
-        "isRunning": {
-            "params": [
-                "programName"
-            ],
-            "return": "bool"
-        }
-    },
+    "communication_id": "RCOvydairiUd3KE",
     "server": {
-        "ip": "127.0.0.1",
+        "ip": "192.168.186.65",
         "port": 9090
     },
-    "service_communication_id": "vIz0RuAI9PwwAbw",
-    "triggers": {
-        "onGPSLocationUpdated": {
-            "values": [
-                "string",
-                "string"
-            ]
-        },
-        "onSongChange": {
-            "values": [
-                "string"
-            ]
-        },
-        "testingTrigger": {
-            "values": [
-                "string"
-            ]
-        }
-    },
     "user": {
-        "password": "boas",
-        "username": "matan"
+        "password": "pass",
+        "username": "amzg"
     }
 }

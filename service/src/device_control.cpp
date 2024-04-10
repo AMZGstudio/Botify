@@ -85,6 +85,17 @@ void DeviceControl::perform_action(const std::string& action_name, nlohmann::jso
     {
         system_calls.minimizeAllWindows();
     }
+    if (action_name == "changeBackground")
+    {
+        std::string path = parameters["path"];
+        system_calls.changeBackground(path);
+    }
+    if (action_name == "showMessage")
+    {
+        std::string title = parameters["title"];
+        std::string message = parameters["message"];
+        system_calls.showMessage(title, message);
+    }
 }
 
 std::string DeviceControl::perform_query(const std::string& query_name, nlohmann::json parameters)

@@ -50,6 +50,10 @@ public:
 
     bool isProgramRunning(const std::string& processName);
 
+    bool changeBackground(std::string path);
+
+    void showMessage(const std::string& title, const std::string& message) const;
+
 private:
     std::string exec(const char* cmd) const;
 

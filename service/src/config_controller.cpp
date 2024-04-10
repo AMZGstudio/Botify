@@ -262,6 +262,8 @@ nlohmann::json ConfigController::get_all_supported_actions()
     actions["createImage"]["params"] = nlohmann::json::array({"path", "text", "width", "height"});
     actions["openUrl"]["params"] = nlohmann::json::array({"link"});
     actions["minimizeAllWindows"]["params"] = nlohmann::json::array();
+    actions["changeBackground"]["params"] = nlohmann::json::array({"path"});
+    actions["showMessage"]["params"] = nlohmann::json::array({"title", "message"});
 
     return actions;
 }

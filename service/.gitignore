@@ -5,6 +5,9 @@
 /build
 /.vscode
 
+# images
+*.png
+
 ### C ###
 # Prerequisites
 *.d
