@@ -72,10 +72,7 @@ void DeviceControl::perform_action(const std::string& action_name, nlohmann::jso
         
         system_calls.createImg(path.c_str(), text, width, height);
     }
-    if (action_name == "pressKey")
-    {
-
-    }
+    
     if (action_name == "openUrl")
     {
         std::string link = parameters["link"];
@@ -96,13 +93,11 @@ std::string DeviceControl::perform_query(const std::string& query_name, nlohmann
     Log::message("Performing query: "+query_name);
     
     if (query_name == "isRunning")
-    {
-        std::string search_item = parameters["programName"];
-        std::string search_string = "if pgrep -i \""+search_item+"\" >/dev/null; then echo \"true\"; else echo \"false\"; fi";
-        std::string value = execute_with_output(search_string.c_str());
+    {   
+        bool value = system_calls.isProgramRunning(parameters["programName"]);
         
-        value.pop_back();
-        return value;
+        return value ? "true" : "false";
+        
     }
 
     if (query_name == "currentlyPlaying")

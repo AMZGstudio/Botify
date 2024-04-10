@@ -8,10 +8,10 @@ import (
 )
 
 var (
-	ShowUserLog    = true
+	ShowUserLog    = false
 	ShowServiceLog = true
 	ShowScriptLog  = false
-	ShowLuaLog     = false
+	ShowLuaLog     = true
 )
 
 // create a logger for error, warning, and info

@@ -254,9 +254,10 @@ nlohmann::json ConfigController::get_all_supported_actions()
 {
     nlohmann::json actions;
 
-    actions["autoClick"]["params"] = nlohmann::json::array({"xCoord", "yCoord", "delay"});
-    actions["moveMouse"]["params"] = nlohmann::json::array({"xCoord", "yCoord"});
-    actions["pressKey"]["params"] = nlohmann::json::array({"keycode"});
+    // TODO: actions["autoClick"]["params"] = nlohmann::json::array({"xCoord", "yCoord", "delay"});
+    // TODO: actions["moveMouse"]["params"] = nlohmann::json::array({"xCoord", "yCoord"});
+    // TODO: actions["pressKey"]["params"] = nlohmann::json::array({"keycode"});
+    
     actions["start"]["params"] = nlohmann::json::array({"programPath"});
     actions["createImage"]["params"] = nlohmann::json::array({"path", "text", "width", "height"});
     actions["openUrl"]["params"] = nlohmann::json::array({"link"});
@@ -291,9 +292,9 @@ nlohmann::json ConfigController::get_all_supported_triggers()
 {
     nlohmann::json triggers;
 
-    triggers["onGPSLocationUpdated"]["values"] = nlohmann::json::array({"string", "string"});
-    triggers["onSongChange"]["values"] = nlohmann::json::array({"string"});
-    triggers["testingTrigger"]["values"] = nlohmann::json::array({"string"});
+    //triggers["onGPSLocationUpdated"]["values"] = nlohmann::json::array({"string", "string"});
+    //triggers["onSongChange"]["values"] = nlohmann::json::array({"string"});
+    //triggers["testingTrigger"]["values"] = nlohmann::json::array({"string"});
     triggers["onAltYPressed"]["values"] = nlohmann::json::array();
 
     return triggers;

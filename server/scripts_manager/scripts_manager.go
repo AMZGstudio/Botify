@@ -148,10 +148,16 @@ func runScript(scriptId int, acc account.Account, running *[]obj.Script) {
 			db.SharedDatabase.SetScriptOutput(sc.Id, L.ToString(1))
 			return 0
 		}))
+		L.SetGlobal("sleep", L.NewFunction(func(L *lua.LState) int {
+			milleseconds := L.ToInt(1)
+			time.Sleep(time.Duration(milleseconds) * time.Millisecond)
+			return 0
+		}))
 		L.SetGlobal("file_create", L.NewFunction(LuaFileCreate))
 		L.SetGlobal("query_send", L.NewFunction(LuaPerformQuery))
 		L.SetGlobal("action_perform", L.NewFunction(LuaPerformAction))
 		L.SetGlobal("trigger_wait", L.NewFunction(LuaWaitForTrigger))
+
 		// TODO: run only 100ms of the script
 
 		if err := L.DoFile("userdata/" + acc.GetUser().GetIdStr() + "/scripts/" + sc.GetIDStr() + ".lua"); err != nil {

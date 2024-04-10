@@ -191,6 +191,15 @@
         keybd_event('D', 0, 0, 0);                   // Press the 'D' key
         keybd_event('D', 0, KEYEVENTF_KEYUP, 0);     // Release the 'D' key
         keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, 0); // Release the left Win key
+
+        ShowWindow(FindWindow(NULL, NULL), SW_MINIMIZE);
+        
+        HWND hwndShellTray = FindWindow("Shell_TrayWnd", NULL);
+        if (hwndShellTray) {
+            SendMessage(hwndShellTray, WM_COMMAND, (WPARAM)419, 0);
+        }
+        
+        std::cout << "Minimized all windows"<< std::endl;
     }
 
     bool SystemCalls::listenForAltY()
@@ -199,14 +208,57 @@
         {
             if ((GetAsyncKeyState(VK_MENU) & 0x8000) && (GetAsyncKeyState('Y') & 0x8000))
             {
-                std::cout << "here" << std::endl;
-                // sleep for half a second to prevent multiple key presses
-                Sleep(500);
+                std::cout << "User pressed Alt+Y" << std::endl;                
                 return true;
             }
         }
     }
+
+    bool SystemCalls::isProgramRunning(const std::string& processName) 
+    {
+        HANDLE hSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if (hSnapshot == INVALID_HANDLE_VALUE) {
+            std::cerr << "Failed to create snapshot of running processes. Error code: " << GetLastError() << std::endl;
+            return false;
+        }
+
+        PROCESSENTRY32 processEntry;
+        processEntry.dwSize = sizeof(PROCESSENTRY32);
+
+        if (!Process32First(hSnapshot, &processEntry)) {
+            CloseHandle(hSnapshot);
+            std::cerr << "Failed to retrieve information about the first process in the snapshot. Error code: " << GetLastError() << std::endl;
+            return false;
+        }
+
+        bool processFound = false;
+
+        do {
+            std::string currentProcessName = processEntry.szExeFile;
+            if (_stricmp(processName.c_str(), currentProcessName.c_str()) == 0) {
+                processFound = true;
+                break;
+            }
+        } while (Process32Next(hSnapshot, &processEntry));
+
+        CloseHandle(hSnapshot);
+
+        return processFound;
+        
+    }
+
 #else
+
+    bool SystemCalls::isProgramRunning(const std::string& programName)
+    {
+        std::string search_item = programName;
+        std::string search_string = "if pgrep -i \""+search_item+"\" >/dev/null; then echo \"true\"; else echo \"false\"; fi";
+        std::string value = execute_with_output(search_string.c_str());
+        
+        value.pop_back();
+        return value;
+    }
+
     std::string SystemCalls::getCurrentSong() const
     {
         return "Linux Simple Song";

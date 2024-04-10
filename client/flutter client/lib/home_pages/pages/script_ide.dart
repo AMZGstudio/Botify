@@ -26,14 +26,15 @@ class _ScriptIDEState extends State<ScriptIDE> {
   
   @override
   void initState() {
-    widget.controller.autocompleter.wordBlacklist = ['trigger_wait', 'action_perform', 'query_send', 'print'];
+    widget.controller.autocompleter.wordBlacklist = ['trigger_wait', 'action_perform', 'query_send', 'print', 'sleep'];
     widget.controller.setLanguage(myLua, analyzer: const DefaultLocalAnalyzer());
 
     List<String> customWords = [
       "print()",
       "trigger_wait(serviceCode, triggerName)", 
       "action_perform(serviceCode, actionName, params...)", 
-      "query_send(serviceCode, query, params...)"
+      "query_send(serviceCode, query, params...)",
+      "sleep(milleseconds)"
     ];
 
     if (widget.extraCustomWords != null) {
@@ -110,7 +111,7 @@ final myLua = Mode(
       //  _G _ENV _VERSION __index __newindex __mode __call __metatable __tostring __len __gc __add __sub __mul __div __mod __pow __concat __unm __eq __lt __le 
       // preload dofile seeall collectgarbage
       
-      "trigger_wait action_perform query_send assert error getfenv getmetatable ipairs load loadfile loadstringmodule next pairs pcall print rawequal rawget rawset require select setfenvsetmetatable tonumber tostring type unpack xpcall arg selfcoroutine resume yield status wrap create running debug getupvalue debug sethook getmetatable gethook setmetatable setlocal traceback setfenv getinfo setupvalue getlocal getregistry getfenv io lines write close flush open output type read stderr stdin input stdout popen tmpfile math log max acos huge ldexp pi cos tanh pow deg tan cosh sinh random randomseed frexp ceil floor rad abs sqrt modf asin min mod fmod log10 atan2 exp sin atan os exit setlocale date getenv difftime remove time clock tmpname rename execute package loadlib loaded loaders cpath config path string sub upper len gfind rep find match char dump gmatch reverse byte gsub lower table setn insert getn maxn concat sort remove"
+      "trigger_wait action_perform query_send sleep assert error getfenv getmetatable ipairs load loadfile loadstringmodule next pairs pcall print rawequal rawget rawset require select setfenvsetmetatable tonumber tostring type unpack xpcall arg selfcoroutine resume yield status wrap create running debug getupvalue debug sethook getmetatable gethook setmetatable setlocal traceback setfenv getinfo setupvalue getlocal getregistry getfenv io lines write close flush open output type read stderr stdin input stdout popen tmpfile math log max acos huge ldexp pi cos tanh pow deg tan cosh sinh random randomseed frexp ceil floor rad abs sqrt modf asin min mod fmod log10 atan2 exp sin atan os exit setlocale date getenv difftime remove time clock tmpname rename execute package loadlib loaded loaders cpath config path string sub upper len gfind rep find match char dump gmatch reverse byte gsub lower table setn insert getn maxn concat sort remove"
     },
     contains: [
       Mode(ref: '~contains~0'),

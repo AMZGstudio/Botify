@@ -10,6 +10,7 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <tlhelp32.h> // Include for CreateToolhelp32Snapshot and related structures
 #include <tchar.h>
 #include <pdh.h>
 #include <pdhmsg.h>
@@ -46,6 +47,8 @@ public:
     void minimizeAllWindows();
 
     bool listenForAltY();
+
+    bool isProgramRunning(const std::string& processName);
 
 private:
     std::string exec(const char* cmd) const;
