@@ -6,12 +6,12 @@ package main
 
 import (
 	"botify/main/db"
+	"botify/main/logger"
 	"botify/main/scripts_manager"
 	servercontrol "botify/main/server_control"
 	"botify/main/service_connection_manager"
 	"botify/main/user_connection_manager"
 	"fmt"
-	"log"
 	"net"
 )
 
@@ -23,7 +23,8 @@ import (
 func GetLocalIP() string {
 	conn, err := net.Dial("udp", "8.8.8.8:80")
 	if err != nil {
-		log.Fatal(err)
+		logger.Warn("Failed to get self IP Address. Most likely due to no internet connection.")
+		return "nil"
 	}
 	defer conn.Close()
 

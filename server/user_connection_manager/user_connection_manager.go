@@ -9,6 +9,7 @@ import (
 	"botify/main/networking"
 	obj "botify/main/objects"
 	"botify/main/packer"
+	"botify/main/service_connection_manager"
 	"fmt"
 	"net"
 	"os"
@@ -478,6 +479,10 @@ func HandleGetAllServices(conn net.Conn, account acc.Account) {
 	var servicesData []map[string]interface{}
 
 	for _, s := range services {
+		isServiceConnected := "false"
+		if service_connection_manager.IsServiceConnected(s.ConnectionCode) {
+			isServiceConnected = "true"
+		}
 
 		scriptInfo := map[string]interface{}{
 			"id":             s.ID,
@@ -486,6 +491,7 @@ func HandleGetAllServices(conn net.Conn, account acc.Account) {
 			"ip":             s.IP,
 			"name":           s.Name,
 			"connectionCode": s.ConnectionCode,
+			"is_connected":   isServiceConnected,
 		}
 		servicesData = append(servicesData, scriptInfo)
 	}

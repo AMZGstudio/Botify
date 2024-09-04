@@ -113,6 +113,7 @@ void Server::thread_actions()
 	catch(const std::exception& e)
 	{
 		std::cerr << e.what() << '\n';
+		MessageBox(NULL, "Error: Botify Server disconnected", "Botify Service Error", MB_ICONERROR);
 		disconnect();
 	}
 }
@@ -206,6 +207,7 @@ std::string Server::register_service(const std::string& username, const std::str
 	if (response["code"] == 0)
 	{
 		Log::error("Username and password are false", __LINE__);
+		MessageBox(NULL, "Error: Saved username and password are invalid!", "Botify Service Error", MB_ICONERROR);
 		exit(1);
 	}
 	return response["data"]["communication_id"];

@@ -311,6 +311,20 @@ func HandleConnection(conn net.Conn) {
 	}
 }
 
+func IsServiceConnected(connectionCode string) bool {
+	ServiceMutex.Lock()
+
+	var isConnected bool = false
+	for i := 0; i < len(SignedInServices); i++ {
+		if SignedInServices[i].Service.ConnectionCode == connectionCode {
+			isConnected = true
+		}
+	}
+
+	ServiceMutex.Unlock()
+	return isConnected
+}
+
 func getConnectedServiceFromCode(connectionCode string) (*ConnectedService, error) {
 	ServiceMutex.Lock()
 
