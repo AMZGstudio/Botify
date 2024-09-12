@@ -4,7 +4,6 @@ import 'package:client/theme.dart';
 import 'package:client/utils/constants.dart';
 import 'package:client/widgets/script_on_off_switch.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_highlight/flutter_highlight.dart';
 import 'package:flutter_highlight_edited/flutter_highlight.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';

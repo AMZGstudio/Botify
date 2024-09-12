@@ -6,7 +6,6 @@ import 'package:client/widgets/service_details.dart';
 import 'package:client/widgets/settings_card_expanded.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:client/server_communication/serialization.dart';
 
 class ServicesPage extends StatefulWidget {
   const ServicesPage({super.key});

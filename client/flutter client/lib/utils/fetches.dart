@@ -1,12 +1,10 @@
 
-import 'dart:collection';
 
 import 'package:client/objects/script.dart';
 import 'package:client/objects/service.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/server_communication/deserialization.dart';
 import 'package:client/server_communication/serialization.dart';
-import 'package:highlight/languages/q.dart';
 
 enum FetchStatus {none, doFetch, completed }
 

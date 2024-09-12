@@ -3,7 +3,6 @@ import 'package:client/objects/script.dart';
 import 'package:client/objects/service.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/server_communication/serialization.dart';
-import 'package:client/server_communication/socket_connector.dart';
 import 'package:client/theme.dart';
 import 'package:client/utils/constants.dart';
 import 'package:client/utils/fetches.dart';

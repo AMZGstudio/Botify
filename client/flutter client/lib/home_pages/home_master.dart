@@ -151,7 +151,7 @@ class _MyHomePageState extends State<MyHomePage> {
                             .colorScheme
                             .outline
                             .withOpacity(0.6))),
-                color: Theme.of(context).colorScheme.background),
+                color: Theme.of(context).colorScheme.surface),
             textStyle: Theme.of(context).textTheme.bodyMedium,
             selectedTextStyle: Theme.of(context)
                 .textTheme

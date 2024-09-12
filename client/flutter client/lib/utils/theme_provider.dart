@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-const Color primaryColor = const Color.fromARGB(255, 63, 152, 75);
+const Color primaryColor = Color.fromARGB(255, 63, 152, 75);
 
 class ThemeProvider with ChangeNotifier {
   ThemeData _themeData;
@@ -47,7 +47,6 @@ class ThemeProvider with ChangeNotifier {
               brightness: dark ? Brightness.dark : Brightness.light)
           .copyWith(
         primary: primaryColor,
-        background: dark ? Colors.black : null,
         surface: dark ? Colors.black : null,
       ),
     );
