@@ -10,6 +10,16 @@ import (
 	"os"
 )
 
+func LoadUserFromID(userId int) obj.User {
+	var u obj.User
+	u.Id = userId
+	u.Username = db.SharedDatabase.GetFieldById(userId, "name", "user")
+	u.Password = db.SharedDatabase.GetFieldById(userId, "password", "user")
+	//TODO: email
+
+	return u
+}
+
 func CheckUserCredentials(username string, password string, log bool) (bool, string) {
 	hasher := sha256.New()
 	hasher.Write([]byte(password))
@@ -34,37 +44,25 @@ func CheckUserCredentials(username string, password string, log bool) (bool, str
 	return true, ""
 }
 
-func Login(username string, password string) (obj.User, string) {
-	hasher := sha256.New()
-	hasher.Write([]byte(password))
-	hashedPassword := hex.EncodeToString(hasher.Sum(nil))
+func Login(username string, password string) (success bool, userId int, message string) {
 
-	var u obj.User
+	success, message = CheckUserCredentials(username, password, true)
+	userId = db.SharedDatabase.GetIdFromName(username, "user")
 
-	success, msg := CheckUserCredentials(username, password, true)
-	u.Username = username
-	u.Password = hashedPassword
-	u.IsConfirmed = success
-	u.Id = db.SharedDatabase.GetIdFromName(username, "user")
-
-	if !u.IsConfirmed {
+	if !success {
 		logger.Warn("Sign in of " + username + " with " + password + " failed!")
-		return u, msg
+		return false, -1, message
 	}
 
-	u.Id = db.SharedDatabase.GetIdFromName(username, "user")
-	return u, ""
+	return true, userId, ""
 }
 
 // create a user
-func Signup(username string, password string, email string, phone string, connectionType string) (obj.User, string) {
-
-	var u obj.User
+func Signup(username string, password string, email string, phone string) (success bool, userId int, message string) {
 
 	// check if the username is available
 	if !db.SharedDatabase.IsUsernameAvailable(username) {
-		u.IsConfirmed = false
-		return u, "That username is not available"
+		return false, -1, "That username is not available"
 	}
 
 	// hash the password
@@ -72,26 +70,20 @@ func Signup(username string, password string, email string, phone string, connec
 	hasher.Write([]byte(password))
 	hashedPassword := hex.EncodeToString(hasher.Sum(nil))
 
-	u.Username = username
-	u.Password = hashedPassword
-	u.Email = email
-	u.IsConfirmed = true
-	u.Id = db.SharedDatabase.AddUser(u.Username, u.Password, u.Email)
+	userId = db.SharedDatabase.AddUser(username, hashedPassword, email)
 
 	// if id is -1, the user was not added
-	if u.Id == -1 {
-		u.IsConfirmed = false
-		return u, "Failed to create account"
+	if userId == -1 {
+		return false, -1, "Failed to create account"
 	}
 
-	return u, ""
+	return true, userId, ""
 }
 
 func Logout(u *obj.User) {
 	// reset everything
 	u.Username = ""
 	u.Password = ""
-	u.IsConfirmed = false
 	u.Id = -1
 }
 
@@ -120,6 +112,5 @@ func Delete(db *db.Database, u *obj.User) {
 
 	u.Username = ""
 	u.Password = ""
-	u.IsConfirmed = false
 	u.Id = -1
 }

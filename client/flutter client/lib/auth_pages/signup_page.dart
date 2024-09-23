@@ -1,3 +1,4 @@
+import 'package:client/server_communication/http_connector.dart';
 import 'package:client/server_communication/serialization.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/utils/fetches.dart';
@@ -69,13 +70,13 @@ class _SignupPageState extends State<SignupPage> {
     
     if (_data.isConnectedToServer) {
       debugPrint('Signing up with username: $username and password: $password');
-
-      _data.socket.send(
-          Serialization.serializeMessage(createSignupPacket(username, password)));
-      var message = await _data.socket.recvPacket();
+      
+      var message = await _data.connector.sendPacket(
+          createSignupPacket(username, password)) ?? Packet(-1, {});
       
       if (message.code == Code.success.index) {
         _data.isAuthenticated = true;
+        HttpConnector.token = message.data['token'];
         _data.currentPage = Pages.scriptsPage;
         Fetch.fetchAll(_data);
         savePrefs();
@@ -97,8 +98,8 @@ class _SignupPageState extends State<SignupPage> {
       appBar: AppBar(actions: [
         IconButton(
           onPressed: () {
-            var (ip, port) = _data.getSavedIPAddress();
-            showServerAddressSettings(context, _data, ip, port, true);
+            var address = _data.getSavedServerAddress();
+            showServerAddressSettings(context, _data, address, true);
 
           },
           icon: const Icon(Icons.settings),

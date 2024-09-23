@@ -33,13 +33,13 @@ Future<String?> showNameInputDialog(BuildContext context, String? currentName) a
   }
 
 void toggleScriptServerSide(bool isActive, SharedData data, int scriptId) {
-  List<int> bytes = [];
+  Packet? packet;
   
   if (isActive) {
-    bytes = Serialization.serializeMessage(createActivateScriptPacket(scriptId));
+    packet = createActivateScriptPacket(scriptId);
   } else {
-    bytes = Serialization.serializeMessage(createDisableScriptPacket(scriptId));
+    packet = createDisableScriptPacket(scriptId);
   }
 
-  data.socket.send(bytes);
+  data.connector.sendPacket(packet);
 }

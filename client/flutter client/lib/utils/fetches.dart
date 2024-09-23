@@ -5,6 +5,7 @@ import 'package:client/objects/service.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/server_communication/deserialization.dart';
 import 'package:client/server_communication/serialization.dart';
+import 'package:flutter/foundation.dart';
 
 enum FetchStatus {none, doFetch, completed }
 
@@ -15,9 +16,13 @@ class Fetch {
 
   static void scripts(SharedData data) async {
     data.scripts = null;
-    data.socket.send(Serialization.serializeMessage(createGetAllScriptsPacket()));
-    var packet = await data.socket.recvPacket();
+    var packet = await data.connector.sendPacket(createGetAllScriptsPacket());
 
+    if (packet == null) {
+      debugPrint("Failed to send createGetAllScriptsPacket");
+      return;
+    }
+    
     List<Script> scripts = [];
 
     if (packet.data['scripts'] != null) {
@@ -37,18 +42,16 @@ class Fetch {
 
   // getter to get all the actions, queries and triggers
   static Future<Packet> getServiceData(String serviceCode, SharedData data) async {
-    
-    var packet = createGetServiceDataPacket(serviceCode);
-    List<int> byteList = Serialization.serializeMessage(packet);
-    
-    data.socket.send(byteList);
-    return await data.socket.recvPacket();
+    return await data.connector.sendPacket(createGetServiceDataPacket(serviceCode)) ?? Packet(Code.fail.index, {});
   }
 
   static void services(SharedData data) async {
     data.services = null;
-    data.socket.send(Serialization.serializeMessage(createGetAllServicesPacket()));
-    var packet = await data.socket.recvPacket();
+    var packet = await data.connector.sendPacket(createGetAllServicesPacket());
+    if (packet == null) {
+      debugPrint("Failed to send packet to fetch services!");
+      return;
+    }
     
     List<MyService> services = [];
     

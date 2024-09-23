@@ -48,8 +48,8 @@ class _SettingsPageState extends State<SettingsPage> {
               description: "Change the IP address and Port of the server",
               icon: Icons.tune_outlined, 
               onPressed: () {
-                var (ip, port) = _data.getSavedIPAddress();
-                showServerAddressSettings(context, _data, ip, port, false);
+                var address = _data.getSavedServerAddress();
+                showServerAddressSettings(context, _data, address, false);
               },
             ),
 

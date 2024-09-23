@@ -82,7 +82,10 @@ class _ScriptsPageState extends State<ScriptsPage> {
                : null,
 
               appBar: AppBar(
-                //backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+                scrolledUnderElevation: 0,
+                elevation: 0,
+                bottomOpacity: 0,
+                backgroundColor: Colors.transparent,
                 title: const Text("Scripts"),
                 actions: [
                   IconButton(
@@ -107,7 +110,7 @@ class _ScriptsPageState extends State<ScriptsPage> {
               
                 ? const Center(child: Text("You don't have any scripts!"),)
                 : Padding(
-                        padding: const EdgeInsets.all(10),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
                         child: ResponsiveGridList(
                           desiredItemWidth: 240,
                           //squareCells: true,

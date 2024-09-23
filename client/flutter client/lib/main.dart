@@ -7,10 +7,10 @@ import 'package:provider/provider.dart';
 import 'package:client/utils/theme_provider.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   final sharedData = SharedData();
   sharedData.initalizeData();
 
-  WidgetsFlutterBinding.ensureInitialized();
   
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
   systemNavigationBarColor: Colors.transparent,

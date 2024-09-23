@@ -1,10 +1,5 @@
-import 'dart:async';
-import 'dart:io';
-import 'dart:typed_data';
 
-import 'package:client/server_communication/serialization.dart';
-import 'package:flutter/material.dart';
-
+/*
 class SocketConnector {
   late Socket _socket;
   bool isOpen = false;
@@ -98,3 +93,4 @@ class SocketConnector {
     debugPrint('Socket closed');
   }
 }
+*/

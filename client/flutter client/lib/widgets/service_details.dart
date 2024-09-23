@@ -86,10 +86,9 @@ class _ServiceDetailsState extends State<ServiceDetails> {
               IconButton(
                   onPressed: () async {
                     Navigator.of(context).pop();
-                    widget.data.socket.send(Serialization.serializeMessage(
+                    await widget.data.connector.sendPacket(
                         createDeleteServicePacket(
-                            widget.service.connectionCode)));
-                    await widget.data.socket.recvPacket();
+                            widget.service.connectionCode));
                     Fetch.services(widget.data);
                   },
                   icon: const Icon(Icons.delete_outline))

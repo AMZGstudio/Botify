@@ -44,10 +44,10 @@ func (a *Account) GetScriptNames() []string {
 	return names
 }
 
-func LoadAccount(user obj.User) Account {
+func LoadAccount(userId int) Account {
 	var a Account
-	a.user = user
-	a.user.Id = user.Id
+	a.user = LoadUserFromID(userId)
+	a.user.Id = userId
 
 	ids := db.SharedDatabase.GetScriptIdsFromUid(a.user.Id)
 

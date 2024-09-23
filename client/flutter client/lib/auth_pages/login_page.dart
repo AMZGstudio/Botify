@@ -1,3 +1,4 @@
+import 'package:client/server_communication/http_connector.dart';
 import 'package:client/server_communication/serialization.dart';
 import 'package:client/objects/shared_data.dart';
 import 'package:client/utils/fetches.dart';
@@ -89,27 +90,33 @@ class _LoginPageState extends State<LoginPage> {
 
     await _data.connectToServer();
     
-    if (_data.isConnectedToServer) {
-      debugPrint('Logging in with username: $username and password: $password');
-      _data.socket.send(
-          Serialization.serializeMessage(createLoginPacket(username, password)));
-      var message = await _data.socket.recvPacket();
-
-      if (message.code == Code.success.index) {
-        _data.isAuthenticated = true;
-        _data.currentPage = Pages.scriptsPage;
-        Fetch.fetchAll(_data);
-        savePrefs();
-
-      } else {
-        if (mounted) setState(() => _error = message.data["message"]);
-      }
-      
-    } else {
+    if (!_data.isConnectedToServer) {
       setState(() => _error = "Failed to connect to server!");
       debugPrint("Can't log in, not connected to server");
+      return;
     }
+  
+    debugPrint('Logging in with username: $username and password: $password');
+    Packet? response = await _data.connector.sendPacket(createLoginPacket(username, password));
     
+    if (response == null) {
+      setState(() => _error = "Failed to send request");
+      setState(() => _isLoading = false);
+      debugPrint("Failed to send http request packet");
+      return;
+    }
+
+    if (response.code == Code.success.index) {
+      _data.isAuthenticated = true;
+      _data.currentPage = Pages.scriptsPage;
+      HttpConnector.token = response.data['token'];
+      Fetch.fetchAll(_data);
+      savePrefs();
+
+    } else {
+      if (mounted) setState(() => _error = response.data["message"]);
+    }
+     
     setState(() => _isLoading = false);
   }
 
@@ -124,9 +131,8 @@ class _LoginPageState extends State<LoginPage> {
       appBar: AppBar(actions: [
         IconButton(
           onPressed: () {
-            var (ip, port) = _data.getSavedIPAddress();
-            showServerAddressSettings(context, _data, ip, port, true);
-
+            var address = _data.getSavedServerAddress();
+            showServerAddressSettings(context, _data, address, true);
           },
           icon: const Icon(Icons.settings),
         ),

@@ -1,6 +1,6 @@
 import 'package:client/objects/script.dart';
 import 'package:client/objects/service.dart';
-import 'package:client/server_communication/socket_connector.dart';
+import 'package:client/server_communication/http_connector.dart';
 import 'package:client/utils/fetches.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
@@ -19,14 +19,13 @@ enum Pages {
 class SharedData extends ChangeNotifier {
   String? username;
   String? password;
-
   List<Script>? _scripts;
   List<MyService>? _services;
 
-  bool isConnectedToServer = false;
   bool _isAuthenticated = false;
+  bool isConnectedToServer = true;
 
-  SocketConnector socket = SocketConnector();
+  HttpConnector connector = HttpConnector();
 
   Pages _currentPage = Pages.signInPage;
 
@@ -89,21 +88,10 @@ class SharedData extends ChangeNotifier {
     return value;
   }
 
-  (String?, int?) getSavedIPAddress() {
-    String? ip = getSetting("ip", null);
-    var port = getSetting("port", null);
-    int? portNew;
+  String? getSavedServerAddress() {
+    String? address = getSetting("address", null);
 
-    if (port != null) {
-      if (port.runtimeType == String) {
-        portNew = int.parse(port);
-      }
-      if (port.runtimeType == int) {
-        portNew = port;
-      }
-    }
-
-    return (ip, portNew);
+    return address;
   }
 
   set isAuthenticated(bool value) {
@@ -119,10 +107,10 @@ class SharedData extends ChangeNotifier {
   forceNotifyListeners() => notifyListeners();
 
   Future<void> connectToServer() async {
-    await socket.close();
-    socket = SocketConnector();
-    var (ip, port) = getSavedIPAddress();
-    isConnectedToServer = await socket.connect(ip ?? "127.0.0.1", port ?? 8080);
+    await connector.close();
+    connector = HttpConnector();
+    var address = getSavedServerAddress();
+    connector.connect(address ?? "127.0.0.1:8080");
   }
 
   void selfDestruct() async {
@@ -133,7 +121,8 @@ class SharedData extends ChangeNotifier {
     
     // technically we don't need to close it, because when we use the socket again
     // we will close it. Although I'm doing it here again just in case.
-    socket.close();
+    //TODO: Remove
+    connector.close();
 
     username = null;
     password = null;

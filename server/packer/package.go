@@ -6,8 +6,8 @@ import (
 )
 
 type Packet struct {
-	Code int
-	Data map[string]interface{}
+	Code int                    `json:"code"`
+	Data map[string]interface{} `json:"data"`
 }
 
 type RequestAction struct {

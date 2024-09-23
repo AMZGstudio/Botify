@@ -8,8 +8,8 @@ import (
 )
 
 var (
-	ShowUserLog    = false
-	ShowServiceLog = true
+	ShowUserLog    = true
+	ShowServiceLog = false
 	ShowScriptLog  = false
 	ShowLuaLog     = true
 )

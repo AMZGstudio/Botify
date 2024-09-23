@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 enum Code {
   success,
@@ -92,7 +91,26 @@ Packet createDeleteServicePacket(String serviceCode) {
 //  return Packet(Commands.isSignedIn.index, {});
 //}
 
+
 class Serialization {
+  static String serializeMessage(Packet packet) {
+    Map<String, dynamic> data = {
+      "code": packet.code,
+      "data": packet.data,
+    };
+
+    return jsonEncode(data);
+  }
+
+  static Packet deserializeMessage(String messageData) {
+
+    Map<String, dynamic> messageDict = jsonDecode(messageData);
+
+    return Packet(messageDict['code'], messageDict['data']);
+  }
+}
+
+/*class Serialization {
   static List<int> serializeMessage(Packet packet) {
     Map<String, dynamic> data = {
       "code": packet.code,
@@ -133,3 +151,4 @@ class Serialization {
     return Packet(messageDict['code'], messageDict['data']);
   }
 }
+*/

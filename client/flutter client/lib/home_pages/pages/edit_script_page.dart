@@ -45,9 +45,9 @@ class _EditScriptPageState extends State<EditScriptPage> {
 
     /*if (mounted)*/ setState(() => output = null);
 
-    _data.socket.send(Serialization.serializeMessage(
-        createGetScriptOutputPacket(widget.script.id)));
-    var packet = await _data.socket.recvPacket();
+    
+    var packet = await _data.connector.sendPacket(
+        createGetScriptOutputPacket(widget.script.id)) ?? Packet(-1, {});
 
     /*if (mounted)*/ setState(
         () => output = packet.data["output"] ?? "No output");
@@ -135,32 +135,37 @@ class _EditScriptPageState extends State<EditScriptPage> {
         ),
         child: Scaffold(
             appBar: AppBar(
-              title: Row(children: [
-                Text("${(saved ? '' : '* ')}${widget.script.name}:",
-                    style: TextStyle(color: getElementColors())),
-                IconButton(
-                  icon: Icon(
-                    Icons.edit_outlined,
-                    size: getIconSize(),
+              title: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      "${(saved ? '' : '* ')}${widget.script.name}:",
+                      style: TextStyle(color: getElementColors()),
+                      overflow: TextOverflow.ellipsis, // This will clip the text with ellipsis
+                    ),
                   ),
-                  splashRadius: 20,
-                  onPressed: () async {
-                    var value =
-                        await showNameInputDialog(context, widget.script.name);
-                    if (value != null) {
-                      setState(() => widget.script.name = value);
-                      
-                      //TODO: implement server side as well
-                      _data.socket.send(Serialization.serializeMessage(
-                          createRenameScriptPacket(widget.script.id, widget.script.name)));
+                  IconButton(
+                    icon: Icon(
+                      Icons.edit_outlined,
+                      size: getIconSize(),
+                    ),
+                    splashRadius: 20,
+                    onPressed: () async {
+                      var value =
+                          await showNameInputDialog(context, widget.script.name);
+                      if (value != null) {
+                        setState(() => widget.script.name = value);
+                        
+                        // TODO: implement server side as well
+                        _data.connector.sendPacket(
+                            createRenameScriptPacket(widget.script.id, widget.script.name));
 
-                      var response = await _data.socket.recvPacket();
-                      Fetch.scripts(_data);
-                    }
-                  },
-                )
-                //IconButton(icon: Icon(Icons.edit_outlined, size: getIconSize(),), splashRadius: 20, onPressed: () {},)
-              ]),
+                        Fetch.scripts(_data);
+                      }
+                    },
+                  ),
+                ],
+              ),
               leading: IconButton(
                 splashRadius: 20,
                 onPressed: () {
@@ -290,10 +295,9 @@ class _EditScriptPageState extends State<EditScriptPage> {
 
   // Function to be called when Ctrl+S is pressed
   void save() async {
-    var bytes = Serialization.serializeMessage(
-        createEditScriptPacket(widget.script.id, _controller.fullText));
-    _data.socket.send(bytes);
-    await _data.socket.recvPacket();
+    var packet = 
+        createEditScriptPacket(widget.script.id, _controller.fullText);
+    _data.connector.sendPacket(packet);
 
     widget.script.code = _controller.fullText;
     setState(() {
@@ -308,10 +312,9 @@ class _EditScriptPageState extends State<EditScriptPage> {
   }
 
   void delete() async {
-    var bytes = Serialization.serializeMessage(
-        createDeleteScriptPacket(widget.script.id));
-    _data.socket.send(bytes);
-    await _data.socket.recvPacket();
+    var packet = 
+        createDeleteScriptPacket(widget.script.id);
+    _data.connector.sendPacket(packet);
 
     if (_data.scripts != null) {
       _data.scripts!.remove(widget.script);

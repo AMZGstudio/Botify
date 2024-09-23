@@ -177,12 +177,10 @@ class _UploadScriptPageState extends State<UploadScriptPage> {
       );
       return;
     }
-    var msg = Serialization.serializeMessage(
-        createUploadScriptPacket(widget.script.name, _controller.fullText));
-    _data.socket.send(msg);
+    
+    await _data.connector.sendPacket(createUploadScriptPacket(widget.script.name, _controller.fullText));
     Navigator.of(context).pop();
 
-    await _data.socket.recvPacket();
     Fetch.scripts(_data);
 
     _data.forceNotifyListeners();

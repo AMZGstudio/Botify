@@ -87,7 +87,7 @@ func getAccounts() []account.Account {
 
 	for _, id := range ids {
 		user := db.SharedDatabase.GetUserById(id)
-		acc := account.LoadAccount(user)
+		acc := account.LoadAccount(user.Id)
 		accounts = append(accounts, acc)
 	}
 

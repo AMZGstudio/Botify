@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:client/home_pages/pages/guide_page.dart';
 import 'package:client/home_pages/pages/scripts_page.dart';
 import 'package:client/home_pages/pages/services_page.dart';
@@ -8,6 +10,9 @@ import 'package:client/theme.dart';
 import 'package:client/utils/constants.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
+
+
 import 'package:provider/provider.dart';
 import 'package:sidebarx/sidebarx.dart';
 
@@ -23,20 +28,19 @@ class _MyHomePageState extends State<MyHomePage> {
   List<Script> scripts = [];
 
   void queryConnectedStatus() async {
-    while (true) {
-      _data.isConnectedToServer = false;
+    Timer.periodic(const Duration(seconds: 5), (timer) async {
+    try {
+      final response = await http.get(Uri.parse(_data.getSavedServerAddress() ?? ""), headers: {"ping": "true"});
 
-      if (_data.socket.isOpen) {
+      if (response.statusCode == 200) {
+        _data.isConnectedToServer = true;
+      } else {
         _data.isConnectedToServer = true;
       }
-      
-      if (!mounted) {
-        // Stop running the loop if the widget is not mounted
-        break;
-      }
-      if (mounted) setState(() {});
-      await Future.delayed(const Duration(seconds: 3));
+    } catch (e) {
+      _data.isConnectedToServer = false;
     }
+  });
   }
 
   @override
