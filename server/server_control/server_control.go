@@ -20,7 +20,7 @@ func RunUserCommands() {
 		fmt.Scanln(&input)
 
 		if input == "exit" {
-			break
+			break // TODO: actually disconnect all the services, instead of causing an error on the service side because of a bad disconnection
 		}
 
 		switch input {

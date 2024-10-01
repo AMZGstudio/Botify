@@ -6,31 +6,30 @@ import (
 	"botify/main/account"
 	"botify/main/db"
 	"botify/main/logger"
-	"botify/main/networking"
 	obj "botify/main/objects"
 	"botify/main/packer"
 	"errors"
 	"fmt"
-	"net"
-	"strconv"
-	"strings"
+	"net/http"
 	"sync"
+	"time"
+
+	"github.com/gorilla/websocket"
 )
 
 const (
-	SUCCESS = 0
-	ERROR   = 1
+	Success = 0
+	Error   = 1
 
-	ACTION        = 0
-	QUERY         = 1
-	TRIGGER       = 2
-	REGISTRATION  = 3
-	SERVICE_LOGIN = 4
+	Registration = 2
+	ServiceLogin = 3
+	Action       = 4
+	Query        = 5
+	Trigger      = 6
 )
 
 type ConnectedService struct {
-	Service    obj.Service
-	connection net.Conn
+	Service obj.Service
 
 	// outgoing messages (Responses to the client)
 	queueOut []packer.Packet
@@ -39,70 +38,84 @@ type ConnectedService struct {
 }
 
 var (
-	SignedInServices []ConnectedService
+	SignedInServices = make(map[*websocket.Conn]ConnectedService)
 	ServiceMutex     sync.Mutex
 )
 
-func RemoveIndex(s []ConnectedService, index int) []ConnectedService {
-	return append(s[:index], s[index+1:]...)
+func RemoveService(conn *websocket.Conn) {
+	ServiceMutex.Lock()         // Lock the mutex to ensure thread-safe access to SignedInServices
+	defer ServiceMutex.Unlock() // Ensure the mutex is unlocked after the function finishes
+
+	// Check if the service exists before deleting
+	if _, exists := SignedInServices[conn]; exists {
+		delete(SignedInServices, conn) // Remove the service from the map
+	}
 }
 
-func FindServiceIndex(s []ConnectedService, ip string, port int) int {
-	for i, service := range s {
-		if service.Service.IP == ip && service.Service.Port == port {
-			return i // Return the index if the element is found
+func GetServiceByConn(conn *websocket.Conn) (ConnectedService, error) {
+	ServiceMutex.Lock()         // Lock the mutex to ensure thread-safe access to SignedInServices
+	defer ServiceMutex.Unlock() // Ensure the mutex is unlocked after the function finishes
+
+	service, exists := SignedInServices[conn]
+	if !exists {
+		return ConnectedService{}, errors.New("service not found") // Return an empty ConnectedService and the error
+	}
+
+	return service, nil // Return the found service and no error
+}
+
+func GetServiceByCode(connectionCode string) (*ConnectedService, error) {
+	ServiceMutex.Lock()
+	defer ServiceMutex.Unlock()
+
+	for _, service := range SignedInServices {
+		if service.Service.ConnectionCode == connectionCode {
+			return &service, nil
 		}
 	}
-	return -1 // Return -1 if the element is not found
+
+	return nil, errors.New("failed to find service")
 }
 
-func getIPandPORT(conn net.Conn) (ip string, port int) {
-	address := strings.Split(conn.RemoteAddr().String(), ":")
-	ip = address[0]
-	port, _ = strconv.Atoi(address[1])
-	return
+func UpdateServiceByConn(conn *websocket.Conn, service ConnectedService) {
+	ServiceMutex.Lock()         // Lock the mutex to ensure thread-safe access to SignedInServices
+	defer ServiceMutex.Unlock() // Ensure the mutex is unlocked after the function finishes
+
+	SignedInServices[conn] = service
+}
+
+func UpdateServiceByCode(connectionCode string, service ConnectedService) error {
+	ServiceMutex.Lock()
+	defer ServiceMutex.Unlock()
+
+	for conn, service := range SignedInServices {
+		if service.Service.ConnectionCode == connectionCode {
+			SignedInServices[conn] = service
+			return nil
+		}
+	}
+
+	return errors.New("failed to find service")
 }
 
 func ManageConnections() {
 	logger.ServiceLog("Listing for Service connections")
-	// wait for a new connection
-	listen, err := net.Listen("tcp", ":9090")
+
+	// Create a new ServeMux for this server
+	mux := http.NewServeMux()
+
+	// Set up a handler for incoming HTTP requests
+	mux.HandleFunc("/", HandleConnection)
+
+	// Start the HTTP server on port 9090
+	err := http.ListenAndServe(":9090", mux)
 	if err != nil {
 		logger.Error(err)
 		return
 	}
-	for {
-		// accept the connection
-		conn, err := listen.Accept()
-		if err != nil {
-			logger.Error(err)
-			continue
-		}
-
-		logger.ServiceLog("Service connection from " + conn.RemoteAddr().String())
-		go HandleConnection(conn)
-	}
 }
 
-func RemoveServiceFromConnectedServices(conn net.Conn) {
-	logger.ServiceLog("Service disconnected. Closing connection.")
-	ip, port := getIPandPORT(conn)
-
-	ServiceMutex.Lock()
-	index := FindServiceIndex(SignedInServices, ip, port)
-
-	if index != -1 { // assuming it exists in the array
-		logger.ServiceLog("Removing service from list of connected services.")
-		SignedInServices = RemoveIndex(SignedInServices, index)
-	}
-	ServiceMutex.Unlock()
-}
-
-func handleRegistration(conn net.Conn, service *obj.Service, data *packer.Packet) {
-	address := strings.Split(conn.RemoteAddr().String(), ":")
-	service.IP = address[0]
-	service.Port, _ = strconv.Atoi(address[1])
-
+func handleRegistration(conn *websocket.Conn, service *obj.Service, data *packer.Packet) {
 	username := fmt.Sprint(data.Data["user"])
 	password := fmt.Sprint(data.Data["pass"])
 	service.Name = fmt.Sprint(data.Data["service_name"])
@@ -116,13 +129,14 @@ func handleRegistration(conn net.Conn, service *obj.Service, data *packer.Packet
 	if !success {
 		logger.ServiceLog("Incorrect username and password! Not registering service.")
 
-		response.Data = make(map[string]interface{})
-		response.Data["message"] = "Incorrect username and password!"
-		response.Code = ERROR
+		response.Code = Error
+		response.Data = map[string]interface{}{
+			"message": "Incorrect username and password!",
+		}
 
 	} else {
 
-		service.ID, service.ConnectionCode = db.SharedDatabase.AddService(service.IP, service.Port, username, password, service.Name)
+		service.ID, service.ConnectionCode = db.SharedDatabase.AddService(username, password, service.Name)
 
 		// Assuming data is an instance of the Response struct
 		actions := data.Data["available_actions"]
@@ -208,7 +222,7 @@ func handleRegistration(conn net.Conn, service *obj.Service, data *packer.Packet
 		}
 
 		logger.ServiceLog("Connection Code: " + service.ConnectionCode)
-		response.Code = 3
+		response.Code = Success
 
 		response.Data = make(map[string]interface{})
 		response.Data["communication_id"] = service.ConnectionCode
@@ -216,95 +230,99 @@ func handleRegistration(conn net.Conn, service *obj.Service, data *packer.Packet
 	}
 
 	responseSerialized, _ := packer.Serialize(response)
+
 	// send the response
-	conn.Write(responseSerialized)
+	conn.WriteMessage(websocket.TextMessage, responseSerialized)
 }
 
-func handleSignIn(conn net.Conn, service *obj.Service, data *packer.Packet) {
-	service.IP, service.Port = getIPandPORT(conn)
-	service.ConnectionCode = fmt.Sprint(data.Data["communication_id"])
-	success := db.SharedDatabase.UpdateService(service.ConnectionCode, service.IP, service.Port)
+func handleSignIn(conn *websocket.Conn, service *obj.Service, data *packer.Packet) {
 
-	if !success {
+	service.ConnectionCode = fmt.Sprint(data.Data["communication_id"])
+	fetchedService, err := db.SharedDatabase.GetServiceFromConnectionID(service.ConnectionCode)
+
+	if err != nil {
 		logger.Warn("Can't login to a non-existant service.")
 		return
 	}
-
-	// it doesn't matter we are overriding it, since we just updated it with
-	// the new IP and PORT
-	fetchedService, err := db.SharedDatabase.GetServiceFromConnectionID(service.ConnectionCode)
 	service = &fetchedService
 
-	if err != nil {
-		logger.Error(err)
-		return
-	}
-
 	var connectedService ConnectedService
-	connectedService.connection = conn
 	connectedService.Service = *service
 	connectedService.queueOut = make([]packer.Packet, 0)
 	connectedService.queueIn = make([]packer.Packet, 0)
 
 	ServiceMutex.Lock()
-	SignedInServices = append(SignedInServices, connectedService)
+	SignedInServices[conn] = connectedService
 	ServiceMutex.Unlock()
 
-	go sendOutgoingPacketsToService(service.ConnectionCode)
+	go sendOutgoingPacketsToService(conn, service.ConnectionCode)
 
-	//name := database.GetServiceNameFromConnectionID(connectionCode)
 	logger.ServiceLog("The service: (" + service.ToString() + ") has logged in.")
-
 }
 
 // either trigger or query being sent to the server
-func addIncomingData(conn net.Conn, packet packer.Packet) {
+func addIncomingData(conn *websocket.Conn, packet packer.Packet) {
 	logger.LuaLog("Received some packet (query/trigger)")
-	ip, port := getIPandPORT(conn)
-	//print("2: got to lock...\n")
 
-	ServiceMutex.Lock()
-	i := FindServiceIndex(SignedInServices, ip, port)
-
-	// FindServiceIndex will return -1, if that service can't be found in the signed in services
-	if i == -1 {
-		logger.Warn("Received a packet before signed in.")
+	service, err := GetServiceByConn(conn)
+	if err != nil {
+		logger.Warn("Received a packet for a service that is not signed in.")
 
 	} else {
 		// enqueue the response
-		SignedInServices[i].queueIn = append(SignedInServices[i].queueIn, packet)
+		service.queueIn = append(service.queueIn, packet)
+		UpdateServiceByConn(conn, service)
 	}
-	//print("2: got to unlock...\n")
 
 	ServiceMutex.Unlock()
 }
 
-func HandleConnection(conn net.Conn) {
+// this will turn a normal HTTP connection into a websocket
+// It is important to make it a websocket, so that the server client communications can be 2 ways
+var upgrader = websocket.Upgrader{
+	// Allow all connections by skipping origin checks (use carefully in production)
+	CheckOrigin: func(r *http.Request) bool {
+		return true
+	},
+}
+
+func HandleConnection(w http.ResponseWriter, r *http.Request) {
+	conn, err := upgrader.Upgrade(w, r, nil) // upgrades the connection to a websocket
+
+	if err != nil {
+		fmt.Println("Upgrade error:", err)
+		return
+	}
+
+	// this makes sure the connection doesn't close
+	conn.SetReadDeadline(time.Time{})
+	conn.SetWriteDeadline(time.Time{})
 	defer conn.Close()
 
 	var service obj.Service
 
 	for {
-		length := networking.ReadLength(conn)
-		if length == -1 {
-			RemoveServiceFromConnectedServices(conn)
+		_, message, err := conn.ReadMessage()
+		if err != nil {
+			logger.ServiceLog("Service disconnected. Closing connection and removing from list of connected services.")
+			RemoveService(conn)
 			break
 		}
-		buffer := networking.ReadSize(conn, length)
-		packet, _ := packer.Deserialize(buffer)
+
+		packet, _ := packer.Deserialize(message)
 
 		switch packet.Code {
 
-		case REGISTRATION:
+		case Registration:
 			handleRegistration(conn, &service, &packet)
 
-		case SERVICE_LOGIN:
+		case ServiceLogin:
 			handleSignIn(conn, &service, &packet)
 
-		case TRIGGER:
+		case Trigger:
 			addIncomingData(conn, packet)
 
-		case QUERY:
+		case Query:
 			addIncomingData(conn, packet)
 		}
 
@@ -312,36 +330,10 @@ func HandleConnection(conn net.Conn) {
 }
 
 func IsServiceConnected(connectionCode string) bool {
-	ServiceMutex.Lock()
-
-	var isConnected bool = false
-	for i := 0; i < len(SignedInServices); i++ {
-		if SignedInServices[i].Service.ConnectionCode == connectionCode {
-			isConnected = true
-		}
+	if _, err := GetServiceByCode(connectionCode); err != nil {
+		return true
 	}
-
-	ServiceMutex.Unlock()
-	return isConnected
-}
-
-func getConnectedServiceFromCode(connectionCode string) (*ConnectedService, error) {
-	ServiceMutex.Lock()
-
-	var result *ConnectedService = nil
-	for i := 0; i < len(SignedInServices); i++ {
-		if SignedInServices[i].Service.ConnectionCode == connectionCode {
-			result = &SignedInServices[i]
-		}
-	}
-
-	ServiceMutex.Unlock()
-
-	if result == nil {
-		return nil, errors.New("failed to find service")
-	}
-
-	return result, nil
+	return false
 }
 
 /*
@@ -383,79 +375,50 @@ func getConnectedServiceFromCode(connectionCode string) (*ConnectedService, erro
 		}
 	}
 */
-func sendOutgoingPacketsToService(connectionCode string) {
-	logger.ServiceLog("Outgoing packets sender for " + connectionCode + " started")
+func sendOutgoingPacketsToService(conn *websocket.Conn, connectionCode string) {
+	logger.ServiceLog("Outgoing packets sender for (" + connectionCode + ") started")
 
 	for {
-		connectedService, err := getConnectedServiceFromCode(connectionCode)
+		connectedService, err := GetServiceByConn(conn)
 		if err != nil {
 			logger.Error(err)
-			return
+			break // if the service is not connected, break the loop and exit the function
 		}
 
-		var existsInList bool
-
-		ServiceMutex.Lock()
-		for _, service := range SignedInServices {
-			if service.Service.ConnectionCode == connectionCode {
-				existsInList = true
-			}
-		}
-		ServiceMutex.Unlock()
-
-		if !existsInList {
-			break
-		}
-
-		ServiceMutex.Lock()
 		if len(connectedService.queueOut) > 0 {
 
 			// dequeue
 			packet := connectedService.queueOut[0]                    // The first element is the one to be dequeued.
 			connectedService.queueOut = connectedService.queueOut[1:] // Slice off the element once it is dequeued.
+			UpdateServiceByConn(conn, connectedService)
 
 			// send
 			data, _ := packer.Serialize(packet)
 			// send the response
-			connectedService.connection.Write(data)
+			conn.WriteMessage(websocket.TextMessage, data)
 
 			// We don't need to worry about if we are sending out an action or a query
 			// since we will listen for all incoming packets in the handleConnection() function,
 			// including incoming query responses.
 		}
-		ServiceMutex.Unlock()
 	}
 
-	logger.Info("Outgoing packets sender for " + connectionCode + " has ended.")
+	logger.Info("Outgoing packets sender for " + conn.LocalAddr().String() + " has ended.")
 }
 
 // type is either TRIGGER or QUERY
 // the name parameter can be empty (""), but otherwise it will only take out from the incoming packets if the name
 // matches the name passed as the parameter.
+
 func receiveFromIncomingPackets(connectionCode string, TriggerOrQuery int, name string) (packer.Packet, error) {
 	//logger.ServiceLog("Receiving from incoming packets")
 
 	// do forever
 	for {
-		var service *ConnectedService
-
-		var existsInList bool
-		ServiceMutex.Lock()
-		for i := range SignedInServices {
-			if SignedInServices[i].Service.ConnectionCode == connectionCode {
-				service = &SignedInServices[i]
-				existsInList = true
-				break
-			}
-		}
-		ServiceMutex.Unlock()
-		if !existsInList {
+		service, err := GetServiceByCode(connectionCode)
+		if err != nil {
 			return packer.Packet{}, errors.New("tried to receive an incoming packet from a non-connected service")
-		} else {
-			//logger.Info("The service is connected indeed!")
 		}
-
-		//print("1: got to lock...\n")
 
 		ServiceMutex.Lock()
 		// go through all the packets in incoming, and see if any of them are of the same type as TriggerOrQuery
@@ -464,71 +427,73 @@ func receiveFromIncomingPackets(connectionCode string, TriggerOrQuery int, name 
 
 			// in the case we only want to receive from the incoming packets if it is a trigger
 			// in the case that we want to receive an incoming only if it is a query response
-			if (TriggerOrQuery == TRIGGER && packet.Code == TRIGGER) || (TriggerOrQuery == QUERY && packet.Code == QUERY) {
-				if TriggerOrQuery == TRIGGER && name != "" {
+			if (TriggerOrQuery == Trigger && packet.Code == Trigger) || (TriggerOrQuery == Query && packet.Code == Query) {
+				if TriggerOrQuery == Trigger && name != "" {
 					if packet.Data["triggerName"] != name {
 						continue
 					}
 				}
 
 				logger.LuaLog("Removing found packet from queue")
-
 				// remove the packet from the queue, while keeping all other packets
 				service.queueIn = append(service.queueIn[:i], service.queueIn[i+1:]...)
-
-				// return
-				//print("1: got to unlocked...\n")
-
 				ServiceMutex.Unlock()
+
+				UpdateServiceByCode(connectionCode, *service)
 				logger.Info(packet.ToString())
 				return packet, nil
 			}
 		}
 		ServiceMutex.Unlock()
-		//print("1: got to unlocked...\n")
-
 	}
 }
 
 func SendActionToService(action obj.Action, parameters map[string]string, serviceConnectionCode string) {
 	var request packer.RequestAction
 
-	request.Code = ACTION
+	request.Code = Action
 	request.ActionName = action.Name
 	request.Parameters = parameters
 
 	response := packer.SerializeAction(request)
 
 	ServiceMutex.Lock()
-	for i, service := range SignedInServices {
+	defer ServiceMutex.Unlock()
+
+	// TODO: rewrite to use GetServiceByCode and updateservicebycode
+	for conn, service := range SignedInServices {
 		if service.Service.ConnectionCode == serviceConnectionCode {
-			// enqueue the response
-			SignedInServices[i].queueOut = append(SignedInServices[i].queueOut, response)
+			// enqueue the response: Update the queueOut by copying the service, modifying it, and putting it back in the map
+			service.queueOut = append(service.queueOut, response)
+			SignedInServices[conn] = service
 		}
 	}
-	ServiceMutex.Unlock()
 }
 
 // it will return a string for now, but that string will be converted into an int/bool/string on the other side
 func SendQueryToService(query obj.Query, parameters map[string]string, serviceConnectionCode string) (string, bool) {
 	var request packer.RequestQuery
 
-	request.Code = QUERY
+	request.Code = Query
 	request.QueryName = query.Name
 	request.Parameters = parameters
 
 	response := packer.SerializeQuery(request)
 
 	ServiceMutex.Lock()
-	for i, service := range SignedInServices {
+
+	// TODO: rewrite to use GetServiceByCode and updateservicebycode
+	for conn, service := range SignedInServices {
 		if service.Service.ConnectionCode == serviceConnectionCode {
+
 			// enqueue the response
-			SignedInServices[i].queueOut = append(SignedInServices[i].queueOut, response)
+			service.queueOut = append(service.queueOut, response)
+			SignedInServices[conn] = service
 		}
 	}
 	ServiceMutex.Unlock()
 
-	packet, err := receiveFromIncomingPackets(serviceConnectionCode, QUERY, query.Name)
+	packet, err := receiveFromIncomingPackets(serviceConnectionCode, Query, query.Name)
 	if err != nil {
 		logger.Error(err)
 	}
@@ -543,7 +508,7 @@ func SendQueryToService(query obj.Query, parameters map[string]string, serviceCo
 func WaitForTriggerFromService(trigger obj.Trigger, serviceConnectionCode string) ([]string, error) {
 
 	for {
-		packet, err := receiveFromIncomingPackets(serviceConnectionCode, TRIGGER, trigger.Name)
+		packet, err := receiveFromIncomingPackets(serviceConnectionCode, Trigger, trigger.Name)
 		if err != nil {
 			return make([]string, 0), err
 		} else {

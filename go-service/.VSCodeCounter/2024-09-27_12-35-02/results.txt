@@ -1,0 +1,49 @@
+Date : 2024-09-27 12:35:02
+Directory : c:\dev\Botify\go-service
+Total : 12 files,  533 codes, 37 comments, 142 blanks, all 712 lines
+
+Languages
++------------------+------------+------------+------------+------------+------------+
+| language         | files      | code       | comment    | blank      | total      |
++------------------+------------+------------+------------+------------+------------+
+| Go               |          9 |        510 |         37 |        136 |        683 |
+| Go Checksum File |          1 |         12 |          0 |          1 |         13 |
+| Go Module File   |          1 |          7 |          0 |          4 |         11 |
+| Ini              |          1 |          4 |          0 |          1 |          5 |
++------------------+------------+------------+------------+------------+------------+
+
+Directories
++------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| path                                                                   | files      | code       | comment    | blank      | total      |
++------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| .                                                                      |         12 |        533 |         37 |        142 |        712 |
+| . (Files)                                                              |          4 |         47 |          0 |         14 |         61 |
+| consts                                                                 |          1 |         59 |          0 |          4 |         63 |
+| internal                                                               |          3 |        263 |         14 |         79 |        356 |
+| internal\network                                                       |          2 |        218 |         14 |         61 |        293 |
+| internal\user_interaction                                              |          1 |         45 |          0 |         18 |         63 |
+| pkg                                                                    |          4 |        164 |         23 |         45 |        232 |
+| pkg\configs                                                            |          1 |         55 |          0 |         13 |         68 |
+| pkg\devmgr                                                             |          1 |          5 |          0 |          5 |         10 |
+| pkg\logger                                                             |          1 |         71 |         18 |         18 |        107 |
+| pkg\packer                                                             |          1 |         33 |          5 |          9 |         47 |
++------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+
+Files
++------------------------------------------------------------------------+------------------+------------+------------+------------+------------+
+| filename                                                               | language         | code       | comment    | blank      | total      |
++------------------------------------------------------------------------+------------------+------------+------------+------------+------------+
+| c:\dev\Botify\go-service\config.ini                                    | Ini              |          4 |          0 |          1 |          5 |
+| c:\dev\Botify\go-service\consts\capabilities.go                        | Go               |         59 |          0 |          4 |         63 |
+| c:\dev\Botify\go-service\go.mod                                        | Go Module File   |          7 |          0 |          4 |         11 |
+| c:\dev\Botify\go-service\go.sum                                        | Go Checksum File |         12 |          0 |          1 |         13 |
+| c:\dev\Botify\go-service\internal\network\network.go                   | Go               |        146 |          6 |         43 |        195 |
+| c:\dev\Botify\go-service\internal\network\websocket.go                 | Go               |         72 |          8 |         18 |         98 |
+| c:\dev\Botify\go-service\internal\user_interaction\user_interaction.go | Go               |         45 |          0 |         18 |         63 |
+| c:\dev\Botify\go-service\main.go                                       | Go               |         24 |          0 |          8 |         32 |
+| c:\dev\Botify\go-service\pkg\configs\configs.go                        | Go               |         55 |          0 |         13 |         68 |
+| c:\dev\Botify\go-service\pkg\devmgr\devmgr.go                          | Go               |          5 |          0 |          5 |         10 |
+| c:\dev\Botify\go-service\pkg\logger\logger.go                          | Go               |         71 |         18 |         18 |        107 |
+| c:\dev\Botify\go-service\pkg\packer\packer.go                          | Go               |         33 |          5 |          9 |         47 |
+| Total                                                                  |                  |        533 |         37 |        142 |        712 |
++------------------------------------------------------------------------+------------------+------------+------------+------------+------------+

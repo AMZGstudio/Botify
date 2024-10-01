@@ -33,8 +33,6 @@ type Service struct {
 	Name   string
 
 	ConnectionCode string
-	IP             string
-	Port           int
 }
 
 func (service *Service) getID() int {
@@ -53,16 +51,8 @@ func (service *Service) getConnectionCode() string {
 	return service.ConnectionCode
 }
 
-func (service *Service) getIP() string {
-	return service.IP
-}
-
-func (service *Service) getPort() int {
-	return service.Port
-}
-
 func (service *Service) ToString() string {
-	return fmt.Sprintf("(ID: %d, UserID: %d, Name: %s, ConnectionCode: %s, IP: %s, Port: %d)", service.ID, service.UserID, service.Name, service.ConnectionCode, service.IP, service.Port)
+	return fmt.Sprintf("(ID: %d, UserID: %d, Name: %s, ConnectionCode: %s)", service.ID, service.UserID, service.Name, service.ConnectionCode)
 }
 
 func (action *Action) ToString() string {

@@ -39,17 +39,21 @@ const (
 	GET_SCRIPT_OUTPUT
 	GET_SERVICE_DATA
 	REMOVE_SERVICE
-	PING
+
+	PING = 500
 )
 
 func ManageConnections() {
 	logger.UserLog("Listening for User connections... (HTTP)")
 
+	// Create a new ServeMux for this server
+	mux := http.NewServeMux()
+
 	// Set up a handler for incoming HTTP requests
-	http.HandleFunc("/", HandleConnection)
+	mux.HandleFunc("/", HandleConnection)
 
 	// Start the HTTP server on port 8080
-	err := http.ListenAndServe(":8080", nil)
+	err := http.ListenAndServe(":8080", mux)
 	if err != nil {
 		logger.Error(err)
 		return
@@ -110,7 +114,21 @@ func unauthorizedAccess(w http.ResponseWriter) {
 	SendErrorPacket(w, "Client attempted to access account while not signed in.")
 }
 
-func getAndVerifyPacket(w http.ResponseWriter, r *http.Request) (packer.Packet, error) {
+func VerifyRequestAuth(r *http.Request) (UserID int, err error) {
+	token := r.Header.Get("auth-token")
+	claims, err := VerifyJWT(token)
+	if err != nil {
+		logger.UserLog("Invalid user token")
+		return -1, err
+	}
+	if val, err := strconv.Atoi(claims.UserID); err != nil {
+		return -1, errors.New("Invalid User ID Type")
+	} else {
+		return val, nil
+	}
+}
+
+func GetAndVerifyPacket(w http.ResponseWriter, r *http.Request) (packer.Packet, error) {
 
 	if r.Header.Get("Ping") == "true" {
 		return packer.Packet{Code: PING, Data: nil}, nil
@@ -135,24 +153,10 @@ func getAndVerifyPacket(w http.ResponseWriter, r *http.Request) (packer.Packet, 
 	return request, nil
 }
 
-func VerifyRequestAuth(r *http.Request) (UserID int, err error) {
-	token := r.Header.Get("auth-token")
-	claims, err := VerifyJWT(token)
-	if err != nil {
-		logger.UserLog("Invalid user token")
-		return -1, err
-	}
-	if val, err := strconv.Atoi(claims.UserID); err != nil {
-		return -1, errors.New("Invalid User ID Type")
-	} else {
-		return val, nil
-	}
-}
-
 func HandleConnection(w http.ResponseWriter, r *http.Request) {
-	request, error := getAndVerifyPacket(w, r)
-	if error != nil {
-		logger.Error(error)
+	request, err := GetAndVerifyPacket(w, r)
+	if err != nil {
+		logger.Error(err)
 		return
 	}
 
@@ -536,8 +540,6 @@ func HandleGetAllServices(w http.ResponseWriter, account acc.Account) {
 		scriptInfo := map[string]interface{}{
 			"id":             s.ID,
 			"uid":            s.UserID,
-			"port":           s.Port,
-			"ip":             s.IP,
 			"name":           s.Name,
 			"connectionCode": s.ConnectionCode,
 			"is_connected":   isServiceConnected,

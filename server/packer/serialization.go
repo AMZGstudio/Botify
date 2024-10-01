@@ -2,11 +2,11 @@ package packer
 
 import (
 	"botify/main/logger"
-	"encoding/binary"
 	"encoding/json"
 )
 
 // Deserialize a request
+// TODO: Remove
 func Deserialize(data []byte) (request Packet, err error) {
 	// Get the data
 	jsonData := data[:] // with the new version we dont need to remove the length
@@ -40,22 +40,7 @@ func Serialize(response Packet) (data []byte, err error) {
 	}
 
 	// Marshal the json map
-	jsonData, err := json.Marshal(jsonMap)
-	if err != nil {
-		return
-	}
-
-	// Get the length of the data
-	length := len(jsonData)
-
-	// Convert the length to bytes
-	lengthBytes := make([]byte, 4)
-	binary.BigEndian.PutUint32(lengthBytes, uint32(length))
-
-	// Append the length and the data
-	data = append(lengthBytes, jsonData...)
-
-	return
+	return json.Marshal(jsonMap)
 }
 
 func SerializeAction(actionRequest RequestAction) Packet {

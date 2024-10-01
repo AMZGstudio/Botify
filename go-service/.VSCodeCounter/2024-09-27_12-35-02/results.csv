@@ -1,0 +1,14 @@
+"filename", "language", "Go", "Go Module File", "Go Checksum File", "Ini", "comment", "blank", "total"
+"c:\dev\Botify\go-service\config.ini", "Ini", 0, 0, 0, 4, 0, 1, 5
+"c:\dev\Botify\go-service\consts\capabilities.go", "Go", 59, 0, 0, 0, 0, 4, 63
+"c:\dev\Botify\go-service\go.mod", "Go Module File", 0, 7, 0, 0, 0, 4, 11
+"c:\dev\Botify\go-service\go.sum", "Go Checksum File", 0, 0, 12, 0, 0, 1, 13
+"c:\dev\Botify\go-service\internal\network\network.go", "Go", 146, 0, 0, 0, 6, 43, 195
+"c:\dev\Botify\go-service\internal\network\websocket.go", "Go", 72, 0, 0, 0, 8, 18, 98
+"c:\dev\Botify\go-service\internal\user_interaction\user_interaction.go", "Go", 45, 0, 0, 0, 0, 18, 63
+"c:\dev\Botify\go-service\main.go", "Go", 24, 0, 0, 0, 0, 8, 32
+"c:\dev\Botify\go-service\pkg\configs\configs.go", "Go", 55, 0, 0, 0, 0, 13, 68
+"c:\dev\Botify\go-service\pkg\devmgr\devmgr.go", "Go", 5, 0, 0, 0, 0, 5, 10
+"c:\dev\Botify\go-service\pkg\logger\logger.go", "Go", 71, 0, 0, 0, 18, 18, 107
+"c:\dev\Botify\go-service\pkg\packer\packer.go", "Go", 33, 0, 0, 0, 5, 9, 47
+"Total", "-", 510, 7, 12, 4, 37, 142, 712

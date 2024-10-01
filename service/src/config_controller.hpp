@@ -14,7 +14,7 @@ public:
     // returns true if it was successfully able to read everything
     static bool read_username_password_communication_id(std::string& username, std::string& password, std::string& service_ID);
 
-    static bool get_server_addr(std::string& ip_address, int& port);
+    static bool get_server_addr(std::string& address);
 
     static bool check_config_validity();
 

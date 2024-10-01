@@ -14,8 +14,7 @@
 class Server 
 {
 private:
-	std::string _ip;
-	int _port;
+	std::string serverAddress;
 	
 	asio::io_context _io_context;
 	// A TCP socket that is used to communicate with the server
@@ -40,7 +39,7 @@ private:
 public:
 	// A constructor that takes an ip address and port number, creates a socket to communicate
     // and then establishes a connection to the server.
-	Server(const std::string& ip_address, const int port, const std::string& service_connection_id, const std::string& username, const std::string& password);
+	Server(const std::string& address, const std::string& service_connection_id, const std::string& username, const std::string& password);
 	
     // A destructor that disconnects from the server
 	~Server();

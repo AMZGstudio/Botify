@@ -1,5 +1,5 @@
 CXX = g++
-CXXFLAGS = -Wall -Wextra -std=c++17 -I "./lib/asio/include" -I "./lib/nlohmann"
+CXXFLAGS = -Wall -Wextra -std=c++17 -I "./lib/asio/include" -I "./lib/nlohmann" -I "./lib/websocketpp"
 LDFLAGS = -L./lib
 LIBS = -lws2_32 -lpdh -lgdi32
 

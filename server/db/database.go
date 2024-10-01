@@ -51,7 +51,7 @@ func (d *Database) CreateDatabase(path string) {
 		logger.Error(err)
 	}
 
-	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS services (id INTEGER PRIMARY KEY, uid INTEGER, name TEXT, connection_code TEXT UNIQUE, ip TEXT, port INTEGER, FOREIGN KEY(uid) REFERENCES user(id))")
+	_, err = d.db.Exec("CREATE TABLE IF NOT EXISTS services (id INTEGER PRIMARY KEY, uid INTEGER, name TEXT, connection_code TEXT UNIQUE, FOREIGN KEY(uid) REFERENCES user(id))")
 	if err != nil {
 		logger.Error(err)
 	}
@@ -499,7 +499,7 @@ func generateRandomString(length int) string {
 }
 
 // returns: id in database, and connection code
-func (d *Database) AddService(ip string, port int, username string, password string, serviceName string) (int, string) {
+func (d *Database) AddService(username string, password string, serviceName string) (int, string) {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 
@@ -510,7 +510,7 @@ func (d *Database) AddService(ip string, port int, username string, password str
 	rand.Seed(time.Now().UnixNano())
 	codeString := generateRandomString(15)
 
-	result, err := d.db.Exec("INSERT INTO services (uid, name, connection_code, ip, port) VALUES ((SELECT id FROM user WHERE name = ?), ?, ?, ?, ?) ", username, serviceName, codeString, ip, port)
+	result, err := d.db.Exec("INSERT INTO services (uid, name, connection_code) VALUES ((SELECT id FROM user WHERE name = ?), ?, ?) ", username, serviceName, codeString)
 	if err != nil {
 		panic(err)
 	}
@@ -810,7 +810,7 @@ func (d *Database) GetAllServices() []obj.Service {
 	for rows.Next() {
 		var service obj.Service
 
-		rows.Scan(&service.ID, &service.UserID, &service.Name, &service.ConnectionCode, &service.IP, &service.Port)
+		rows.Scan(&service.ID, &service.UserID, &service.Name, &service.ConnectionCode)
 		services = append(services, service)
 	}
 
@@ -837,7 +837,7 @@ func (d *Database) GetServiceFromConnectionID(code string) (obj.Service, error) 
 
 	exists := rows.Next()
 	if exists {
-		rows.Scan(&service.ID, &service.UserID, &service.Name, &service.ConnectionCode, &service.IP, &service.Port)
+		rows.Scan(&service.ID, &service.UserID, &service.Name, &service.ConnectionCode)
 	} else {
 		return obj.Service{}, errors.New("Service doesn't exist")
 	}
