@@ -26,13 +26,11 @@ class MyService {
 
   String name;
   String connectionCode;
-
-  String ip;
-  int port;   
+   
 
   List<Action> actions;
   List<Query> queries;
   List<Trigger> triggers;
 
-  MyService({required this.id, required this.userId, required this.name, required this.connectionCode, required this.ip, required this.port, required this.actions, required this.queries, required this.triggers}); 
+  MyService({required this.id, required this.userId, required this.name, required this.connectionCode, required this.actions, required this.queries, required this.triggers}); 
 }

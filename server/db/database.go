@@ -507,8 +507,7 @@ func (d *Database) AddService(username string, password string, serviceName stri
 		panic("Database wasn't created!")
 	}
 
-	rand.Seed(time.Now().UnixNano())
-	codeString := generateRandomString(15)
+	codeString := generateRandomString(40)
 
 	result, err := d.db.Exec("INSERT INTO services (uid, name, connection_code) VALUES ((SELECT id FROM user WHERE name = ?), ?, ?) ", username, serviceName, codeString)
 	if err != nil {
@@ -560,7 +559,7 @@ func (d *Database) AddActionToService(serviceCode string, actionName string, act
 	for _, param := range actionParameters {
 		_, err2 := d.db.Exec("INSERT INTO action_param (action_id, name) VALUES (?, ?)", id, param)
 		if err2 != nil {
-			panic(err)
+			panic(err2)
 		}
 	}
 }

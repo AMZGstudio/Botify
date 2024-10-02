@@ -60,7 +60,7 @@ class _ServicesPageState extends State<ServicesPage> {
                       child: ExpandedCard(
                         title: service.name,
                         description:
-                            "ID: ${service.id}, Connection Code: ${service.connectionCode}, IP: ${service.ip}, Port: ${service.port}",
+                            "ID: ${service.id}, Connection Code: ${service.connectionCode}",
                         onPressed: () {
                           showModalBottomSheet(
                             context: context,

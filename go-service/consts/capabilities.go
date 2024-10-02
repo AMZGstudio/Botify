@@ -1,66 +1,59 @@
-package capabilites
+package capabilities
 
-const AllSupportedQueries = `
-{
-    "currentlyPlaying": {
-        "params": [],
-        "return": "bool"
-    },
-    "getBatteryLevel": {
-        "params": [],
-        "return": "int"
-    },
-    "getCpuUsage": {
-        "params": [],
-        "return": "int"
-    },
-    "getRamUsage": {
-        "params": [],
-        "return": "int"
-    },
-    "isRunning": {
-        "params": ["programName"],
-        "return": "bool"
-    }
-}
-`
-
-const AllSupportedActions = `
-{
-    "start": {
-        "params": ["programPath"]
-    },
-    "createImage": {
-        "params": ["path", "text", "width", "height"]
-    },
-    "openUrl": {
-        "params": ["link"]
-    },
-    "minimizeAllWindows": {
-        "params": []
-    },
-    "changeBackground": {
-        "params": ["path"]
-    },
-    "showMessage": {
-        "params": ["title", "message"]
-    },
-    "powerOff": {
-        "params": []
-    },
-    
-}
-`
-
-const AllSupportedTriggers = `
-{
-	"onKeyPressed": {
-		"params": ["keyCode"],
-		"values": []
+var AllSupportedQueries = map[string]interface{}{
+	"currentlyPlaying": map[string]interface{}{
+		"params": []interface{}{},
+		"return": "bool",
 	},
-	"onProgramStart": {
-		"params": ["programName"],
-		"values": []
-	}
+	"getBatteryLevel": map[string]interface{}{
+		"params": []interface{}{},
+		"return": "int",
+	},
+	"getCpuUsage": map[string]interface{}{
+		"params": []interface{}{},
+		"return": "int",
+	},
+	"getRamUsage": map[string]interface{}{
+		"params": []interface{}{},
+		"return": "int",
+	},
+	"isRunning": map[string]interface{}{
+		"params": []interface{}{"programName"},
+		"return": "bool",
+	},
 }
-`
+
+var AllSupportedActions = map[string]interface{}{
+	"start": map[string]interface{}{
+		"params": []interface{}{"programPath"},
+	},
+	"createImage": map[string]interface{}{
+		"params": []interface{}{"path", "text", "width", "height"},
+	},
+	"openUrl": map[string]interface{}{
+		"params": []interface{}{"link"},
+	},
+	"minimizeAllWindows": map[string]interface{}{
+		"params": []interface{}{},
+	},
+	"changeBackground": map[string]interface{}{
+		"params": []interface{}{"path"},
+	},
+	"showMessage": map[string]interface{}{
+		"params": []interface{}{"title", "message"},
+	},
+	"powerOff": map[string]interface{}{
+		"params": []interface{}{},
+	},
+}
+
+var AllSupportedTriggers = map[string]interface{}{
+	"onKeyPressed": map[string]interface{}{
+		"params": []interface{}{"keyCode"},
+		"values": []interface{}{},
+	},
+	"onProgramStart": map[string]interface{}{
+		"params": []interface{}{"programName"},
+		"values": []interface{}{},
+	},
+}

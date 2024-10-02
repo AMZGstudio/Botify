@@ -97,8 +97,7 @@ class _ServiceDetailsState extends State<ServiceDetails> {
           const SizedBox(height: 10.0),
           buildInfoRow(
               'Connection Code', widget.service.connectionCode, context),
-          buildInfoRow('IP', widget.service.ip, context),
-          buildInfoRow('Port', widget.service.port.toString(), context),
+          
           buildInfoRow('ID', widget.service.id.toString(), context),
           const SizedBox(height: 10.0),
           ServiceDataWidget(service: widget.service),

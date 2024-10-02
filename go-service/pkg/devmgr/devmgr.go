@@ -4,7 +4,7 @@ func Action(name string, params map[string]interface{}) error {
 
 	if name == "start" {
 
-		programName := params["programName"].(string)
+		programName := params["programPath"].(string)
 		return LaunchProgram(programName)
 	}
 

@@ -403,7 +403,7 @@ func sendOutgoingPacketsToService(conn *websocket.Conn, connectionCode string) {
 		}
 	}
 
-	logger.Info("Outgoing packets sender for " + conn.LocalAddr().String() + " has ended.")
+	logger.Info("Outgoing packets sender for (" + connectionCode + ") has ended.")
 }
 
 // type is either TRIGGER or QUERY
@@ -463,6 +463,7 @@ func SendActionToService(action obj.Action, parameters map[string]string, servic
 	// TODO: rewrite to use GetServiceByCode and updateservicebycode
 	for conn, service := range SignedInServices {
 		if service.Service.ConnectionCode == serviceConnectionCode {
+
 			// enqueue the response: Update the queueOut by copying the service, modifying it, and putting it back in the map
 			service.queueOut = append(service.queueOut, response)
 			SignedInServices[conn] = service

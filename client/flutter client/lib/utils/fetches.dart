@@ -63,20 +63,24 @@ class Fetch {
         List<Query> queries = [];
         List<Trigger> triggers = [];
 
-        for (var action in serviceData['actions']) {
-          actions.add(Deserialize.action(action));
+        if (serviceData['actions'] != null) {
+          for (var action in serviceData['actions']) {
+            actions.add(Deserialize.action(action));
+          }
         }
+        if (serviceData['queries'] != null) {
         for (var query in serviceData['queries']) {
           queries.add(Deserialize.query(query));
         }
+        }
+        if (serviceData['triggers'] != null) {
         for (var trigger in serviceData['triggers']) {
           triggers.add(Deserialize.trigger(trigger));
+        }
         }
         
         services.add(MyService(
           id: packet['id'],
-          ip: packet['ip'],
-          port: packet['port'],
           name: packet['name'],
           userId: packet['uid'],
           connectionCode: packet['connectionCode'],
