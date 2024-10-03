@@ -1,6 +1,15 @@
 package userinteraction
 
-import "fmt"
+import (
+	"fmt"
+	"sync"
+	"time"
+)
+
+var (
+	InputAvailable bool
+	Mu             sync.Mutex
+)
 
 func GetUserVals() (string, string) {
 	var username, password string
@@ -21,10 +30,15 @@ func GetServerVal() string {
 	return address
 }
 
-func GetServiceName() string {
+func GetServiceName(needNew bool) string {
 	var name string
 
-	fmt.Print("Enter the service name (make sure it is unique): ")
+	if needNew {
+		fmt.Print("Enter a new service name (make sure it is unique): ")
+	} else {
+		fmt.Print("Enter the service name (make sure it is unique): ")
+	}
+
 	fmt.Scanln(&name)
 
 	return name
@@ -32,6 +46,16 @@ func GetServiceName() string {
 
 func ListenForCommands() {
 	for {
+
+		// Wait for input to be available
+		Mu.Lock()
+		for !InputAvailable {
+			Mu.Unlock()
+			time.Sleep(100 * time.Millisecond) // Wait for the flag to change
+			Mu.Lock()
+		}
+		Mu.Unlock()
+
 		fmt.Println("Enter any command or (help): ")
 
 		var command string

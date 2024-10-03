@@ -18,14 +18,16 @@ import (
 )
 
 const (
-	Success = 0
-	Error   = 1
+	Success                 = 0
+	Error                   = 1
+	ErrorInvalidCredentials = 2
+	ErrorInvalidServiceName = 3
 
-	Registration = 2
-	ServiceLogin = 3
-	Action       = 4
-	Query        = 5
-	Trigger      = 6
+	Registration = 4
+	ServiceLogin = 5
+	Action       = 6
+	Query        = 7
+	Trigger      = 8
 )
 
 type ConnectedService struct {
@@ -123,116 +125,133 @@ func handleRegistration(conn *websocket.Conn, service *obj.Service, data *packer
 	logger.ServiceLog("Trying to register to user (" + username + ", " + password + ")")
 	logger.ServiceLog("Service name: " + service.Name)
 
-	var response packer.Packet
-	success, _ := account.CheckUserCredentials(username, password, false)
+	// check if the service name already exists
+	if !db.SharedDatabase.IsServiceNameAvailable(service.Name) {
+		logger.ServiceLog("Service name already exists! Not registering service.")
 
-	if !success {
-		logger.ServiceLog("Incorrect username and password! Not registering service.")
+		responseSerialized, _ := packer.Serialize(packer.Packet{
+			Code: ErrorInvalidServiceName,
+			Data: map[string]interface{}{
+				"message": "Service name already exists!",
+			},
+		})
 
-		response.Code = Error
-		response.Data = map[string]interface{}{
-			"message": "Incorrect username and password!",
-		}
-
-	} else {
-
-		service.ID, service.ConnectionCode = db.SharedDatabase.AddService(username, password, service.Name)
-
-		// Assuming data is an instance of the Response struct
-		actions := data.Data["available_actions"]
-		queries := data.Data["available_queries"]
-		triggers := data.Data["available_triggers"]
-
-		// Check if actions is a map[string]interface{}
-		if actionsMap, ok := actions.(map[string]interface{}); ok {
-			// Loop through the available actions
-			for actionName, actionDetails := range actionsMap {
-				// Convert the actionDetails to a map[string]interface{}
-				if detailsMap, ok := actionDetails.(map[string]interface{}); ok {
-					// Assuming params is always present
-
-					if paramsInterface, ok := detailsMap["params"].([]interface{}); ok {
-						// Convert interface{} slice to []string
-						params := make([]string, len(paramsInterface))
-						for i, param := range paramsInterface {
-							if p, ok := param.(string); ok {
-								params[i] = p
-							} else {
-								// Handle if the parameter isn't a string
-								logger.Warn("Invalid parameter type")
-							}
-						}
-
-						db.SharedDatabase.AddActionToService(service.ConnectionCode, actionName, params)
-					}
-				}
-			}
-		}
-
-		// Check if queries is a map[string]interface{}
-		if queriesMap, ok := queries.(map[string]interface{}); ok {
-			// Loop through the available queries
-			for queryName, queryDetails := range queriesMap {
-				// Convert the queriesDetails to a map[string]interface{}
-				if detailsMap, ok := queryDetails.(map[string]interface{}); ok {
-					// Assuming params is always present
-
-					var returnType string = detailsMap["return"].(string)
-
-					if paramsInterface, ok := detailsMap["params"].([]interface{}); ok {
-						// Convert interface{} slice to []string
-						params := make([]string, len(paramsInterface))
-						for i, param := range paramsInterface {
-							if p, ok := param.(string); ok {
-								params[i] = p
-							} else {
-								// Handle if the parameter isn't a string
-								logger.Warn("Invalid parameter type")
-							}
-						}
-						db.SharedDatabase.AddQueryToService(service.ConnectionCode, queryName, returnType, params)
-					}
-				}
-			}
-		}
-
-		// Check if triggers is a map[string]interface{}
-		if triggersMap, ok := triggers.(map[string]interface{}); ok {
-			// Loop through the available triggers
-			for triggerName, triggerDetails := range triggersMap {
-				// Convert the triggerDetails to a map[string]interface{}
-				if detailsMap, ok := triggerDetails.(map[string]interface{}); ok {
-					// Assuming params is always present
-
-					if valuesInterface, ok := detailsMap["values"].([]interface{}); ok {
-						// Convert interface{} slice to []string
-						values := make([]string, len(valuesInterface))
-						for i, value := range valuesInterface {
-							if v, ok := value.(string); ok {
-								values[i] = v
-							} else {
-								// Handle if the parameter isn't a string
-								logger.Warn("Invalid parameter type")
-							}
-						}
-						db.SharedDatabase.AddTriggerToService(service.ConnectionCode, triggerName, values)
-					}
-				}
-			}
-		}
-
-		logger.ServiceLog("Connection Code: " + service.ConnectionCode)
-		response.Code = Success
-
-		response.Data = make(map[string]interface{})
-		response.Data["communication_id"] = service.ConnectionCode
-
+		// send the response
+		conn.WriteMessage(websocket.TextMessage, responseSerialized)
+		return
 	}
 
-	responseSerialized, _ := packer.Serialize(response)
+	if success, _ := account.CheckUserCredentials(username, password, false); !success {
+		logger.ServiceLog("Incorrect username and password! Not registering service.")
 
-	// send the response
+		responseSerialized, _ := packer.Serialize(packer.Packet{
+			Code: ErrorInvalidCredentials,
+			Data: map[string]interface{}{
+				"message": "Incorrect username and password!",
+			},
+		})
+
+		// send the response
+		conn.WriteMessage(websocket.TextMessage, responseSerialized)
+		return
+	}
+
+	service.ID, service.ConnectionCode = db.SharedDatabase.AddService(username, password, service.Name)
+
+	// Assuming data is an instance of the Response struct
+	actions := data.Data["available_actions"]
+	queries := data.Data["available_queries"]
+	triggers := data.Data["available_triggers"]
+
+	// Check if actions is a map[string]interface{}
+	if actionsMap, ok := actions.(map[string]interface{}); ok {
+		// Loop through the available actions
+		for actionName, actionDetails := range actionsMap {
+			// Convert the actionDetails to a map[string]interface{}
+			if detailsMap, ok := actionDetails.(map[string]interface{}); ok {
+				// Assuming params is always present
+
+				if paramsInterface, ok := detailsMap["params"].([]interface{}); ok {
+					// Convert interface{} slice to []string
+					params := make([]string, len(paramsInterface))
+					for i, param := range paramsInterface {
+						if p, ok := param.(string); ok {
+							params[i] = p
+						} else {
+							// Handle if the parameter isn't a string
+							logger.Warn("Invalid parameter type")
+						}
+					}
+
+					db.SharedDatabase.AddActionToService(service.ConnectionCode, actionName, params)
+				}
+			}
+		}
+	}
+
+	// Check if queries is a map[string]interface{}
+	if queriesMap, ok := queries.(map[string]interface{}); ok {
+		// Loop through the available queries
+		for queryName, queryDetails := range queriesMap {
+			// Convert the queriesDetails to a map[string]interface{}
+			if detailsMap, ok := queryDetails.(map[string]interface{}); ok {
+				// Assuming params is always present
+
+				var returnType string = detailsMap["return"].(string)
+
+				if paramsInterface, ok := detailsMap["params"].([]interface{}); ok {
+					// Convert interface{} slice to []string
+					params := make([]string, len(paramsInterface))
+					for i, param := range paramsInterface {
+						if p, ok := param.(string); ok {
+							params[i] = p
+						} else {
+							// Handle if the parameter isn't a string
+							logger.Warn("Invalid parameter type")
+						}
+					}
+					db.SharedDatabase.AddQueryToService(service.ConnectionCode, queryName, returnType, params)
+				}
+			}
+		}
+	}
+
+	// Check if triggers is a map[string]interface{}
+	if triggersMap, ok := triggers.(map[string]interface{}); ok {
+		// Loop through the available triggers
+		for triggerName, triggerDetails := range triggersMap {
+			// Convert the triggerDetails to a map[string]interface{}
+			if detailsMap, ok := triggerDetails.(map[string]interface{}); ok {
+				// Assuming params is always present
+
+				if valuesInterface, ok := detailsMap["values"].([]interface{}); ok {
+					// Convert interface{} slice to []string
+					values := make([]string, len(valuesInterface))
+					for i, value := range valuesInterface {
+						if v, ok := value.(string); ok {
+							values[i] = v
+						} else {
+							// Handle if the parameter isn't a string
+							logger.Warn("Invalid parameter type")
+						}
+					}
+					db.SharedDatabase.AddTriggerToService(service.ConnectionCode, triggerName, values)
+				}
+			}
+		}
+	}
+
+	logger.ServiceLog("Connection Code: " + service.ConnectionCode)
+
+	responseSerialized, _ := packer.Serialize(packer.Packet{
+		Code: Success,
+		Data: map[string]interface{}{
+			"communication_id": service.ConnectionCode,
+		},
+	})
+
 	conn.WriteMessage(websocket.TextMessage, responseSerialized)
+
 }
 
 func handleSignIn(conn *websocket.Conn, service *obj.Service, data *packer.Packet) {
@@ -241,6 +260,13 @@ func handleSignIn(conn *websocket.Conn, service *obj.Service, data *packer.Packe
 	fetchedService, err := db.SharedDatabase.GetServiceFromConnectionID(service.ConnectionCode)
 
 	if err != nil {
+		responseSerialized, _ := packer.Serialize(packer.Packet{
+			Code: Error,
+			Data: map[string]interface{}{
+				"message": "Can't login to a non-existant service.",
+			},
+		})
+		conn.WriteMessage(websocket.TextMessage, responseSerialized)
 		logger.Warn("Can't login to a non-existant service.")
 		return
 	}
@@ -256,6 +282,12 @@ func handleSignIn(conn *websocket.Conn, service *obj.Service, data *packer.Packe
 	ServiceMutex.Unlock()
 
 	go sendOutgoingPacketsToService(conn, service.ConnectionCode)
+
+	responseSerialized, _ := packer.Serialize(packer.Packet{
+		Code: Success,
+		Data: map[string]interface{}{},
+	})
+	conn.WriteMessage(websocket.TextMessage, responseSerialized)
 
 	logger.ServiceLog("The service: (" + service.ToString() + ") has logged in.")
 }
@@ -448,7 +480,7 @@ func receiveFromIncomingPackets(connectionCode string, TriggerOrQuery int, name 
 	}
 }
 
-func SendActionToService(action obj.Action, parameters map[string]string, serviceConnectionCode string) {
+func SendActionToService(action obj.Action, parameters map[string]string, serviceCode string) {
 	var request packer.RequestAction
 
 	request.Code = Action
@@ -462,7 +494,7 @@ func SendActionToService(action obj.Action, parameters map[string]string, servic
 
 	// TODO: rewrite to use GetServiceByCode and updateservicebycode
 	for conn, service := range SignedInServices {
-		if service.Service.ConnectionCode == serviceConnectionCode {
+		if service.Service.ConnectionCode == serviceCode {
 
 			// enqueue the response: Update the queueOut by copying the service, modifying it, and putting it back in the map
 			service.queueOut = append(service.queueOut, response)

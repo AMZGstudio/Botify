@@ -137,7 +137,7 @@ class _UploadScriptPageState extends State<UploadScriptPage> {
                 ScriptIDE(
                   extraCustomWords: [
                     ...widget.services
-                            ?.map((service) => service.connectionCode) ??
+                            ?.map((service) => service.name) ??
                         [],
                   ],
                   controller: _controller,

@@ -8,6 +8,9 @@ func Action(name string, params map[string]interface{}) error {
 		return LaunchProgram(programName)
 	}
 
+	if name == "minimizeAllWindows" {
+		return minimizeAllWindows()
+	}
 	return nil
 }
 

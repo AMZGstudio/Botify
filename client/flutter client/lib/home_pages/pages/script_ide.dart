@@ -31,9 +31,9 @@ class _ScriptIDEState extends State<ScriptIDE> {
 
     List<String> customWords = [
       "print()",
-      "trigger_wait(serviceCode, triggerName)", 
-      "action_perform(serviceCode, actionName, params...)", 
-      "query_send(serviceCode, query, params...)",
+      "trigger_wait(serviceName, triggerName)", 
+      "action_perform(serviceName, actionName, params...)", 
+      "query_send(serviceName, query, params...)",
       "sleep(milleseconds)"
     ];
 

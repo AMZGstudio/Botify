@@ -244,6 +244,25 @@ func (d *Database) IsUsernameAvailable(username string) bool {
 	return !exists
 }
 
+func (d *Database) IsServiceNameAvailable(serviceName string) bool {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		panic("Database wasn't created!")
+	}
+
+	// check if the user is valid
+	rows, err := d.db.Query("SELECT * FROM services WHERE name = ?", serviceName)
+	if err != nil {
+		logger.Error(err)
+	}
+
+	exists := rows.Next()
+	rows.Close()
+	return !exists
+}
+
 func (d *Database) DeleteUser(id int) {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
@@ -333,6 +352,24 @@ func (d *Database) GetServicesConnectionCodesFromUID(uid int) []string {
 
 	rows.Close()
 	return codes
+}
+
+func (d *Database) GetServiceConnectionCode(serviceName string) string {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+
+	if !d.open {
+		return ""
+	}
+
+	var code string
+	err := d.db.QueryRow("SELECT connection_code FROM services WHERE name = ?", serviceName).Scan(&code)
+	if err != nil {
+		logger.Error(err)
+		return ""
+	}
+
+	return code
 }
 
 func (d *Database) GetScript(id int) (obj.Script, error) {
@@ -622,7 +659,7 @@ func (d *Database) AddTriggerToService(serviceCode string, triggerName string, t
 	}
 }
 
-// name does not need to be passed in.
+// action name is optional
 func (d *Database) GetServicesActions(serviceCode string, nameOptional string) []obj.Action {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()

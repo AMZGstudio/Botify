@@ -10,7 +10,7 @@ import (
 var (
 	ShowUserLog    = false
 	ShowServiceLog = true
-	ShowScriptLog  = true
+	ShowScriptLog  = false
 	ShowLuaLog     = true
 )
 

@@ -16,7 +16,7 @@ func main() {
 	}
 
 	if !configs.CheckConfigServiceName() {
-		name := userinteraction.GetServiceName()
+		name := userinteraction.GetServiceName(false)
 		configs.SaveServiceName(name)
 	}
 
@@ -26,6 +26,7 @@ func main() {
 	}
 
 	go network.Conn.StartNetworking(configs.GetAllConfigVals())
+	go userinteraction.ListenForCommands()
 
-	userinteraction.ListenForCommands()
+	select {}
 }

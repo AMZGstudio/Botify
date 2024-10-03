@@ -10,7 +10,7 @@ import (
 )
 
 // Parameters:
-// action_perform(serviceCode, actionName, numberParameteters, params...)
+// action_perform(serviceName, actionName, numberParameteters, params...)
 // Returns:
 // bool (if succeeded or not)
 
@@ -18,8 +18,10 @@ func LuaPerformAction(L *lua.LState) int {
 	// Call a Go function from Lua
 	logger.LuaLog("Performing action")
 
-	serviceCode := L.CheckString(1) // Retrieve the first argument as a string
+	serviceName := L.CheckString(1) // Retrieve the first argument as a string
 	actionName := L.CheckString(2)  // Retrieve the second argument as a string
+
+	serviceCode := db.SharedDatabase.GetServiceConnectionCode(serviceName)
 	action := db.SharedDatabase.GetServicesActions(serviceCode, actionName)[0]
 
 	// Check if the number of provided parameters matches the expected length of action.Params
@@ -48,7 +50,7 @@ func LuaPerformAction(L *lua.LState) int {
 }
 
 // Parameters:
-// query_send(serviceCode, query, params...)
+// query_send(serviceName, query, params...)
 // Returns:
 // bool (if succeeded or not), string/int/bool (data)
 
@@ -56,8 +58,10 @@ func LuaPerformQuery(L *lua.LState) int {
 	// Call a Go function from Lua
 	logger.LuaLog("Performing query")
 
-	serviceCode := L.CheckString(1) // Retrieve the first argument as a string
+	serviceName := L.CheckString(1) // Retrieve the first argument as a string
 	queryName := L.CheckString(2)   // Retrieve the second argument as a string
+
+	serviceCode := db.SharedDatabase.GetServiceConnectionCode(serviceName)
 	query := db.SharedDatabase.GetServicesQueries(serviceCode, queryName)[0]
 
 	expectedParamsCount := len(query.Params)
@@ -89,7 +93,7 @@ func LuaPerformQuery(L *lua.LState) int {
 }
 
 // Parameters:
-// trigger_wait(serviceCode, triggerName)
+// trigger_wait(serviceName, triggerName, triggerParams)
 // Returns: success (bool), values (string)
 
 func LuaWaitForTrigger(L *lua.LState) int {

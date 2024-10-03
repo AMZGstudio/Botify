@@ -3,6 +3,7 @@ package network
 import (
 	"errors"
 	capabilites "go-service/consts"
+	userinteraction "go-service/internal/user_interaction"
 	"go-service/pkg/configs"
 	"go-service/pkg/devmgr"
 	"go-service/pkg/logger"
@@ -11,14 +12,16 @@ import (
 )
 
 const (
-	Success = 0
-	Error   = 1
+	Success                 = 0
+	Error                   = 1
+	ErrorInvalidCredentials = 2
+	ErrorInvalidServiceName = 3
 
-	Registration = 2
-	ServiceLogin = 3
-	Action       = 4
-	Query        = 5
-	Trigger      = 6
+	Registration = 4
+	ServiceLogin = 5
+	Action       = 6
+	Query        = 7
+	Trigger      = 8
 )
 
 type ServerConnection struct {
@@ -80,33 +83,44 @@ func (sc *ServerConnection) StartNetworking(address string, serviceName, usernam
 
 func (sc *ServerConnection) register(username string, password string, service_name string, available_actions interface{}, available_queries interface{}, available_triggers interface{}) error {
 
-	user_info := map[string]interface{}{
-		"user":               username,
-		"pass":               password,
-		"service_name":       service_name,
-		"available_actions":  available_actions,
-		"available_queries":  available_queries,
-		"available_triggers": available_triggers,
+	for {
+		user_info := map[string]interface{}{
+			"user":               username,
+			"pass":               password,
+			"service_name":       service_name,
+			"available_actions":  available_actions,
+			"available_queries":  available_queries,
+			"available_triggers": available_triggers,
+		}
+
+		var request packer.Packet
+		request.Code = Registration
+		request.Data = user_info
+
+		sc.conn.sendPacket(request)
+		response, err := sc.conn.receivePacket()
+
+		if err != nil {
+			return err
+		}
+
+		if response.Code == ErrorInvalidCredentials {
+			return errors.New(response.Data["message"].(string))
+		}
+
+		if response.Code == ErrorInvalidServiceName {
+			logger.Error(response.Data["message"].(string))
+			logger.Info("Enter a new unique service name: ")
+			service_name = userinteraction.GetServiceName(true)
+			configs.SaveServiceName(service_name)
+			logger.Info("Reregistering service.")
+			continue
+		}
+
+		sc.connectionCode = response.Data["communication_id"].(string)
+		configs.SaveConnectionCode(sc.connectionCode)
+		return nil
 	}
-
-	var request packer.Packet
-	request.Code = Registration
-	request.Data = user_info
-
-	sc.conn.sendPacket(request)
-	response, err := sc.conn.receivePacket()
-
-	if err != nil {
-		return err
-	}
-
-	if response.Code == Error {
-		return errors.New("saved username and password are invalid")
-	}
-
-	sc.connectionCode = response.Data["communication_id"].(string)
-	configs.SaveConnectionCode(sc.connectionCode)
-	return nil
 }
 
 func (sc *ServerConnection) signIn() error {
@@ -153,6 +167,10 @@ func (sc *ServerConnection) initializeService() error {
 	if err := sc.signIn(); err != nil {
 		return err
 	}
+
+	userinteraction.Mu.Lock()
+	userinteraction.InputAvailable = true
+	userinteraction.Mu.Unlock()
 
 	sc.isAuthenticated = true
 	return nil
