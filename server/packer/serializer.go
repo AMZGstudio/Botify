@@ -1,8 +1,37 @@
 package packer
 
 import (
-	"botify/main/logger"
+	"botify/main/pkg/logger"
 	"encoding/json"
+)
+
+// These are the packet codes used both for the client and service
+const (
+	Success                 = 0
+	Error                   = 1
+	ErrorInvalidCredentials = 2
+	ErrorInvalidName        = 3
+
+	Registration = 4
+	Login        = 5
+	Action       = 6
+	Query        = 7
+	Trigger      = 8
+
+	GetAllScripts  = 10
+	UploadScript   = 11
+	RemoveScript   = 12
+	ActivateScript = 13
+	DisableScript  = 14
+	EditScript     = 15
+	RenameScript   = 16
+
+	GetServices     = 17
+	GetScriptOutput = 18
+	GetServiceData  = 19
+	RemoveService   = 20
+
+	Ping = 500
 )
 
 // Deserialize a request
@@ -43,28 +72,28 @@ func Serialize(response Packet) (data []byte, err error) {
 	return json.Marshal(jsonMap)
 }
 
-func SerializeAction(actionRequest RequestAction) Packet {
+func SerializeAction(actionName string, parameters map[string]string) Packet {
 	var response Packet
-	response.Code = actionRequest.Code
+	response.Code = Action
 	response.Data = make(map[string]interface{})
-	response.Data["action"] = actionRequest.ActionName
+	response.Data["action"] = actionName
 	response.Data["params"] = make(map[string]interface{})
 
-	for key, value := range actionRequest.Parameters {
+	for key, value := range parameters {
 		response.Data["params"].(map[string]interface{})[key] = value
 	}
 
 	return response
 }
 
-func SerializeQuery(queryRequest RequestQuery) Packet {
+func SerializeQuery(queryName string, parameters map[string]string) Packet {
 	var response Packet
-	response.Code = queryRequest.Code
+	response.Code = Query
 	response.Data = make(map[string]interface{})
-	response.Data["query"] = queryRequest.QueryName
+	response.Data["query"] = queryName
 	response.Data["params"] = make(map[string]interface{})
 
-	for key, value := range queryRequest.Parameters {
+	for key, value := range parameters {
 		response.Data["params"].(map[string]interface{})[key] = value
 	}
 

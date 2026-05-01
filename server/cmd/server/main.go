@@ -6,11 +6,10 @@ package main
 
 import (
 	"botify/main/db"
-	"botify/main/logger"
+	"botify/main/pkg/logger"
 	"botify/main/scripts_manager"
-	servercontrol "botify/main/server_control"
-	"botify/main/service_connection_manager"
-	"botify/main/user_connection_manager"
+	"botify/main/service_conn_mgr"
+	"botify/main/user_conn_mgr"
 	"fmt"
 	"net"
 )
@@ -43,8 +42,8 @@ func main() {
 	defer db.SharedDatabase.Close()
 
 	go scripts_manager.RunScripts()
-	go service_connection_manager.ManageConnections()
-	go user_connection_manager.ManageConnections()
+	go service_conn_mgr.ManageConnections()
+	go user_conn_mgr.ManageConnections()
 
-	servercontrol.RunUserCommands()
+	RunUserCommands()
 }

@@ -1,4 +1,4 @@
-package service_connection_manager
+package service_conn_mgr
 
 // this file will handle new connections to the server
 
@@ -15,19 +15,6 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-)
-
-const (
-	Success                 = 0
-	Error                   = 1
-	ErrorInvalidCredentials = 2
-	ErrorInvalidServiceName = 3
-
-	Registration = 4
-	ServiceLogin = 5
-	Action       = 6
-	Query        = 7
-	Trigger      = 8
 )
 
 type ConnectedService struct {
@@ -481,9 +468,9 @@ func receiveFromIncomingPackets(connectionCode string, TriggerOrQuery int, name 
 }
 
 func SendActionToService(action obj.Action, parameters map[string]string, serviceCode string) {
-	var request packer.RequestAction
+	//var request packer.RequestAction
 
-	request.Code = Action
+	//request.Code = Action
 	request.ActionName = action.Name
 	request.Parameters = parameters
 

@@ -1,8 +1,8 @@
-package servercontrol
+package main
 
 import (
 	"botify/main/db"
-	"botify/main/logger"
+	"botify/main/pkg/logger"
 	"botify/main/service_connection_manager"
 	cm "botify/main/service_connection_manager"
 	"fmt"

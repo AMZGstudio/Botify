@@ -10,18 +10,6 @@ type Packet struct {
 	Data map[string]interface{} `json:"data"`
 }
 
-type RequestAction struct {
-	Code       int
-	ActionName string
-	Parameters map[string]string
-}
-
-type RequestQuery struct {
-	Code       int
-	QueryName  string
-	Parameters map[string]string
-}
-
 func CreateEmptyPacket() Packet {
 	var pack Packet
 	pack.Data = make(map[string]interface{})

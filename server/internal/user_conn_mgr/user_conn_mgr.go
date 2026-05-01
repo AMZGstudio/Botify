@@ -1,4 +1,4 @@
-package user_connection_manager
+package user_conn_mgr
 
 // this file will handle new connections to the server
 
@@ -15,32 +15,6 @@ import (
 	"os"
 	"strconv"
 	"strings"
-)
-
-const (
-	SUCCESS = iota
-	FAIL
-
-	ACTION
-	TRIGGER
-
-	LOGIN
-	SIGNUP
-
-	GET_ALL_SCRIPTS
-	UPLOAD_SCRIPT
-	REMOVE_SCRIPT
-	ACTIVATE_SCRIPT
-	DISABLE_SCRIPT
-	EDIT_SCRIPT
-	RENAME_SCRIPT
-
-	GET_SERVICES
-	GET_SCRIPT_OUTPUT
-	GET_SERVICE_DATA
-	REMOVE_SERVICE
-
-	PING = 500
 )
 
 func ManageConnections() {

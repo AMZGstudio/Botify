@@ -3,8 +3,8 @@ package scripts_manager
 import (
 	"botify/main/account"
 	"botify/main/db"
-	"botify/main/logger"
 	obj "botify/main/objects"
+	"botify/main/pkg/logger"
 	"io"
 	"os"
 	"time"

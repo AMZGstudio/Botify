@@ -2,8 +2,8 @@ package scripts_manager
 
 import (
 	"botify/main/db"
-	"botify/main/logger"
-	"botify/main/service_connection_manager"
+	"botify/main/pkg/logger"
+	service_conn_mgr "botify/main/service_connection_manager"
 	"os"
 
 	lua "github.com/yuin/gopher-lua"
@@ -40,7 +40,7 @@ func LuaPerformAction(L *lua.LState) int {
 		paramsWithValues[value] = L.CheckString(3 + i)
 	}
 
-	service_connection_manager.SendActionToService(action, paramsWithValues, serviceCode)
+	service_conn_mgr.SendActionToService(action, paramsWithValues, serviceCode)
 
 	// Push the result to the Lua stack
 	L.Push(lua.LBool(true))
@@ -79,7 +79,7 @@ func LuaPerformQuery(L *lua.LState) int {
 		paramsWithValues[value] = L.CheckString(3 + i)
 	}
 
-	value, success := service_connection_manager.SendQueryToService(query, paramsWithValues, serviceCode)
+	value, success := service_conn_mgr.SendQueryToService(query, paramsWithValues, serviceCode)
 
 	if success {
 		logger.LuaLog("Query Response Value: " + value)
@@ -97,13 +97,30 @@ func LuaPerformQuery(L *lua.LState) int {
 // Returns: success (bool), values (string)
 
 func LuaWaitForTrigger(L *lua.LState) int {
-	// Call a Go function from Lua
+	/*// Call a Go function from Lua
 	logger.Info("Waiting for trigger")
 
-	serviceCode := L.CheckString(1) // Retrieve the first argument as a string
+	serviceName := L.CheckString(1) // Retrieve the first argument as a string
 	triggerName := L.CheckString(2) // Retrieve the second argument as a string
 
+	serviceCode := db.SharedDatabase.GetServiceConnectionCode(serviceName)
 	trigger := db.SharedDatabase.GetServicesTriggers(serviceCode, triggerName)[0]
+
+	// Check if the number of provided parameters matches the expected length of trigger.Params
+	expectedParamsCount := len(trigger.Params)
+	providedParamsCount := L.GetTop() - 2 // Number of parameters excluding the first two
+
+	if providedParamsCount != expectedParamsCount {
+		logger.Warn("The amount of inputted parameters is not correct for the trigger (" + triggerName + "). ")
+		L.Push(lua.LBool(false))
+		return 1
+	}
+
+	// Extract parameters and their values
+	var paramsWithValues = make(map[string]string)
+	for i, value := range action.Params {
+		paramsWithValues[value] = L.CheckString(3 + i)
+	}
 
 	success := true
 	logger.LuaLog("Listening to this Trigger: " + trigger.ToString())
@@ -132,6 +149,8 @@ func LuaWaitForTrigger(L *lua.LState) int {
 	}
 	// Return the number of return values
 	return 1 + len(values) // the reason there is a 1, is because we also push the success value
+	*/
+	return 0 // REMOVE
 }
 
 // this function will be embedded into the lua script and they will be able to create files with it

@@ -1,4 +1,4 @@
-package user_connection_manager
+package user_conn_mgr
 
 import (
 	"fmt"

@@ -2,8 +2,8 @@ package account
 
 import (
 	"botify/main/db"
-	"botify/main/logger"
 	obj "botify/main/objects"
+	"botify/main/pkg/logger"
 	"crypto/sha256"
 	"encoding/hex"
 

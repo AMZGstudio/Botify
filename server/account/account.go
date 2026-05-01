@@ -2,8 +2,8 @@ package account
 
 import (
 	db "botify/main/db"
-	"botify/main/logger"
 	obj "botify/main/objects"
+	"botify/main/pkg/logger"
 	"errors"
 	"fmt"
 	"os"
